@@ -31,8 +31,10 @@ def score_candidate(candidate, inspection=None, assessment=None, protocol=None, 
     reasons = []
     if "critical" in severities: reasons.append("critical_static_finding")
     if "elevated" in severities: reasons.append("elevated_static_finding")
-    if not inspection.get("licenseSpdxId"): reasons.append("license_not_verified")
-    blocked = bool(severities & SEVERITY_BLOCK) or not inspection.get("licenseSpdxId")
+    license_known = bool(inspection.get("licenseSpdxId") or candidate.get("licenseSpdxId"))
+    license_missing = inspection.get("inspectionStatus") == "completed" and not license_known
+    if license_missing: reasons.append("license_not_verified")
+    blocked = bool(severities & SEVERITY_BLOCK) or license_missing
     targets = set(candidate.get("clientTargets", []))
     results = []
     for client in CLIENTS:
@@ -50,7 +52,7 @@ def score_candidate(candidate, inspection=None, assessment=None, protocol=None, 
                 earned += points
             dimensions[name] = {"state": state, "weight": weight, "points": points, "detail": detail}
 
-        license_ok = bool(inspection.get("licenseSpdxId"))
+        license_ok = bool(inspection.get("licenseSpdxId") or candidate.get("licenseSpdxId"))
         evidence("license", WEIGHTS["license"], "verified_in_metadata" if license_ok else "unknown",
                  WEIGHTS["license"] if license_ok else 0, "License identifier/static evidence only.")
         tests = inspection.get("hasTests")
