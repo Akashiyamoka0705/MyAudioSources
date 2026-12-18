@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-19T00:00:00Z",
+  "providers": [
+    {
+      "id": "muzo",
+      "name": "Muzo",
+      "status": "active",
+      "compatibility": {
+        "rechord": "playback_verified",
+        "bitchord": "unknown"
+      },
+      "provenance": {
+        "discoveryMethod": "curated",
+        "sourceUrl": "https://bitchord-addon.kouzu.in/",
+        "projectUrl": "https://bitchord-addon.kouzu.in/",
+        "license": "unknown",
+        "attribution": "User-tested through the MyAudioSources ReChord gateway."
+      },
+      "endpointRef": "MUZO_ADDON_URL",
+      "capabilities": [
+        "search",
+        "stream-resolution",
+        "flac"
+      ],
+      "qualityEvidence": [
+        "ReChord log observed audio/flac, 24-bit, 48000 Hz, stereo."
+      ],
+      "metrics": {
+        "searchAttempts": 1,
+        "searchSuccesses": 1,
+        "streamAttempts": 1,
+        "streamSuccesses": 1,
+        "playbackVerified": 1,
+        "avgResponseMs": null,
+        "lastChecked": "2026-12-19T00:00:00Z",
+        "lastFailureCode": null
+      },
+      "priority": {
+        "score": null,
+        "rank": null,
+        "manualPin": true
+      },
+      "createdAt": "2026-12-19T00:00:00Z",
+      "updatedAt": "2026-12-19T00:00:00Z",
+      "retireAfter": null,
+      "notes": "Keep as a last-resort curated provider to conserve search credits. Playback evidence is a user-provided ReChord log, not independent audio-file inspection."
+    },
+    {
+      "id": "monochrome",
+      "name": "Monochrome",
+      "status": "validating",
+      "compatibility": {
+        "rechord": "unknown",
+        "bitchord": "unknown"
+      },
+      "provenance": {
+        "discoveryMethod": "curated",
+        "sourceUrl": "https://github.com/",
+        "projectUrl": "https://github.com/",
+        "license": "unknown",
+        "attribution": "Previously identified candidate; endpoint and playback need revalidation."
+      },
+      "endpointRef": null,
+      "capabilities": [],
+      "qualityEvidence": [],
+      "metrics": {
+        "searchAttempts": 1,
+        "searchSuccesses": 0,
+        "streamAttempts": 0,
+        "streamSuccesses": 0,
+        "playbackVerified": 0,
+        "avgResponseMs": null,
+        "lastChecked": null,
+        "lastFailureCode": "previous_validation_returned_zero_tracks"
+      },
+      "priority": {
+        "score": null,
+        "rank": null,
+        "manualPin": false
+      },
+      "createdAt": "2026-12-19T00:00:00Z",
+      "updatedAt": "2026-12-19T00:00:00Z",
+      "retireAfter": null,
+      "notes": "Do not promote until current search and stream-resolution tests pass."
+    },
+    {
+      "id": "serein",
+      "name": "Serein",
+      "status": "validating",
+      "compatibility": {
+        "rechord": "unknown",
+        "bitchord": "unknown"
+      },
+      "provenance": {
+        "discoveryMethod": "curated",
+        "sourceUrl": "https://serein.gaury.dev/",
+        "projectUrl": "https://serein.gaury.dev/",
+        "license": "unknown",
+        "attribution": "Private user-generated add-on endpoint; service portal is public."
+      },
+      "endpointRef": "SEREIN_ADDON_URL",
+      "capabilities": [],
+      "qualityEvidence": [],
+      "metrics": {
+        "searchAttempts": 0,
+        "searchSuccesses": 0,
+        "streamAttempts": 0,
+        "streamSuccesses": 0,
+        "playbackVerified": 0,
+        "avgResponseMs": null,
+        "lastChecked": null,
+        "lastFailureCode": null
+      },
+      "priority": {
+        "score": null,
+        "rank": null,
+        "manualPin": false
+      },
+      "createdAt": "2026-12-19T00:00:00Z",
+      "updatedAt": "2026-12-19T00:00:00Z",
+      "retireAfter": null,
+      "notes": "Manifest reachable through current gateway; end-to-end playback needs provider-specific attribution."
+    },
+    {
+      "id": "lossless-bridge",
+      "name": "Lossless Bridge",
+      "status": "degraded",
+      "compatibility": {
+        "rechord": "unknown",
+        "bitchord": "unknown"
+      },
+      "provenance": {
+        "discoveryMethod": "curated",
+        "sourceUrl": "https://losslessbridge.velixir.run/",
+        "projectUrl": "https://losslessbridge.velixir.run/",
+        "license": "unknown",
+        "attribution": "Public web application; add-on endpoint and service availability require revalidation."
+      },
+      "endpointRef": "LOSSLESS_BRIDGE_ADDON_URL",
+      "capabilities": [],
+      "qualityEvidence": [],
+      "metrics": {
+        "searchAttempts": 1,
+        "searchSuccesses": 0,
+        "streamAttempts": 0,
+        "streamSuccesses": 0,
+        "playbackVerified": 0,
+        "avgResponseMs": null,
+        "lastChecked": null,
+        "lastFailureCode": "previous_search_returned_401"
+      },
+      "priority": {
+        "score": null,
+        "rank": null,
+        "manualPin": false
+      },
+      "createdAt": "2026-12-19T00:00:00Z",
+      "updatedAt": "2026-12-19T00:00:00Z",
+      "retireAfter": null,
+      "notes": "Keep degraded until authentication and service health recover."
+    }
+  ]
+}
