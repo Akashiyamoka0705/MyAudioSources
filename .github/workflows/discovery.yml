@@ -47,5 +47,8 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add catalog/candidates.json catalog/ai_assessments.json
             git commit -m "chore: refresh discovered provider candidates"
+            # The run may have started from an older queued commit. Rebase the
+            # generated catalog update onto the latest main before pushing.
+            git pull --rebase origin main
             git push
           fi
