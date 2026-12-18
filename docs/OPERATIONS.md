@@ -24,7 +24,7 @@ The gate deliberately favors precision over recall. A legitimate add-on whose re
 
 ## AI-assisted triage (phase 2)
 
-The discovery workflow sends only candidates that pass the deterministic metadata gate (up to 20) to Gemini. The request contains public repository metadata and deterministic filter reasons. It does not send API keys, GitHub tokens, private repository content, user data, or source code.
+The discovery workflow sends only candidates that pass deterministic filtering and static inspection (up to 20) to Gemini. The request contains public repository metadata plus bounded inspection summaries (file/test/manifest signals and finding codes/severities). It does not send API keys, GitHub tokens, private repository content, user data, or source code.
 
 - Configure the repository Actions secret `GEMINI_API_KEY`; never store the key in a tracked file.
 - The default model is `gemini-3.5-flash-lite`; the workflow sets it explicitly and can be changed in the workflow file.
