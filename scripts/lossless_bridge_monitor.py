@@ -91,7 +91,7 @@ def monitor(fetcher=fetch_json, environ=None):
 
 def main():
     result = monitor()
-    OUTPUT.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    OUTPUT.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Lossless Bridge status: {result['status']}")
     for name, state in result["checks"].items():
         print(f"- {name}: {state}")
