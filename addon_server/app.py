@@ -35,9 +35,14 @@ class Upstream:
     host: str
 
 
-def _base_from_manifest(raw: str, provider: str, instance: str) -> Upstream:
+def _base_from_manifest(raw: str, provider: str, instance: str,
+                        configured_host: str | None = None) -> Upstream:
     parsed = urllib.parse.urlsplit(raw.strip())
     allowed = ALLOWED_HOSTS[provider]
+    if provider == "serein" and instance == "alternate" and configured_host:
+        # The alternate host is explicitly pinned by the deployer after discovery
+        # and endpoint validation; it is never learned from an upstream redirect.
+        allowed = {configured_host.strip().lower()}
     if (parsed.scheme != "https" or not parsed.hostname or parsed.username
             or parsed.password or parsed.query or parsed.fragment
             or parsed.port not in (None, 443)
@@ -61,7 +66,8 @@ def configured_upstreams() -> list[Upstream]:
         if not raw:
             continue
         try:
-            result.append(_base_from_manifest(raw, provider, instance))
+            host = os.environ.get("SEREIN_ALT_ALLOWED_HOST", "") if instance == "alternate" else None
+            result.append(_base_from_manifest(raw, provider, instance, host))
         except ValueError:
             # Bad configuration is excluded, without reflecting its secret value.
             continue
