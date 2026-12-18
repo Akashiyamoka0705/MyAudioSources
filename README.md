@@ -49,3 +49,8 @@ Run `python scripts/protocol_harness.py --client all` for fixture validation and
 ## Media transport fixture gate
 
 Run `python scripts/media_transport.py --loopback-smoke` for controlled local byte-range, redirect, expiry/denial, unavailable-media, and invalid-range scenarios. The probe refuses non-loopback URLs and keeps fixture redirects on loopback. HTTP range support is not proof of actual player seeking or audio fidelity. See [docs/MEDIA-TRANSPORT-TESTING.md](docs/MEDIA-TRANSPORT-TESTING.md).
+
+
+## Provider reliability and fallback simulation
+
+Run `python -m unittest discover -s tests -p 'test_reliability_harness.py' -v` to test deterministic primary/backup selection, bounded retries, timeout and HTTP failure classes, cooldown expiry, and ReChord/BitChord state isolation. This is an offline policy simulation with synthetic outcomes; it has no network client and does not alter the provider catalog. See [docs/RELIABILITY-TESTING.md](docs/RELIABILITY-TESTING.md).
