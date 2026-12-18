@@ -59,3 +59,8 @@ Run `python -m unittest discover -s tests -p 'test_reliability_harness.py' -v` t
 ## Evidence-led candidate quality scoring
 
 Run `python scripts/score_candidates.py` to generate `catalog/quality_scores.json`. ReChord and BitChord are assessed separately; unknown evidence stays unknown, security/license hard gates block candidates, and no provider is automatically ranked, approved, or published. Generic fixtures and synthetic tests do not count as provider-specific validation. See [docs/QUALITY-SCORING.md](docs/QUALITY-SCORING.md).
+
+
+## Allowlisted provider endpoint validation
+
+Live endpoint checks use only manually reviewed exact HTTPS hosts in `catalog/validation_targets.json`. Run `python scripts/provider_validator.py --live`; the initial target list is empty. Redirects, private/non-global DNS, oversized responses and non-JSON bodies are refused. Returned media URLs are never fetched, and no add-on code is executed. See [docs/PROVIDER-VALIDATION.md](docs/PROVIDER-VALIDATION.md).
