@@ -27,12 +27,16 @@ ALLOWED_HOSTS = {
 app = FastAPI(title="MyAudioSources ReChord Gateway", version="0.1.0")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class Upstream:
     provider: str
     instance: str
     base_url: str
     host: str
+
+    def __repr__(self) -> str:
+        # Never include the secret-bearing base path in debug representations.
+        return f"Upstream(provider={self.provider!r}, instance={self.instance!r}, host={self.host!r})"
 
 
 def _base_from_manifest(raw: str, provider: str, instance: str,
