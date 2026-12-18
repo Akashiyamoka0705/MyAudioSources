@@ -63,4 +63,4 @@ Run `python scripts/score_candidates.py` to generate `catalog/quality_scores.jso
 
 ## Allowlisted provider endpoint validation
 
-Live endpoint checks use only manually reviewed exact HTTPS hosts in `catalog/validation_targets.json`. Run `python scripts/provider_validator.py --live`; the initial target list is empty. Redirects, private/non-global DNS, oversized responses and non-JSON bodies are refused. Returned media URLs are never fetched, and no add-on code is executed. See [docs/PROVIDER-VALIDATION.md](docs/PROVIDER-VALIDATION.md).
+Live endpoint checks use only manually reviewed exact HTTPS hosts in `catalog/validation_targets.json`. Private Serein manifest URLs are supplied through the `SEREIN_ADDON_URL` GitHub Actions secret and are never written to the repository or report. Run `python scripts/provider_validator.py --live`. Redirects, private/non-global DNS, oversized responses and non-JSON bodies are refused. Returned media URLs are never fetched, and no add-on code is executed. See [docs/PROVIDER-VALIDATION.md](docs/PROVIDER-VALIDATION.md).
