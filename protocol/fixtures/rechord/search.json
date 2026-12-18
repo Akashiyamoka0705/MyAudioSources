@@ -1,0 +1,14 @@
+{
+  "tracks": [
+    {
+      "id": "fixture-track-001",
+      "title": "Fixture Track",
+      "artist": "Fixture Artist",
+      "album": "Fixture Album",
+      "duration": 180,
+      "artworkURL": "https://fixtures.example.invalid/artwork.jpg",
+      "format": "flac",
+      "audioQuality": "LOSSLESS"
+    }
+  ]
+}
