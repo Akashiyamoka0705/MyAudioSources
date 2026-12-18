@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MyAudioSources temporary provider database",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "updatedAt",
+    "providers"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status",
+          "compatibility",
+          "provenance",
+          "metrics",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "enum": [
+              "discovered",
+              "validating",
+              "active",
+              "degraded",
+              "quarantined",
+              "retired"
+            ]
+          },
+          "compatibility": {
+            "type": "object",
+            "properties": {
+              "rechord": {
+                "enum": [
+                  "unknown",
+                  "manifest_ok",
+                  "search_ok",
+                  "stream_ok",
+                  "playback_verified",
+                  "incompatible"
+                ]
+              },
+              "bitchord": {
+                "enum": [
+                  "unknown",
+                  "manifest_ok",
+                  "search_ok",
+                  "stream_ok",
+                  "playback_verified",
+                  "incompatible"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "provenance": {
+            "type": "object",
+            "required": [
+              "discoveryMethod",
+              "sourceUrl"
+            ],
+            "properties": {
+              "discoveryMethod": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "sourceUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "projectUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "license": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "attribution": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "additionalProperties": false
+          },
+          "endpointRef": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "qualityEvidence": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 160
+            }
+          },
+          "metrics": {
+            "type": "object",
+            "required": [
+              "searchAttempts",
+              "searchSuccesses",
+              "streamAttempts",
+              "streamSuccesses",
+              "playbackVerified",
+              "avgResponseMs",
+              "lastChecked"
+            ],
+            "properties": {
+              "searchAttempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "searchSuccesses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "streamAttempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "streamSuccesses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "playbackVerified": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "avgResponseMs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "lastChecked": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "lastFailureCode": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "priority": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 100
+              },
+              "rank": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "manualPin": {
+                "type": "boolean",
+                "default": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retireAfter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
