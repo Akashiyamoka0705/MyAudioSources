@@ -1,43 +1,65 @@
 # Offline protocol test harness
 
-## Purpose
+## Purpose and safety boundary
 
-The harness validates controlled JSON fixtures for ReChord and BitChord independently. It is a deterministic contract-shape gate, not a live integration test. It does not contact provider URLs, run add-on code, fetch media, or certify playback, rights, or audio fidelity.
+The harness validates controlled JSON fixtures for ReChord and BitChord independently. Its HTTP integration test binds only to loopback (127.0.0.1), serves local canned responses, and never contacts public provider endpoints. It does not run add-on code, fetch media, or make provider requests.
 
-## Current protocol evidence
+It is a **contract test**, not a certification of the Android client's Kotlin implementation. Client-specific expected behavior is transcribed from the current ReChord source and should be re-audited when that source changes.
 
-- **BitChord:** the official add-on guide documents a public manifest, `GET /search?q=...` returning a `tracks` array, and `GET /stream/{id}` returning an absolute playable URL plus optional codec/container/quality metadata. Requests are GET. See https://bitchord.kushagrasingh.in/docs.
-- **ReChord:** the ReChord upstream-sync policy explicitly preserves an attestation-free `AddonSource.kt` and capability-checked structured metadata in `AddonClient.kt`. This is a separate client profile. The exact ReChord parser contract must be confirmed against its current source and tests before claiming full compatibility. See https://github.com/dabestakoh/ReChord/blob/main/docs/UPSTREAM-SYNC-POLICY.md.
+## Source-grounded ReChord profile
 
-The fixtures currently exercise the conservative shared wire baseline (manifest identity/resources, search tracks, stream URL/metadata). ReChord's fixture explicitly rejects a requirement for BitChord hardware attestation. These fixtures do **not** assert that every BitChord manifest field or every ReChord structured metadata field is identical.
+The current ReChord implementation was inspected in:
+
+- `app/src/main/java/com/music/bitchord/data/sources/addon/AddonClient.kt`
+- `app/src/main/java/com/music/bitchord/data/sources/addon/AddonModels.kt`
+- `app/src/main/java/com/music/bitchord/data/sources/AddonSource.kt`
+- `app/src/test/java/com/music/bitchord/SourcesTest.kt`
+
+The upstream-sync policy states that ReChord keeps an attestation-free `AddonSource.kt` and capability-checked structured metadata in `AddonClient.kt`: https://github.com/dabestakoh/ReChord/blob/main/docs/UPSTREAM-SYNC-POLICY.md.
+
+The fixture profile now reflects these confirmed behaviors:
+
+- `/manifest.json` is a best-effort description. Missing or empty `resources` is inconclusive; ReChord probes `/search`. When resources are declared, `search` is required; `stream` is not, because a search row may contain `streamURL`.
+- Search is `GET /search?q=...`. `title` and `artist` hints are sent only when manifest `searchMetadata` is boolean true, each trimmed and limited to 200 characters. The query parameter is `q`, not `query`.
+- Rows may carry `artworkURL` or `albumArtworkURL`, optional numeric `duration` in seconds, `audioModes`, `audioMode`, `atmos`, and a direct `streamURL`. Rows with blank IDs or titles are filtered before being offered.
+- Stream lookup is `GET /stream/{id}`, with the ID encoded as a single path segment. A stream answer can use aliases including `codec/fileCodec`, `container/containerFormat`, `manifest/mediaType`, `quality/streamQuality/audioQuality`, and `mimeType`.
+- `encrypted` accepts a boolean or string. False/none means unencrypted; other values are rejected by the stream model.
+- Legacy `bitchordAuth` fields do not cause ReChord to send device-attestation headers. Custom add-ons may still return ordinary 401/403 access denials.
+- A missing URL in a stream response is a miss; `error` may carry diagnostic text.
+
+These facts are reflected in fixtures and negative/positive tests. The Python harness deliberately does not claim to implement every Kotlin parser nuance.
+
+## BitChord profile
+
+BitChord is kept as a separate target. Its public add-on guide documents a manifest, search response with a `tracks` array, and stream resolution endpoint: https://bitchord.kushagrasingh.in/docs. ReChord-specific exceptions must not silently become assumptions about BitChord.
 
 ## Run locally
 
 ```bash
 python scripts/protocol_harness.py --client all
-python scripts/protocol_harness.py --client bitchord
-python scripts/protocol_harness.py --client rechord
+python scripts/protocol_harness.py --client rechord --http-smoke
 python -m unittest discover -s tests -v
 ```
 
-## Validated properties
+## Controlled HTTP smoke test
 
-- Manifest identity fields and declared search/stream resources.
-- Quality option structure when a quality setting is present.
-- Search response contains a tracks array; each track has a non-empty ID and title.
-- Optional duration is a non-negative numeric number of seconds.
-- Artwork, fallback stream, and resolved media URLs are absolute HTTPS URLs without embedded credentials.
-- Stream technical metadata uses expected primitive types; numeric audio properties must be positive.
-- Encrypted stream fixtures are rejected.
-- ReChord profile remains attestation-free.
+The loopback-only server verifies:
 
-## Not yet tested
+- GET methods and JSON Accept headers.
+- Search query encoding, including non-ASCII and reserved characters.
+- Optional title/artist hints.
+- Track IDs encoded as one path segment.
+- No legacy BitChord device-attestation headers are sent.
 
-- Live HTTP status codes, redirects, timeouts, content types, caching, or authentication exchange.
-- Client-specific query parameters and exact parser behavior from current ReChord source.
-- Stream resolution for real tracks, actual playback, codec truth, lossless/Hi-Res fidelity, content rights, or source ordering/fallback.
-- HTTP byte-range support. Range support is an optional media-host capability, not something a JSON fixture can prove; it needs a controlled HTTP server test before being advertised.
+The smoke test validates the expected wire contract and URL-building behavior in this harness; it does not instrument the Android OkHttp client.
+
+## Not yet certified
+
+- Live endpoint behavior, redirects, auth configuration, timeouts, retry/backoff and rate limiting against real providers.
+- Actual Kotlin parser behavior under instrumented tests in the ReChord Android project.
+- Stream URL fallback and real media-host behavior under expiry, HTTP Range, redirects, and byte-range responses.
+- Playback, codec truth, measured lossless/Hi-Res fidelity, rights, or source ranking/fallback.
 
 ## Promotion rule
 
-A passing fixture suite only means the fixture conforms to this conservative baseline. A provider remains unpublished until source provenance, license, security, live manifest/search/stream behavior, both client profiles, rights, and any quality claims are independently checked.
+Passing fixtures and loopback tests do not approve a provider. A provider remains unpublished until source provenance, license, security, live manifest/search/stream behavior, client compatibility, rights, and any quality claims are independently checked.
