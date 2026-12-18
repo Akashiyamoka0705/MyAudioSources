@@ -1,0 +1,54 @@
+# ReChord gateway
+
+MyAudioSources exposes a small HTTP add-on gateway implementing the ReChord add-on
+contract: \`/manifest.json\`, \`/search?q=...\`, and \`/stream/{id}\`. It proxies
+only configured upstream add-ons; it does not execute provider code or download
+audio.
+
+## Deployment
+
+The repository includes a Render Blueprint in \`render.yaml\`. Deploy the
+repository as a new Render service, then set these environment variables in the
+service dashboard using the private manifest URLs already held in GitHub Actions
+secrets:
+
+- \`MUZO_ADDON_URL\`
+- \`SEREIN_ADDON_URL\`
+- optional \`SEREIN_ALT_ADDON_URL\`
+
+Each value must be the full HTTPS \`.../manifest.json\` URL. Values are runtime
+secrets and must never be committed to the repository, copied into issue reports,
+or pasted into chat. The gateway accepts only the exact configured provider
+hosts in \`addon_server/app.py\`, refuses redirects, checks public DNS, and
+bounds JSON response size and request time.
+
+After deployment, verify:
+
+- \`/healthz\` returns service health.
+- \`/manifest.json\` declares \`search\` and \`stream\`.
+- \`/status\` shows provider host and manifest reachability without revealing
+  private URL paths.
+- Add the service base URL (not the manifest path) to ReChord's add-on screen.
+
+## Playback behavior
+
+Search queries each configured provider independently. A timeout or failure at
+one provider does not prevent results from another. Track IDs encode provider
+and instance identity, so a stream request returns to the exact upstream that
+produced the row. The gateway strips upstream \`streamURL\` fields so playback
+uses its own namespaced stream route.
+
+The gateway forwards provider-declared stream metadata but does not measure the
+audio bytes. FLAC, sample rate, bit depth, and bitrate claims remain unverified
+until payload inspection is added. It never fetches a media URL itself.
+
+## Serein alternative instances
+
+An alternate Serein instance can be configured as \`SEREIN_ALT_ADDON_URL\`.
+It is queried independently and can continue supplying results when the primary
+Serein instance times out. The current service does not discover arbitrary
+websites at request time. Candidate discovery must first identify an attributable
+public instance, then the validator must verify the exact HTTPS host, manifest,
+search, and stream-resolution behavior before that instance is promoted into
+runtime configuration. This prevents an untrusted URL or redirect from becoming
+a playback proxy target.
