@@ -11,7 +11,8 @@
       "candidate": "acedreamer/bitchord-monochrome-addon",
       "client": "bitchord",
       "baseUrl": "https://bitchord-monochrome-addon.onrender.com",
-      "allowedHost": "bitchord-monochrome-addon.onrender.com"
+      "allowedHost": "bitchord-monochrome-addon.onrender.com",
+      "searchQuery": "Yellow Coldplay"
     },
     {
       "candidate": "Muzo Data BitChord add-on (private key-bearing URL)",
