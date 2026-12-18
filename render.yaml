@@ -13,3 +13,5 @@ services:
         sync: false
       - key: SEREIN_ALT_ADDON_URL
         sync: false
+      - key: SEREIN_ALT_ALLOWED_HOST
+        sync: false
