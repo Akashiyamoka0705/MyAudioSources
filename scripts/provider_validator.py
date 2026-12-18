@@ -147,7 +147,7 @@ def join_endpoint(base, path):
 
 
 def validate_one(target, fetcher=fetch_json):
-    from scripts.protocol_harness import (
+    from protocol_harness import (
         ContractError, build_search_url, build_stream_url,
         validate_manifest, validate_search, validate_stream,
     )
