@@ -22,7 +22,7 @@ jobs:
           python-version: "3.12"
       - name: Discover public GitHub repositories
         env:
-          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/discover_candidates.py
       - name: Validate provider and candidate catalogs
         run: python scripts/validate_catalog.py
