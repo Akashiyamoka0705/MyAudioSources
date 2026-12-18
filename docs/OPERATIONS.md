@@ -97,3 +97,8 @@ These are generic transport tests, not ReChord- or BitChord-specific playback ce
 ## Provider reliability and fallback simulation
 
 `scripts/reliability_harness.py` models ordered primary/backup selection, bounded retries for transient failures, immediate fallback for permanent failures, in-memory cooldowns, recovery after cooldown expiry, and separate state for ReChord and BitChord. It accepts injected callables and contains no HTTP client. Synthetic unit tests are run by the standard CI suite. This is not production routing code or a live reliability measurement; it does not change provider status or publish providers. See [RELIABILITY-TESTING.md](RELIABILITY-TESTING.md).
+
+
+## Evidence-led candidate quality scoring
+
+The quality report is generated offline by `scripts/score_candidates.py`. It uses explicit weights for license evidence, tests, manifest evidence, completed static inspection, AI relevance, provider-specific protocol validation, provider-specific search/stream validation, and provider-specific transport evidence. Unknown dimensions reduce evidence coverage and are not treated as passing. A final score is withheld until the minimum evidence threshold and provider-specific protocol plus search/stream evidence are present. Missing license identifiers and critical/elevated static findings block candidates; AI-irrelevant candidates are also blocked. ReChord and BitChord are assessed independently. Generic fixture results, synthetic transport/reliability tests, repository stars, and marketing claims cannot substitute for provider-specific evidence. Even evidence-ready results remain manual-review only and never enter the published catalog automatically. See [QUALITY-SCORING.md](QUALITY-SCORING.md).
