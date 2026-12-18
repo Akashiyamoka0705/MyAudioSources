@@ -81,3 +81,7 @@ The discovery workflow statically inspects up to 20 candidates that pass the det
 - Static indicators can identify missing licenses, missing tests/manifest evidence, preview-only audio claims, dynamic execution primitives, possible credential forwarding to API-supplied URLs, and fragile access-restriction checks.
 - Findings are heuristics for prioritizing review, not a complete security audit. False positives and missed issues are possible.
 - Every inspection remains `not_approved`; no finding can activate or publish a provider.
+
+## Offline protocol fixture gate
+
+`scripts/protocol_harness.py` validates local manifest, search, and stream JSON fixtures for ReChord and BitChord separately. It is included in the normal unit-test suite. It performs no network requests and never executes third-party code. The ReChord profile remains attestation-free; its exact structured-metadata parser contract is still marked for source-level confirmation. A passing fixture suite does not approve providers or establish playback, rights, or lossless quality. See [PROTOCOL-TESTING.md](PROTOCOL-TESTING.md).
