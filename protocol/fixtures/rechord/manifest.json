@@ -1,0 +1,10 @@
+{
+  "id": "org.myaudiosources.rechord-fixture",
+  "name": "MyAudioSources ReChord Fixture",
+  "version": "1.0.0",
+  "resources": [
+    "search",
+    "stream"
+  ],
+  "bitchordAuth": false
+}
