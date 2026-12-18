@@ -1,0 +1,53 @@
+name: Lossless Bridge availability monitor
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lossless-bridge-availability
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile monitor and tests
+        run: python -m py_compile scripts/lossless_bridge_monitor.py tests/test_lossless_bridge_monitor.py
+      - name: Run monitor safety tests
+        run: python -m unittest discover -s tests -p 'test_lossless_bridge_monitor.py' -v
+      - name: Check Lossless Bridge availability
+        id: status
+        env:
+          LOSSLESS_BRIDGE_ADDON_URL: ${{ secrets.LOSSLESS_BRIDGE_ADDON_URL }}
+        run: python scripts/lossless_bridge_monitor.py
+      - name: Add status to workflow summary
+        if: always()
+        run: |
+          if [ -f catalog/lossless_bridge_status.json ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("catalog/lossless_bridge_status.json").read_text())
+          print("## Lossless Bridge availability", file=__import__("sys").stdout)
+          print(f"- **Status:** {data['status']}")
+          for key, value in data.get("checks", {}).items():
+              print(f"- **{key}:** {value}")
+          PY
+          fi
+      - name: Upload availability report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lossless-bridge-availability
+          path: catalog/lossless_bridge_status.json
+          if-no-files-found: warn
+          retention-days: 90
