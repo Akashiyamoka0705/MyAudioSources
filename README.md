@@ -28,6 +28,7 @@ This is the initial safety-first scaffold. The catalog is intentionally empty un
 Requires Python 3.11+.
 
 \`\`\`bash
+python scripts/discover_candidates.py
 python scripts/validate_catalog.py
 python scripts/healthcheck.py --catalog catalog/providers.json
 \`\`\`
