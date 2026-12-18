@@ -31,7 +31,14 @@ These facts are reflected in fixtures and negative/positive tests. The Python ha
 
 ## BitChord profile
 
-BitChord is kept as a separate target. Its public add-on guide documents a manifest, search response with a `tracks` array, and stream resolution endpoint: https://bitchord.kushagrasingh.in/docs. ReChord-specific exceptions must not silently become assumptions about BitChord.
+BitChord is kept as a separate target. Its public add-on guide documents a manifest, search response with a `tracks` array, and stream resolution endpoint: https://bitchord.kushagrasingh.in/docs. The current BitChord client model also confirms:
+
+- `resources` is decoded as an array of strings; unknown labels are ignored rather than treated as executable capabilities.
+- An empty resource list is inconclusive/playable; if resources are declared, `search` must be present. A `stream` declaration is not mandatory because a track row may carry `streamURL`.
+- Settings are read from the separate top-level `settings` array. A `settings` string inside `resources` is redundant/mislabelled, but the client tolerates it. The validator now mirrors that behavior instead of rejecting the whole manifest.
+- The fixture validator still checks that resource entries are non-empty strings and that a non-empty declared resource set includes `search`.
+
+ReChord-specific exceptions must not silently become assumptions about BitChord.
 
 ## Run locally
 
