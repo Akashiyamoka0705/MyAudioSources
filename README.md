@@ -54,3 +54,8 @@ Run `python scripts/media_transport.py --loopback-smoke` for controlled local by
 ## Provider reliability and fallback simulation
 
 Run `python -m unittest discover -s tests -p 'test_reliability_harness.py' -v` to test deterministic primary/backup selection, bounded retries, timeout and HTTP failure classes, cooldown expiry, and ReChord/BitChord state isolation. This is an offline policy simulation with synthetic outcomes; it has no network client and does not alter the provider catalog. See [docs/RELIABILITY-TESTING.md](docs/RELIABILITY-TESTING.md).
+
+
+## Evidence-led candidate quality scoring
+
+Run `python scripts/score_candidates.py` to generate `catalog/quality_scores.json`. ReChord and BitChord are assessed separately; unknown evidence stays unknown, security/license hard gates block candidates, and no provider is automatically ranked, approved, or published. Generic fixtures and synthetic tests do not count as provider-specific validation. See [docs/QUALITY-SCORING.md](docs/QUALITY-SCORING.md).
