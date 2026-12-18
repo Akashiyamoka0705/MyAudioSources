@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "47 6 * * *"
   workflow_dispatch:
+  push:
+    paths:
+      - "scripts/provider_validator.py"
+      - "tests/test_provider_validator.py"
+      - "catalog/validation_targets.json"
+      - ".github/workflows/provider-validation.yml"
 
 permissions:
   contents: read
