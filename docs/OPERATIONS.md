@@ -2,14 +2,39 @@
 
 ## Automated discovery (phase 1)
 
-The scheduled discovery job searches GitHub's public repository search API using the fixed queries in \`discovery/queries.json\`. It records repository metadata in \`catalog/candidates.json\`. Results remain \`unreviewed\`; this is a discovery queue, not a list of supported providers.
+The scheduled discovery job searches GitHub's public repository search API using the fixed queries in `discovery/queries.json`. It records repository metadata in `catalog/candidates.json`. Results remain `unreviewed`; this is a discovery queue, not a list of supported providers.
 
 The discovery job:
 - Queries only the fixed GitHub API endpoint over HTTPS.
 - Uses the workflow-provided GitHub token for API rate limits.
 - Skips archived repositories and forks.
 - Does not clone repositories, download source archives, execute provider code, or follow links found in repository metadata.
-- Never promotes a candidate into \`catalog/providers.json\`.
+- Never promotes a candidate into `catalog/providers.json`.
+
+## Deterministic candidate quality gate (phase 3)
+
+After discovery, `scripts/filter_candidates.py` evaluates repository name and description only:
+- A candidate must explicitly mention ReChord or BitChord.
+- It must also contain an add-on/provider signal such as add-on, plugin, extension, music source, resolver, or manifest.
+- Obvious standalone players, clients, and firmware projects are held as `low_signal` unless they also have an explicit add-on/provider signal.
+- Low-signal candidates are retained in the discovery archive and are not sent to Gemini.
+- Eligible candidates are tagged with target client(s), a deterministic score, and a reason. These fields are routing hints, not proof of compatibility.
+
+The gate deliberately favors precision over recall. A legitimate add-on whose repository name and description omit the target client may be held back; it can still be reviewed manually and discovery queries can be refined.
+
+## AI-assisted triage (phase 2)
+
+The discovery workflow sends only candidates that pass the deterministic metadata gate (up to 20) to Gemini. The request contains public repository metadata and deterministic filter reasons. It does not send API keys, GitHub tokens, private repository content, user data, or source code.
+
+- Configure the repository Actions secret `GEMINI_API_KEY`; never store the key in a tracked file.
+- The default model is `gemini-3.5-flash-lite`; the workflow sets it explicitly and can be changed in the workflow file.
+- AI output is stored separately in `catalog/ai_assessments.json`. It cannot edit the candidate catalog or published provider catalog.
+- Every recommendation is fixed to `manual_review`; AI cannot approve, activate, publish, deploy, change permissions, or execute commands.
+- Output is allowlisted against candidate names and fixed enums, and summaries are length-limited.
+- Quota, authentication, model, network, and service errors are recorded as a sanitized status. Discovery and deterministic validation continue without AI.
+- The workflow makes one generation request per run and does not retry quota failures. No automatic paid fallback is configured.
+
+Gemini free-tier prompts and responses may be used by Google to improve its products. Only public, non-sensitive metadata is sent. Review Google's current AI Studio terms and rate limits before enabling the workflow.
 
 ## Provider verification
 
@@ -44,21 +69,4 @@ Use GitHub commit history to revert an unwanted candidate/catalog change. Disabl
 
 ## Known limitations
 
-Phase 1 is deterministic GitHub repository discovery, not an AI reasoning agent. It does not discover providers from arbitrary websites, validate source code, test playback, repair provider services, or certify audio quality. Those capabilities require separate, bounded phases and integration tests.
-
-
-## AI-assisted candidate triage (phase 2)
-
-The discovery workflow can send a bounded batch of public repository metadata (up to 20 candidates: repository name, URL, description, license identifier, star count, last-push timestamp, and matched search terms) to the Gemini API. It does not send API keys, GitHub tokens, private repository content, user data, or source code.
-
-- Configure the repository Actions secret `GEMINI_API_KEY`; never store the key in a tracked file.
-- The default model is `gemini-3.5-flash-lite`; the workflow sets it explicitly and can be changed in the workflow file.
-- AI output is stored separately in `catalog/ai_assessments.json`. It cannot edit the candidate catalog or published provider catalog.
-- Every recommendation is fixed to `manual_review`; AI cannot approve, activate, publish, deploy, change permissions, or execute commands.
-- Output is allowlisted against candidate names and fixed enums, and summaries are length-limited.
-- Quota, authentication, model, network, and service errors are recorded as a sanitized status. Discovery and deterministic validation continue without AI.
-- The workflow makes one generation request per run and does not retry quota failures. No automatic paid fallback is configured.
-
-Gemini free-tier prompts and responses may be used by Google to improve its products. Only public, non-sensitive metadata is sent. Review Google's current AI Studio terms and rate limits before enabling the workflow.
-
-The AI assessment is a triage hint only. It is not evidence of compatibility, service availability, content rights, playback success, or audio fidelity.
+This phase still discovers from GitHub repository metadata only. It does not inspect source code, validate source code, test playback, repair provider services, or certify audio quality. Those capabilities require separate, bounded phases and integration tests.
