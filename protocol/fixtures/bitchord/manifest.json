@@ -1,0 +1,28 @@
+{
+  "id": "org.myaudiosources.fixture",
+  "name": "MyAudioSources BitChord Fixture",
+  "version": "1.0.0",
+  "resources": [
+    "search",
+    "stream"
+  ],
+  "bitchordAuth": false,
+  "settings": [
+    {
+      "key": "quality",
+      "type": "select",
+      "label": "Audio quality",
+      "default": "lossless",
+      "options": [
+        {
+          "value": "lossless",
+          "label": "Lossless"
+        },
+        {
+          "value": "high",
+          "label": "High"
+        }
+      ]
+    }
+  ]
+}
