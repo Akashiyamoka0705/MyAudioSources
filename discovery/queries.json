@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "queries": [
+    "BitChord addon in:name,description,readme",
+    "ReChord addon in:name,description,readme",
+    "BitChord music source in:name,description,readme",
+    "ReChord music source in:name,description,readme"
+  ],
+  "maxResultsPerQuery": 30,
+  "maxCandidates": 100
+}
