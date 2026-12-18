@@ -184,7 +184,17 @@ def validate_one(target, fetcher=fetch_json):
         search = fetcher(search_url)
         validate_search(search)
         result["checks"]["search"] = "passed"
-        result["evidence"].append({"kind": "search", "host": host, "trackCount": len(search.get("tracks", []))})
+        tracks = search.get("tracks", [])
+        samples = []
+        for track in tracks[:5]:
+            sample = {"id": track.get("id", "")}
+            for field in ("title", "artist", "album"):
+                value = track.get(field)
+                if isinstance(value, str) and value:
+                    sample[field] = value[:160]
+            samples.append(sample)
+        result["evidence"].append({"kind": "search", "host": host,
+                                   "trackCount": len(tracks), "samples": samples})
 
         track_id = target.get("streamTrackId")
         if track_id:
