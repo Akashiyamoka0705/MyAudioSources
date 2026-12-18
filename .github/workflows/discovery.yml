@@ -5,6 +5,7 @@ on:
     paths:
       - "scripts/discover_candidates.py"
       - "scripts/filter_candidates.py"
+      - "scripts/inspect_candidates.py"
       - "scripts/ai_assess_candidates.py"
       - "discovery/queries.json"
       - ".github/workflows/discovery.yml"
@@ -33,6 +34,10 @@ jobs:
         run: python scripts/discover_candidates.py
       - name: Apply deterministic ReChord/BitChord add-on metadata gate
         run: python scripts/filter_candidates.py
+      - name: Static inspection of eligible public repositories (no execution)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/inspect_candidates.py
       - name: AI-assisted candidate triage (eligible metadata only)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -45,7 +50,7 @@ jobs:
           if ! git diff --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add catalog/candidates.json catalog/ai_assessments.json
+            git add catalog/candidates.json catalog/ai_assessments.json catalog/source_inspections.json
             git commit -m "chore: refresh discovered provider candidates"
             # The run may have started from an older queued commit. Rebase the
             # generated catalog update onto the latest main before pushing.
