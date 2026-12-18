@@ -143,6 +143,8 @@ async def search(q: str = Query(default="", max_length=200),
     if not query:
         return {"tracks": []}
     upstreams = configured_upstreams()
+    if not upstreams:
+        raise HTTPException(status_code=503, detail="No providers are configured")
     tracks: list[dict[str, Any]] = []
     failures = 0
     for upstream in upstreams:
