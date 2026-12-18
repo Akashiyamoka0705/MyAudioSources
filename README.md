@@ -44,3 +44,8 @@ Automation may discover candidates and propose metadata updates. This scaffold d
 ## Offline protocol test harness
 
 Run `python scripts/protocol_harness.py --client all` for fixture validation and `python scripts/protocol_harness.py --client rechord --http-smoke` for loopback-only HTTP checks. The harness never contacts public providers or executes add-on code. Passing tests are not proof of Kotlin-client compatibility or playback. See [docs/PROTOCOL-TESTING.md](docs/PROTOCOL-TESTING.md).
+
+
+## Media transport fixture gate
+
+Run `python scripts/media_transport.py --loopback-smoke` for controlled local byte-range, redirect, expiry/denial, unavailable-media, and invalid-range scenarios. The probe refuses non-loopback URLs and keeps fixture redirects on loopback. HTTP range support is not proof of actual player seeking or audio fidelity. See [docs/MEDIA-TRANSPORT-TESTING.md](docs/MEDIA-TRANSPORT-TESTING.md).
