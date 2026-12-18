@@ -1,0 +1,51 @@
+import unittest
+from unittest.mock import patch
+
+from addon_server.app import (
+    _base_from_manifest, _decode_track_id, _encode_track_id,
+    configured_upstreams,
+)
+
+
+class AddonGatewayTests(unittest.TestCase):
+    def test_manifest_urls_are_host_pinned(self):
+        good = _base_from_manifest(
+            "https://bitchord-addon.kouzu.in/private/path/manifest.json",
+            "muzo", "primary")
+        self.assertEqual(good.base_url, "https://bitchord-addon.kouzu.in/private/path")
+        for value in (
+            "http://bitchord-addon.kouzu.in/private/manifest.json",
+            "https://evil.example/private/manifest.json",
+            "https://user:pass@bitchord-addon.kouzu.in/private/manifest.json",
+            "https://bitchord-addon.kouzu.in/private/manifest.json?token=x",
+        ):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _base_from_manifest(value, "muzo", "primary")
+
+    def test_track_ids_are_provider_and_instance_scoped(self):
+        for provider, instance, raw_id in (
+            ("muzo", "primary", "9qnqYL0eNNI"),
+            ("serein", "alternate", "track/id?with spaces"),
+        ):
+            encoded = _encode_track_id(provider, instance, raw_id)
+            self.assertEqual(_decode_track_id(encoded), (provider, instance, raw_id))
+
+    def test_unknown_provider_track_id_is_rejected(self):
+        with self.assertRaises(Exception):
+            _decode_track_id("unknown.primary.dHJhY2s")
+
+    def test_secrets_are_read_without_being_returned(self):
+        env = {
+            "MUZO_ADDON_URL": "https://bitchord-addon.kouzu.in/private/muzo/manifest.json",
+            "SEREIN_ADDON_URL": "https://serein-alt.gaury.dev/private/serein/manifest.json",
+            "SEREIN_ALT_ADDON_URL": "https://serein-alt.gaury.dev/alternate/manifest.json",
+        }
+        with patch.dict("os.environ", env, clear=True):
+            items = configured_upstreams()
+        self.assertEqual([(x.provider, x.instance) for x in items],
+                         [("muzo", "primary"), ("serein", "primary"), ("serein", "alternate")])
+        self.assertNotIn("private/muzo", repr(items))
+
+
+if __name__ == "__main__":
+    unittest.main()
