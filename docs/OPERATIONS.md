@@ -92,3 +92,8 @@ The discovery workflow statically inspects up to 20 candidates that pass the det
 The media transport stage uses synthetic bytes and a server bound only to `127.0.0.1`. It tests valid `206` responses and their `Content-Range`/length consistency, ignored Range requests (`200`), same-loopback redirects, `401/403`, `404/410`, and `416`. The probe rejects non-loopback URLs and external redirects. Run `python scripts/media_transport.py --loopback-smoke`; these tests are part of the normal unit-test suite.
 
 These are generic transport tests, not ReChord- or BitChord-specific playback certification. HTTP range support does not establish seek behavior, codec truth, lossless/Hi-Res fidelity, content rights, or provider reliability. No real media is fetched and no provider is promoted by passing.
+
+
+## Provider reliability and fallback simulation
+
+`scripts/reliability_harness.py` models ordered primary/backup selection, bounded retries for transient failures, immediate fallback for permanent failures, in-memory cooldowns, recovery after cooldown expiry, and separate state for ReChord and BitChord. It accepts injected callables and contains no HTTP client. Synthetic unit tests are run by the standard CI suite. This is not production routing code or a live reliability measurement; it does not change provider status or publish providers. See [RELIABILITY-TESTING.md](RELIABILITY-TESTING.md).
