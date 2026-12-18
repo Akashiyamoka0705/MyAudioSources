@@ -12,14 +12,13 @@ Never store audio, signed media URLs, OAuth tokens, private manifest URL values,
 
 ## OAuth
 
-Use an authorized Google user OAuth client and a refresh token. The intended scopes are:
+Use an authorized Google user OAuth client and a refresh token. Create a Desktop app OAuth client in Google Cloud, download its JSON, and run the one-time helper at `scripts/google_drive_oauth.py` on your own computer. It uses PKCE and a local loopback callback, creates the dedicated MyAudioSources folder, and prints the values to configure privately in Render. Do not paste the output into chat or commit it. Publish an External consent-screen app to Production before relying on its refresh token; External apps left in Testing have refresh tokens that expire after seven days. For a single-account personal project, Google may also offer Personal mode during project setup. The intended scopes are:
 
-- https://www.googleapis.com/auth/drive.file — create and manage files created/opened by this app.
-- https://www.googleapis.com/auth/drive.metadata.readonly — read account storage quota metadata.
+- https://www.googleapis.com/auth/drive.file — the only scope requested. It allows this app to create and manage its own files and is sufficient for the Drive API operations used here, including the quota metadata request. The app does not request broad Drive read access.
 
 Google documents these scopes and recommends requesting the narrowest scope required. See [Google Drive scope guidance](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) and [about.get](https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get).
 
-Runtime environment variables: GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET, GOOGLE_DRIVE_REFRESH_TOKEN, GOOGLE_DRIVE_FOLDER_ID. Never commit or paste their values into chat. The adapter creates a dedicated folder if needed; use the returned folder ID as GOOGLE_DRIVE_FOLDER_ID. A service account is not assumed to have access to a personal My Drive.
+Runtime environment variables: GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET, GOOGLE_DRIVE_REFRESH_TOKEN, GOOGLE_DRIVE_FOLDER_ID. Desktop client secrets are not confidential in native apps; keep the downloaded credential JSON private nonetheless. Never commit or paste their values into chat. The adapter creates a dedicated folder if needed; use the returned folder ID as GOOGLE_DRIVE_FOLDER_ID. A service account is not assumed to have access to a personal My Drive.
 
 ## Quota and cleanup
 
