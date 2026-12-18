@@ -45,3 +45,20 @@ Use GitHub commit history to revert an unwanted candidate/catalog change. Disabl
 ## Known limitations
 
 Phase 1 is deterministic GitHub repository discovery, not an AI reasoning agent. It does not discover providers from arbitrary websites, validate source code, test playback, repair provider services, or certify audio quality. Those capabilities require separate, bounded phases and integration tests.
+
+
+## AI-assisted candidate triage (phase 2)
+
+The discovery workflow can send a bounded batch of public repository metadata (up to 20 candidates: repository name, URL, description, license identifier, star count, last-push timestamp, and matched search terms) to the Gemini API. It does not send API keys, GitHub tokens, private repository content, user data, or source code.
+
+- Configure the repository Actions secret `GEMINI_API_KEY`; never store the key in a tracked file.
+- The default model is `gemini-3.5-flash-lite`; the workflow sets it explicitly and can be changed in the workflow file.
+- AI output is stored separately in `catalog/ai_assessments.json`. It cannot edit the candidate catalog or published provider catalog.
+- Every recommendation is fixed to `manual_review`; AI cannot approve, activate, publish, deploy, change permissions, or execute commands.
+- Output is allowlisted against candidate names and fixed enums, and summaries are length-limited.
+- Quota, authentication, model, network, and service errors are recorded as a sanitized status. Discovery and deterministic validation continue without AI.
+- The workflow makes one generation request per run and does not retry quota failures. No automatic paid fallback is configured.
+
+Gemini free-tier prompts and responses may be used by Google to improve its products. Only public, non-sensitive metadata is sent. Review Google's current AI Studio terms and rate limits before enabling the workflow.
+
+The AI assessment is a triage hint only. It is not evidence of compatibility, service availability, content rights, playback success, or audio fidelity.
