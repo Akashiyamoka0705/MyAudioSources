@@ -16,8 +16,8 @@ TARGETS = {
     "bitchord": re.compile(r"\bbitchord\b", re.IGNORECASE),
 }
 ADDON_SIGNAL = re.compile(
-    r"add[\s_-]?on|plugin|extension|provider|music source|audio source|"
-    r"source module|resolver|manifest",
+    r"\\b(?:add[\\s_-]?on|plugin|extension|provider|music source|audio source|"
+    r"source module|resolver|manifest)\\b",
     re.IGNORECASE,
 )
 CLIENT_ONLY_SIGNAL = re.compile(
