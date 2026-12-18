@@ -33,6 +33,13 @@ class CandidateFilterTests(unittest.TestCase):
         })
         self.assertEqual(result["triageEligibility"], "low_signal")
 
+    def test_plural_audio_sources_do_not_make_player_an_addon(self):
+        result = classify({
+            "fullName": "owner/ReChord",
+            "description": "An Android music player with multiple audio sources",
+        })
+        self.assertEqual(result["triageEligibility"], "low_signal")
+
     def test_both_targets_are_preserved(self):
         result = classify({
             "fullName": "owner/shared-addon",
