@@ -1,5 +1,18 @@
 {
   "schemaVersion": 1,
-  "targets": [],
-  "notice": "Add a target only after manual provenance and endpoint review. Exact HTTPS hostname allowlist required; never copy arbitrary URLs from provider responses."
+  "targets": [
+    {
+      "candidate": "Serein Ephemera (private user instance)",
+      "client": "bitchord",
+      "manifestUrlEnv": "SEREIN_ADDON_URL",
+      "allowedHost": "serein-alt.gaury.dev"
+    },
+    {
+      "candidate": "acedreamer/bitchord-monochrome-addon",
+      "client": "bitchord",
+      "baseUrl": "https://bitchord-monochrome-addon.onrender.com",
+      "allowedHost": "bitchord-monochrome-addon.onrender.com"
+    }
+  ],
+  "notice": "Private manifest URLs must be stored only in GitHub Actions secrets. The validator redacts URL paths from artifacts. Other providers are added only after exact endpoint/provenance review."
 }
