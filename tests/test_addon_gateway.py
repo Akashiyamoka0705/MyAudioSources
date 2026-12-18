@@ -22,6 +22,17 @@ class AddonGatewayTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 _base_from_manifest(value, "muzo", "primary")
 
+    def test_alternate_serein_host_must_be_explicitly_pinned(self):
+        with self.assertRaises(ValueError):
+            _base_from_manifest("https://serein-backup.example/manifest.json", "serein", "alternate")
+        backup = _base_from_manifest(
+            "https://serein-backup.example/manifest.json", "serein", "alternate",
+            "serein-backup.example")
+        self.assertEqual(backup.host, "serein-backup.example")
+        with self.assertRaises(ValueError):
+            _base_from_manifest("https://evil.example/manifest.json", "serein", "alternate",
+                                "serein-backup.example")
+
     def test_track_ids_are_provider_and_instance_scoped(self):
         for provider, instance, raw_id in (
             ("muzo", "primary", "9qnqYL0eNNI"),
@@ -39,6 +50,7 @@ class AddonGatewayTests(unittest.TestCase):
             "MUZO_ADDON_URL": "https://bitchord-addon.kouzu.in/private/muzo/manifest.json",
             "SEREIN_ADDON_URL": "https://serein-alt.gaury.dev/private/serein/manifest.json",
             "SEREIN_ALT_ADDON_URL": "https://serein-alt.gaury.dev/alternate/manifest.json",
+            "SEREIN_ALT_ALLOWED_HOST": "serein-alt.gaury.dev",
         }
         with patch.dict("os.environ", env, clear=True):
             items = configured_upstreams()
