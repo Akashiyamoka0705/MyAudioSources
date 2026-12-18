@@ -112,17 +112,17 @@ def main():
             if query not in record["matchedQueries"]:
                 record["matchedQueries"].append(query)
 
-    # Preserve first-seen timestamp for stable records; refresh discovery metadata.
+    # Preserve historical candidates even when they fall outside today's search results.
     now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    candidates = []
-    for key in sorted(found):
-        item = found[key]
+    merged = dict(previous)
+    for key, item in found.items():
         old = previous.get(key, {})
         item["firstDiscoveredAt"] = old.get("firstDiscoveredAt", now)
         item["lastDiscoveredAt"] = now
-        candidates.append(item)
+        merged[key] = {**old, **item}
 
-    candidates.sort(key=lambda item: (item["stars"], item["pushedAt"] or ""), reverse=True)
+    candidates = list(merged.values())
+    candidates.sort(key=lambda item: (item.get("stars", 0), item.get("pushedAt") or ""), reverse=True)
     candidates = candidates[:max_candidates]
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(
