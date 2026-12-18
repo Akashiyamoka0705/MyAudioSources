@@ -127,6 +127,10 @@ class ProviderValidatorTests(unittest.TestCase):
         self.assertNotIn("streamURL", json.dumps(result["evidence"][1]["samples"]))
         self.assertTrue(all("cdn.example.net" not in url for url in calls))
         self.assertFalse(result["evidence"][-1]["mediaUrlFetched"])
+        self.assertEqual(
+            result["evidence"][-1]["declaredAudioMetadata"],
+            {"codec": "flac"},
+        )
 
     def test_without_explicit_track_id_is_partial_not_passed(self):
         def fake_fetch(url):
