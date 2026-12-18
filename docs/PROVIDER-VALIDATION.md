@@ -14,7 +14,7 @@ A target requires:
 
 The runner refuses non-HTTPS origins, URL credentials, nonstandard ports, host/allowlist mismatches, redirects, non-global DNS addresses, non-JSON responses, oversized bodies, and slow requests. It uses GET only. It never sends authentication headers or tokens. It does not fetch a media URL returned by a provider. A stream-resolution probe runs only when a specific track ID is explicitly configured.
 
-Manifest, search and stream JSON are checked against the existing client-specific contracts. A target without an explicit stream test is `partial`, not passed. Search probes can use known title/artist terms where a provider's upstream expects realistic queries; this is not proof of playback. A stream miss is a failure. The result ledger records evidence and sanitized errors, not response bodies.
+Manifest, search and stream JSON are checked against the existing client-specific contracts. A target without an explicit stream test is `partial`, not passed. Search probes can use known title/artist terms where a provider's upstream expects realistic queries; this is not proof of playback. A stream miss is a failure. The result ledger records evidence and sanitized errors, not response bodies. For a resolved stream, it may also record a small allowlist of provider-declared audio metadata (codec, container, format, sample rate, bit depth, bitrate, and quality labels); it never records the media URL. These fields are untrusted provider claims, not measurements of the audio payload.
 
 ## Important limits
 
