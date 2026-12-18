@@ -28,6 +28,7 @@ jobs:
         env:
           SEREIN_ADDON_URL: ${{ secrets.SEREIN_ADDON_URL }}
           MUZO_ADDON_URL: ${{ secrets.MUZO_ADDON_URL }}
+          LOSSLESS_BRIDGE_ADDON_URL: ${{ secrets.LOSSLESS_BRIDGE_ADDON_URL }}
         run: python scripts/provider_validator.py --live
       - name: Upload validation report
         if: always()
