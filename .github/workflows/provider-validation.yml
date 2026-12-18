@@ -1,0 +1,36 @@
+name: Allowlisted provider endpoint validation
+
+on:
+  schedule:
+    - cron: "47 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-endpoint-validation
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile validator
+        run: python -m py_compile scripts/provider_validator.py tests/test_provider_validator.py
+      - name: Run validator safety tests
+        run: python -m unittest discover -s tests -p 'test_provider_validator.py' -v
+      - name: Validate explicitly allowlisted endpoints
+        run: python scripts/provider_validator.py --live
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-validation-report
+          path: catalog/validation_results.json
+          if-no-files-found: warn
+          retention-days: 30
