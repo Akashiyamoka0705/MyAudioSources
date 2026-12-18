@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "targets": [],
+  "notice": "Add a target only after manual provenance and endpoint review. Exact HTTPS hostname allowlist required; never copy arbitrary URLs from provider responses."
+}
