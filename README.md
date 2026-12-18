@@ -64,3 +64,8 @@ Run `python scripts/score_candidates.py` to generate `catalog/quality_scores.jso
 ## Allowlisted provider endpoint validation
 
 Live endpoint checks use only manually reviewed exact HTTPS hosts in `catalog/validation_targets.json`. Private Serein manifest URLs are supplied through the `SEREIN_ADDON_URL` GitHub Actions secret and are never written to the repository or report. Run `python scripts/provider_validator.py --live`. Redirects, private/non-global DNS, oversized responses and non-JSON bodies are refused. Returned media URLs are never fetched, and no add-on code is executed. See [docs/PROVIDER-VALIDATION.md](docs/PROVIDER-VALIDATION.md).
+
+
+## ReChord gateway (deployment preview)
+
+A ReChord-compatible HTTP gateway is implemented in `addon_server/`. It exposes `/manifest.json`, `/search`, and `/stream/{id}`, with provider-isolated track IDs and independent upstream availability. Deployment instructions and the Render Blueprint are in [docs/RECHORD-GATEWAY.md](docs/RECHORD-GATEWAY.md). The service is not publicly deployed yet; a Render service and runtime secrets must be configured before an installable URL exists.
