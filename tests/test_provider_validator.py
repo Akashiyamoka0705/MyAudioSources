@@ -16,6 +16,23 @@ class ProviderValidatorTests(unittest.TestCase):
         item.update(overrides)
         return item
 
+    def test_rechord_and_bitchord_targets_are_independent(self):
+        from scripts.provider_validator import CONFIG
+        config = json.loads(CONFIG.read_text(encoding="utf-8"))
+        targets = config["targets"]
+        pairs = {(item["candidate"].split(" ")[0], item["client"]) for item in targets}
+        self.assertIn(("Serein", "rechord"), pairs)
+        self.assertIn(("Muzo", "rechord"), pairs)
+        self.assertIn(("Serein", "bitchord"), pairs)
+        self.assertIn(("Muzo", "bitchord"), pairs)
+        rechord = [item for item in targets if item["client"] == "rechord"]
+        self.assertEqual(len(rechord), 2)
+        self.assertTrue(all(item.get("streamTrackId") for item in rechord))
+        self.assertEqual(
+            {item["allowedHost"] for item in rechord},
+            {"serein-alt.gaury.dev", "bitchord-addon.kouzu.in"},
+        )
+
     def test_exact_https_host_allowlist_required(self):
         validate_target(self.target())
         for bad in ("http://addon.example.com", "https://evil.example",
