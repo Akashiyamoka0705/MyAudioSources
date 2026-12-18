@@ -89,7 +89,7 @@ def analyze_repository(full_name, license_spdx_id, paths, contents):
         })
 
     has_manifest = any(Path(path).name.lower() == "manifest.json" for path in lower_paths)
-    has_manifest = has_manifest or bool(re.search(r"manifest(?:\\.json)?", all_text, re.IGNORECASE))
+    has_manifest = has_manifest or bool(re.search(r"manifest(?:\.json)?", all_text, re.IGNORECASE))
     if not has_manifest:
         findings.append({
             "code": "manifest_evidence_not_found",
@@ -97,7 +97,7 @@ def analyze_repository(full_name, license_spdx_id, paths, contents):
             "detail": "No manifest file or obvious manifest route reference was found in inspected text.",
         })
 
-    if re.search(r"body\\.url|payload\\.url|data\\.url", source_text, re.IGNORECASE) and re.search(
+    if re.search(r"body\.url|payload\.url|data\.url", source_text, re.IGNORECASE) and re.search(
         r"authorization.{0,80}bearer|bearer.{0,80}(?:KEY|TOKEN)", source_text, re.IGNORECASE | re.DOTALL
     ):
         findings.append({
@@ -106,21 +106,21 @@ def analyze_repository(full_name, license_spdx_id, paths, contents):
             "detail": "Inspected source appears to send a bearer credential while fetching a URL obtained from an API response; require strict HTTPS host allowlisting before any use.",
         })
 
-    if re.search(r"(?:access-restricted-item|private).{0,100}==\\s*[\"']true[\"']", source_text, re.IGNORECASE | re.DOTALL):
+    if re.search(r"(?:access-restricted-item|private).{0,100}==\s*[\"']true[\"']", source_text, re.IGNORECASE | re.DOTALL):
         findings.append({
             "code": "string_only_access_restriction_check",
             "severity": "elevated",
             "detail": "An access restriction appears to be checked only against the string 'true'; verify boolean and string representations are both handled.",
         })
 
-    if re.search(r"preview", all_text, re.IGNORECASE) and re.search(r"\\bmp3\\b", all_text, re.IGNORECASE):
+    if re.search(r"preview", all_text, re.IGNORECASE) and re.search(r"\bmp3\b", all_text, re.IGNORECASE):
         findings.append({
             "code": "preview_audio_only_signal",
             "severity": "review",
             "detail": "Inspected text indicates preview MP3 playback; do not classify it as full-track or lossless service.",
         })
 
-    if re.search(r"\\b(?:eval|exec)\\s*\\(|child_process", source_text, re.IGNORECASE):
+    if re.search(r"\b(?:eval|exec)\s*\(|child_process", source_text, re.IGNORECASE):
         findings.append({
             "code": "dynamic_execution_primitive",
             "severity": "elevated",
@@ -173,14 +173,24 @@ def choose_files(paths):
         "license.txt": 1, "copying": 1, "manifest.json": 2,
         "package.json": 3, "requirements.txt": 3, "server.js": 4,
         "server.py": 4, "index.js": 4, "app.py": 4, "main.py": 4,
-        "test.mjs": 5,
+        "test.mjs": 5, "cargo.toml": 3, "dockerfile": 3,
     }
     selected = []
     for path in paths:
         base = Path(path).name.lower()
+        suffix = Path(path).suffix.lower()
         if base in priority_names:
             selected.append(path)
-    selected.sort(key=lambda p: (priority_names[Path(p).name.lower()], len(p), p.lower()))
+        elif suffix in {".js", ".mjs", ".cjs", ".ts", ".py", ".rs"} and len(Path(path).parts) <= 3:
+            selected.append(path)
+    def priority(path):
+        base = Path(path).name.lower()
+        if base in priority_names:
+            return priority_names[base]
+        if "test" in path.lower():
+            return 5
+        return 4
+    selected.sort(key=lambda p: (priority(p), len(p), p.lower()))
     return selected[:MAX_FILES_PER_REPOSITORY]
 
 
