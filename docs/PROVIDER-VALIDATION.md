@@ -9,11 +9,12 @@ A target requires:
 - client exactly `rechord` or `bitchord`;
 - HTTPS `baseUrl` and exact `allowedHost` match;
 - optional manifest/search paths (path-only, no query/fragment);
+- optional bounded `searchQuery` for a provider-specific search probe (otherwise a generic probe is used);
 - optional maintainer-reviewed `streamTrackId` to exercise stream resolution.
 
 The runner refuses non-HTTPS origins, URL credentials, nonstandard ports, host/allowlist mismatches, redirects, non-global DNS addresses, non-JSON responses, oversized bodies, and slow requests. It uses GET only. It never sends authentication headers or tokens. It does not fetch a media URL returned by a provider. A stream-resolution probe runs only when a specific track ID is explicitly configured.
 
-Manifest, search and stream JSON are checked against the existing client-specific contracts. A target without an explicit stream test is `partial`, not passed. A stream miss is a failure. The result ledger records evidence and sanitized errors, not response bodies.
+Manifest, search and stream JSON are checked against the existing client-specific contracts. A target without an explicit stream test is `partial`, not passed. Search probes can use known title/artist terms where a provider's upstream expects realistic queries; this is not proof of playback. A stream miss is a failure. The result ledger records evidence and sanitized errors, not response bodies.
 
 ## Important limits
 
