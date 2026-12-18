@@ -20,3 +20,10 @@ Manifest, search and stream JSON are checked against the existing client-specifi
 This checks endpoint shape and reachability at one point in time. It does not execute provider code, verify client integration, play audio, test seek behavior, prove content rights, measure sustained reliability, or certify codec/bitrate/sample-rate claims. A successful HTTP/JSON response is not an approval. Results do not change `catalog/providers.json`.
 
 Run offline tests with `python -m unittest tests.test_provider_validator -v`. Configuration-only validation is `python scripts/provider_validator.py`; live checks require `--live`.
+
+
+## Private manifest URLs
+
+For a personal add-on URL (for example a Serein Ephemera URL containing a private path token), store the complete URL as a GitHub Actions repository secret named `SEREIN_ADDON_URL`. The target registry stores only the environment-variable name and the exact approved hostname. The validator checks that the secret resolves to an HTTPS `/manifest.json` URL on that exact host. It never writes the private path to the validation artifact; evidence records only the hostname. If the secret is absent, the target is reported as skipped. Never put personal manifest URLs or Muzo API keys in repository files, issues, logs, or chat.
+
+The current Muzo site generates a key-bearing URL. Add it later as a separate secret only after its generated hostname and route are confirmed. JioSaavn is treated as a native client integration rather than a custom add-on endpoint. Lossless Bridge needs an exact selected project/instance before allowlisting.
