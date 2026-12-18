@@ -1,58 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T20:52:55+00:00",
+  "generatedAt": "2026-12-18T20:53:24+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
-  "assessments": [
-    {
-      "fullName": "aiskendi/pencarimovie-server",
-      "relevance": "relevant",
-      "risk": "low",
-      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that integrates with BitChord.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "mhiey31-lang/-Miela-Lossless1",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Custom ReChord music addon without a specified license.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "James-cryto/Add-on-for-bitchord-",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Self-hosted add-on for BitChord under development without a license.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "emperorgosu21-coder/archive-lossless-addon",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Internet Archive audio source for ReChord without a specified license.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "mhiey31-lang/-Miela-Lossless-",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Custom ReChord music addon without a specified license.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "TheJArzelle/octave-rechord-addon",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Octave music source add-on for ReChord without a specified license.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "Sanketh2o11/ReChord",
-      "relevance": "irrelevant",
-      "risk": "low",
-      "summary": "The actual ReChord Android music player application itself, not an add-on or provider.",
-      "recommendation": "manual_review"
-    }
-  ]
+  "assessments": [],
+  "reason": "No candidates passed the deterministic add-on metadata gate."
 }
