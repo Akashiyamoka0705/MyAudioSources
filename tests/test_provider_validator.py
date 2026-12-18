@@ -106,6 +106,8 @@ class ProviderValidatorTests(unittest.TestCase):
         result = validate_one(self.target(streamTrackId="track-1"), fake_fetch)
         self.assertEqual(result["status"], "passed")
         self.assertEqual(len(calls), 3)
+        self.assertEqual(result["evidence"][1]["samples"][0]["id"], "track-1")
+        self.assertNotIn("streamURL", json.dumps(result["evidence"][1]["samples"]))
         self.assertTrue(all("cdn.example.net" not in url for url in calls))
         self.assertFalse(result["evidence"][-1]["mediaUrlFetched"])
 
