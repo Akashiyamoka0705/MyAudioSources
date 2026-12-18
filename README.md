@@ -40,3 +40,7 @@ Add a GitHub Actions repository secret named `GEMINI_API_KEY`. The scheduled dis
 ## Automation boundary
 
 Automation may discover candidates and propose metadata updates. This scaffold does not run third-party provider code, access user credentials, or certify playback or lossless quality. Add provider-specific integration tests and isolated execution before enabling any code-generation or repair pipeline.
+
+## Offline protocol test harness
+
+Run `python scripts/protocol_harness.py --client all` to validate the separate ReChord and BitChord fixture sets. The harness is offline and never contacts providers or executes add-on code. Passing fixtures are not proof of live compatibility or playback. See [docs/PROTOCOL-TESTING.md](docs/PROTOCOL-TESTING.md).
