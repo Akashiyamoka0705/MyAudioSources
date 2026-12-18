@@ -29,8 +29,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile Python scripts and tests
-        run: python -m py_compile scripts/*.py tests/*.py
+      - name: Install gateway runtime and test dependencies
+        run: pip install -r addon_server/requirements.txt
+      - name: Compile Python scripts, gateway and tests
+        run: python -m py_compile scripts/*.py addon_server/*.py tests/*.py
       - name: Run candidate filter tests
         run: python -m unittest discover -s tests -v
       - name: Generate evidence-led quality report
