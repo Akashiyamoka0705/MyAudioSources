@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic validation for the MyAudioSources catalog."""
+"""Deterministic validation for provider and discovery candidate catalogs."""
 import json
 import re
 import sys
@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "catalog" / "providers.json"
+CANDIDATES = ROOT / "catalog" / "candidates.json"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
 ALLOWED_COMPAT = {"bitchord", "rechord"}
 ALLOWED_STATUS = {"candidate", "active", "degraded", "disabled"}
@@ -21,14 +22,16 @@ def https_url(value, label):
     if parsed.scheme != "https" or not parsed.netloc:
         fail(f"{label} must be an absolute HTTPS URL")
 
-def main():
+def load_json(path, label):
     try:
-        data = json.loads(CATALOG.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"))
     except Exception as exc:
-        fail(f"cannot read catalog: {exc}")
-    if data.get("schemaVersion") != 1 or not isinstance(data.get("providers"), list):
-        fail("expected schemaVersion 1 and a providers array")
+        fail(f"cannot read {label}: {exc}")
 
+def validate_providers():
+    data = load_json(CATALOG, "provider catalog")
+    if data.get("schemaVersion") != 1 or not isinstance(data.get("providers"), list):
+        fail("provider catalog must contain schemaVersion 1 and a providers array")
     seen = set()
     for index, item in enumerate(data["providers"]):
         where = f"providers[{index}]"
@@ -58,8 +61,36 @@ def main():
         for claim in item.get("qualityClaims", []):
             if not isinstance(claim, str) or not claim.strip():
                 fail(f"{where}.qualityClaims contains an empty claim")
+    return len(seen)
 
-    print(f"OK: validated {len(seen)} provider record(s)")
+def validate_candidates():
+    data = load_json(CANDIDATES, "candidate catalog")
+    if data.get("schemaVersion") != 1 or not isinstance(data.get("candidates"), list):
+        fail("candidate catalog must contain schemaVersion 1 and a candidates array")
+    seen = set()
+    for index, item in enumerate(data["candidates"]):
+        where = f"candidates[{index}]"
+        full_name = item.get("fullName")
+        if not isinstance(full_name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", full_name):
+            fail(f"{where}.fullName is invalid")
+        key = full_name.lower()
+        if key in seen:
+            fail(f"duplicate candidate: {full_name}")
+        seen.add(key)
+        url = item.get("repositoryUrl", "")
+        https_url(url, f"{where}.repositoryUrl")
+        if not url.startswith("https://github.com/"):
+            fail(f"{where}.repositoryUrl must point to github.com")
+        if item.get("status") != "unreviewed":
+            fail(f"{where}.status must remain unreviewed until manual validation")
+        if not isinstance(item.get("matchedQueries"), list):
+            fail(f"{where}.matchedQueries must be an array")
+    return len(seen)
+
+def main():
+    provider_count = validate_providers()
+    candidate_count = validate_candidates()
+    print(f"OK: validated {provider_count} provider record(s) and {candidate_count} unreviewed candidate(s)")
 
 if __name__ == "__main__":
     main()
