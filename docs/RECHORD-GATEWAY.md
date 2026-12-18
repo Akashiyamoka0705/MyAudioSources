@@ -44,6 +44,13 @@ until payload inspection is added. It never fetches a media URL itself.
 
 ## Serein alternative instances
 
+The public Serein website (`https://serein.gaury.dev/`) is its service directory and
+account portal, not itself an add-on manifest endpoint. It says users sign in with
+Discord and generate a private URL for a selected add-on; the public status panel
+currently reports backend uptime as unknown. The gateway must not treat the website
+root as a playable upstream or attempt to extract a user-specific URL from a browser
+session. A user-generated private URL remains a runtime secret.
+
 An alternate Serein instance can be configured as \`SEREIN_ALT_ADDON_URL\`.
 It is queried independently and can continue supplying results when the primary
 Serein instance times out. The current service does not discover arbitrary
