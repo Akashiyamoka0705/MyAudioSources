@@ -8,6 +8,8 @@ media URLs are inspected but never fetched.
 import argparse
 import ipaddress
 import json
+import os
+import re
 import socket
 import sys
 import urllib.error
