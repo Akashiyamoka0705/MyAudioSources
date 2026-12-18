@@ -23,6 +23,43 @@ class ProviderValidatorTests(unittest.TestCase):
             with self.subTest(url=bad), self.assertRaises(ValidationError):
                 validate_target(self.target(baseUrl=bad))
 
+    def test_secret_manifest_url_requires_exact_host_and_manifest_path(self):
+        target = self.target(baseUrl=None, manifestUrlEnv="SEREIN_ADDON_URL",
+                             allowedHost="serein-alt.gaury.dev")
+        validate_target(target)
+        from scripts.provider_validator import resolve_target_base
+        with patch.dict("os.environ", {"SEREIN_ADDON_URL":
+              "https://serein-alt.gaury.dev/addon/private-token/manifest.json"}):
+            base, host = resolve_target_base(target)
+        self.assertEqual(base, "https://serein-alt.gaury.dev/addon/private-token")
+        self.assertEqual(host, "serein-alt.gaury.dev")
+        with patch.dict("os.environ", {"SEREIN_ADDON_URL":
+              "https://evil.example/addon/private-token/manifest.json"}):
+            with self.assertRaisesRegex(ValidationError, "host_or_path_policy"):
+                resolve_target_base(target)
+
+    def test_missing_secret_is_skipped_without_leaking_url(self):
+        target = self.target(baseUrl=None, manifestUrlEnv="SEREIN_ADDON_URL",
+                             allowedHost="serein-alt.gaury.dev")
+        with patch.dict("os.environ", {}, clear=True):
+            result = validate_one(target, lambda _url: self.fail("must not fetch"))
+        self.assertEqual(result["status"], "skipped")
+        self.assertNotIn("private-token", json.dumps(result))
+
+    def test_private_url_path_is_not_written_to_evidence(self):
+        target = self.target(baseUrl=None, manifestUrlEnv="SEREIN_ADDON_URL",
+                             allowedHost="serein-alt.gaury.dev")
+        def fake_fetch(url):
+            if url.endswith("/manifest.json"):
+                return {"id":"id","name":"name","version":"1","resources":["search"]}
+            return {"tracks":[]}
+        with patch.dict("os.environ", {"SEREIN_ADDON_URL":
+              "https://serein-alt.gaury.dev/addon/private-token/manifest.json"}):
+            result = validate_one(target, fake_fetch)
+        self.assertEqual(result["status"], "partial")
+        self.assertNotIn("private-token", json.dumps(result))
+        self.assertEqual(result["evidence"][0]["host"], "serein-alt.gaury.dev")
+
     def test_private_dns_address_rejected(self):
         with patch("scripts.provider_validator.socket.getaddrinfo",
                    return_value=[(2, 1, 6, "", ("127.0.0.1", 443))]):
