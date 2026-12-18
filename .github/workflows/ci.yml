@@ -8,6 +8,9 @@ on:
       - "scripts/**"
       - "tests/**"
       - "protocol/**"
+      - "addon_server/**"
+      - "render.yaml"
+      - "docs/RECHORD-GATEWAY.md"
       - ".github/workflows/ci.yml"
   pull_request:
     paths:
