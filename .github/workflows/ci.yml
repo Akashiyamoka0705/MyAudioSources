@@ -37,3 +37,10 @@ jobs:
         run: python scripts/score_candidates.py
       - name: Validate catalog
         run: python scripts/validate_catalog.py
+      - name: Upload candidate quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-quality-report
+          path: catalog/quality_scores.json
+          if-no-files-found: error
+          retention-days: 30
