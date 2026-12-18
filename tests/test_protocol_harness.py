@@ -19,6 +19,29 @@ class ProtocolFixtureTests(unittest.TestCase):
     def test_rechord_fixture_set_is_separate(self):
         self.assertEqual(validate_client("rechord"), 3)
 
+    def test_bitchord_ignores_unknown_resource_labels_and_reads_settings_separately(self):
+        validate_manifest("bitchord", {
+            "id": "fixture.id", "name": "Fixture", "version": "1",
+            "resources": ["search", "stream", "settings"],
+            "settings": [{
+                "key": "quality", "default": "LOSSLESS",
+                "options": [{"label": "Lossless", "value": "LOSSLESS"}],
+            }],
+        })
+
+    def test_bitchord_rejects_declared_resources_without_search(self):
+        with self.assertRaises(ContractError):
+            validate_manifest("bitchord", {
+                "id": "fixture.id", "name": "Fixture", "version": "1",
+                "resources": ["stream", "settings"],
+            })
+
+    def test_bitchord_accepts_empty_resources_as_inconclusive(self):
+        validate_manifest("bitchord", {
+            "id": "fixture.id", "name": "Fixture", "version": "1",
+            "resources": [],
+        })
+
     def test_rechord_accepts_empty_resources_for_behavioral_probe(self):
         validate_manifest("rechord", {
             "id": "fixture.id", "name": "Fixture", "version": "1",
