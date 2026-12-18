@@ -147,10 +147,16 @@ def join_endpoint(base, path):
 
 
 def validate_one(target, fetcher=fetch_json):
-    from protocol_harness import (
-        ContractError, build_search_url, build_stream_url,
-        validate_manifest, validate_search, validate_stream,
-    )
+    if __package__:
+        from scripts.protocol_harness import (
+            ContractError, build_search_url, build_stream_url,
+            validate_manifest, validate_search, validate_stream,
+        )
+    else:
+        from protocol_harness import (
+            ContractError, build_search_url, build_stream_url,
+            validate_manifest, validate_search, validate_stream,
+        )
     result = {"candidate": target.get("candidate"), "client": target.get("client"),
               "status": "failed", "checks": {}, "evidence": [],
               "notice": "Live endpoint validation only; no playback, rights, or audio-fidelity certification."}
