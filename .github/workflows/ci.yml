@@ -6,12 +6,14 @@ on:
       - "catalog/**"
       - "schemas/**"
       - "scripts/**"
+      - "tests/**"
       - ".github/workflows/ci.yml"
   pull_request:
     paths:
       - "catalog/**"
       - "schemas/**"
       - "scripts/**"
+      - "tests/**"
       - ".github/workflows/ci.yml"
   workflow_dispatch:
 
@@ -26,7 +28,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile Python scripts
-        run: python -m py_compile scripts/*.py
+      - name: Compile Python scripts and tests
+        run: python -m py_compile scripts/*.py tests/*.py
+      - name: Run candidate filter tests
+        run: python -m unittest discover -s tests -v
       - name: Validate catalog
         run: python scripts/validate_catalog.py
