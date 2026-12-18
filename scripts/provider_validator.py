@@ -37,19 +37,30 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def validate_target(target):
     if not isinstance(target, dict):
         raise ValidationError("target_must_be_object")
-    required = ("candidate", "client", "baseUrl", "allowedHost")
+    required = ("candidate", "client", "allowedHost")
     if any(not isinstance(target.get(k), str) or not target[k].strip() for k in required):
         raise ValidationError("missing_required_target_field")
     if target["client"] not in CLIENTS:
         raise ValidationError("unsupported_client")
-    parsed = urllib.parse.urlsplit(target["baseUrl"])
-    if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
-            or parsed.query or parsed.fragment):
-        raise ValidationError("base_url_must_be_plain_https_origin_or_path")
-    if parsed.hostname.lower() != target["allowedHost"].lower():
-        raise ValidationError("host_must_exactly_match_allowlist")
-    if parsed.port not in (None, 443):
-        raise ValidationError("nonstandard_port_refused")
+    env_name = target.get("manifestUrlEnv")
+    if env_name is not None:
+        if not isinstance(env_name, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]{1,63}", env_name):
+            raise ValidationError("invalid_manifest_url_environment_name")
+        if target.get("baseUrl") is not None:
+            raise ValidationError("use_either_base_url_or_secret_manifest_url")
+        parsed = None
+    else:
+        base_url = target.get("baseUrl")
+        if not isinstance(base_url, str) or not base_url.strip():
+            raise ValidationError("base_url_or_secret_manifest_url_required")
+        parsed = urllib.parse.urlsplit(base_url)
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+                or parsed.query or parsed.fragment):
+            raise ValidationError("base_url_must_be_plain_https_origin_or_path")
+        if parsed.hostname.lower() != target["allowedHost"].lower():
+            raise ValidationError("host_must_exactly_match_allowlist")
+        if parsed.port not in (None, 443):
+            raise ValidationError("nonstandard_port_refused")
     for key, default in (("manifestPath", "/manifest.json"), ("searchPath", "/search")):
         path = target.get(key, default)
         if not isinstance(path, str) or not path.startswith("/") or path.startswith("//") or "?" in path or "#" in path:
@@ -58,6 +69,25 @@ def validate_target(target):
     if track_id is not None and (not isinstance(track_id, str) or not track_id or len(track_id) > 300):
         raise ValidationError("invalid_stream_track_id")
     return parsed
+
+
+def resolve_target_base(target):
+    """Resolve a base URL from config or a private full manifest URL in env."""
+    env_name = target.get("manifestUrlEnv")
+    if env_name:
+        manifest_url = os.environ.get(env_name, "").strip()
+        if not manifest_url:
+            return None, None
+        parsed = urllib.parse.urlsplit(manifest_url)
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+                or parsed.query or parsed.fragment or parsed.port not in (None, 443)
+                or parsed.hostname.lower() != target["allowedHost"].lower()
+                or not parsed.path.endswith("/manifest.json")):
+            raise ValidationError("secret_manifest_url_failed_host_or_path_policy")
+        base = urllib.parse.urlunsplit(("https", parsed.netloc, parsed.path[:-len("/manifest.json")], "", ""))
+        return base, parsed.hostname.lower()
+    parsed = validate_target(target)
+    return target["baseUrl"].rstrip("/"), parsed.hostname.lower()
 
 
 def assert_public_dns(host):
@@ -123,26 +153,27 @@ def validate_one(target, fetcher=fetch_json):
               "status": "failed", "checks": {}, "evidence": [],
               "notice": "Live endpoint validation only; no playback, rights, or audio-fidelity certification."}
     try:
-        parsed = validate_target(target)
-        host = parsed.hostname
-        # Keep endpoint origin fixed to the exact reviewed host and HTTPS port.
-        base = target["baseUrl"].rstrip("/")
+        validate_target(target)
+        base, host = resolve_target_base(target)
+        if base is None:
+            result["status"] = "skipped"
+            result["error"] = "required_secret_not_configured"
+            return result
         manifest_path = target.get("manifestPath", "/manifest.json")
         search_path = target.get("searchPath", "/search")
-        manifest_url = join_endpoint(base, manifest_path)
+        manifest_url = base + manifest_path if target.get("manifestUrlEnv") else join_endpoint(base, manifest_path)
         manifest = fetcher(manifest_url)
         validate_manifest(target["client"], manifest)
         result["checks"]["manifest"] = "passed"
-        result["evidence"].append({"kind": "manifest", "url": manifest_url, "httpStatus": 200})
+        # Never write private URL paths/tokens to logs or downloadable artifacts.
+        result["evidence"].append({"kind": "manifest", "host": host, "httpStatus": 200})
 
         query = "MyAudioSources validation probe"
-        search_url = build_search_url(base, query)
-        # Honor a configured non-default path without accepting an arbitrary URL.
         search_url = base + search_path + "?" + urllib.parse.urlencode({"q": query})
         search = fetcher(search_url)
         validate_search(search)
         result["checks"]["search"] = "passed"
-        result["evidence"].append({"kind": "search", "url": search_url, "trackCount": len(search.get("tracks", []))})
+        result["evidence"].append({"kind": "search", "host": host, "trackCount": len(search.get("tracks", []))})
 
         track_id = target.get("streamTrackId")
         if track_id:
@@ -150,7 +181,7 @@ def validate_one(target, fetcher=fetch_json):
             stream = fetcher(stream_url)
             validate_stream(stream)
             result["checks"]["stream"] = "passed" if stream.get("url") else "miss"
-            result["evidence"].append({"kind": "stream_resolution", "url": stream_url,
+            result["evidence"].append({"kind": "stream_resolution", "host": host,
                                        "resolved": bool(stream.get("url")),
                                        "mediaUrlFetched": False})
         else:
@@ -188,7 +219,8 @@ def main():
               "notice": "Only exact allowlisted HTTPS hosts are contacted. Redirects and private/non-global DNS are refused. Returned media URLs are never fetched. Passing checks do not prove playback, rights, reliability, or lossless/Hi-Res fidelity."}
     OUTPUT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     passed = sum(r["status"] == "passed" for r in results)
-    print(f"Validation report written: {len(results)} target(s), {passed} fully passed. No add-on code executed.")
+    skipped = sum(r["status"] == "skipped" for r in results)
+    print(f"Validation report written: {len(results)} target(s), {passed} fully passed, {skipped} skipped (secret not configured). No add-on code executed.")
     if any(r["status"] == "failed" for r in results):
         return 1
     return 0
