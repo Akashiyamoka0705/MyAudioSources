@@ -1,6 +1,12 @@
 name: Automated candidate discovery
 
 on:
+  push:
+    paths:
+      - "scripts/discover_candidates.py"
+      - "scripts/ai_assess_candidates.py"
+      - "discovery/queries.json"
+      - ".github/workflows/discovery.yml"
   schedule:
     - cron: "23 5 * * *"
   workflow_dispatch:
