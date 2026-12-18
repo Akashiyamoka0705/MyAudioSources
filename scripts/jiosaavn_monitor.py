@@ -48,8 +48,8 @@ def fetch_json(params, opener=None):
         with response:
             if response.status != 200:
                 raise ProbeError("unexpected_http_status")
-            if "json" not in response.headers.get("Content-Type", "").lower():
-                raise ProbeError("response_not_json")
+            # JioSaavn's API may serve JSON with a non-JSON Content-Type.
+            # The body is still bounded and must parse as JSON below.
             raw = response.read(MAX_BYTES + 1)
     except urllib.error.HTTPError as exc:
         if 300 <= exc.code < 400:
