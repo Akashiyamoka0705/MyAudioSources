@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T20:55:25+00:00",
+  "generatedAt": "2026-12-18T20:56:09+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
@@ -9,28 +9,28 @@
       "fullName": "aiskendi/pencarimovie-server",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions BitChord, but functions as a general media bridge.",
+      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions support for BitChord and other media players, but functions primarily as a bridge rather than a dedicated music source add-on.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "James-cryto/Add-on-for-bitchord-",
-      "relevance": "uncertain",
+      "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Under-development self-hosted add-on for BitChord with critical inspection findings regarding credential forwarding.",
+      "summary": "A self-hosted add-on for BitChord with manifest evidence, but static analysis detected credential forwarding to a dynamic URL and a missing license.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "emperorgosu21-coder/archive-lossless-addon",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Internet Archive WAV and FLAC source add-on for ReChord with elevated inspection risk due to missing license and static access restriction checks.",
+      "summary": "An Internet Archive WAV and FLAC music source provider for ReChord with manifest evidence, lacking a license and tests while exhibiting string-only access restriction checks.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "TheJArzelle/octave-rechord-addon",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Octave music source add-on for ReChord with review and elevated static inspection findings.",
+      "summary": "An Octave music source add-on for ReChord with manifest evidence and tests, though lacking a license and flagged for preview-audio-only signals.",
       "recommendation": "manual_review"
     }
   ]
