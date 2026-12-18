@@ -52,15 +52,16 @@ def validate_manifest(client, data):
         require(isinstance(data.get(key), str) and data[key].strip(), f"manifest.{key} is required")
     resources = data.get("resources")
     require(isinstance(resources, list), "manifest.resources must be an array")
-    require(set(resources) <= {"search", "stream", "settings"}, "manifest.resources contains unsupported fixture capability")
-    # ReChord treats an absent/empty resource declaration as inconclusive and
-    # probes /search; when resources are declared, search is the only mandatory
-    # capability. A row may carry streamURL without a /stream resource.
-    if resources and client == "rechord":
-        require(any(str(x).lower() == "search" for x in resources),
-                "ReChord rejects a declared resource set without search")
-    elif resources:
-        require(set(resources) <= {"search", "stream"}, "BitChord fixture declares an unsupported resource")
+    require(all(isinstance(x, str) and x.strip() for x in resources),
+            "manifest.resources must contain non-empty strings")
+    # Both clients treat resources as descriptive strings, not executable
+    # capabilities. Unknown labels are ignored by BitChord; settings are read
+    # from the separate top-level manifest.settings array. When resources are
+    # declared, search is the only required capability. Empty resources remain
+    # inconclusive/playable, and a row may carry streamURL without /stream.
+    if resources:
+        require(any(x.lower() == "search" for x in resources),
+                f"{client} rejects a declared resource set without search")
     settings = data.get("settings", [])
     require(isinstance(settings, list), "manifest.settings must be an array")
     for setting in settings:
