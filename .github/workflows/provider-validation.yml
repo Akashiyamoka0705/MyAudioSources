@@ -25,6 +25,8 @@ jobs:
       - name: Run validator safety tests
         run: python -m unittest discover -s tests -p 'test_provider_validator.py' -v
       - name: Validate explicitly allowlisted endpoints
+        env:
+          SEREIN_ADDON_URL: ${{ secrets.SEREIN_ADDON_URL }}
         run: python scripts/provider_validator.py --live
       - name: Upload validation report
         if: always()
