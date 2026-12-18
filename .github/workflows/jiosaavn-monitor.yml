@@ -1,0 +1,41 @@
+name: JioSaavn native source monitor
+
+on:
+  schedule:
+    - cron: "37 */6 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/jiosaavn_monitor.py"
+      - "tests/test_jiosaavn_monitor.py"
+      - ".github/workflows/jiosaavn-monitor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jiosaavn-native-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile monitor and tests
+        run: python -m py_compile scripts/jiosaavn_monitor.py tests/test_jiosaavn_monitor.py
+      - name: Run JioSaavn monitor safety tests
+        run: python -m unittest discover -s tests -p 'test_jiosaavn_monitor.py' -v
+      - name: Check JioSaavn search and song details
+        run: python scripts/jiosaavn_monitor.py
+      - name: Upload JioSaavn status report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jiosaavn-status-report
+          path: catalog/jiosaavn_status.json
+          if-no-files-found: warn
+          retention-days: 90
