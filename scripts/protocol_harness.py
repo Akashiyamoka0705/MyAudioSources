@@ -40,7 +40,7 @@ def https_url(value, field):
     parsed = urlparse(value)
     require(parsed.scheme == "https" and bool(parsed.hostname), f"{field} must be absolute HTTPS")
     require(parsed.username is None and parsed.password is None, f"{field} must not contain URL credentials")
-    require(not re.search(r"[\\r\\n\\x00]", value), f"{field} contains control characters")
+    require(not re.search(r"[\r\n\x00]", value), f"{field} contains control characters")
 
 
 def validate_manifest(client, data):
