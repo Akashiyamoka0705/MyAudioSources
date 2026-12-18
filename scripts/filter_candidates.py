@@ -12,11 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 INPUT_PATH = ROOT / "catalog" / "candidates.json"
 
 TARGETS = {
-    "rechord": re.compile(r"\\brechord\\b", re.IGNORECASE),
-    "bitchord": re.compile(r"\\bbitchord\\b", re.IGNORECASE),
+    "rechord": re.compile(r"\brechord\b", re.IGNORECASE),
+    "bitchord": re.compile(r"\bbitchord\b", re.IGNORECASE),
 }
 ADDON_SIGNAL = re.compile(
-    r"add[\\s_-]?on|plugin|extension|provider|music source|audio source|"
+    r"add[\s_-]?on|plugin|extension|provider|music source|audio source|"
     r"source module|resolver|manifest",
     re.IGNORECASE,
 )
@@ -58,7 +58,7 @@ def classify(candidate):
         }
 
     score = 5 + len(targets) * 2
-    if re.search(r"add[\\s_-]?on|plugin|extension", text, re.IGNORECASE):
+    if re.search(r"add[\s_-]?on|plugin|extension", text, re.IGNORECASE):
         score += 2
     return {
         "triageEligibility": "eligible",
@@ -80,7 +80,7 @@ def main():
         candidate.update(classify(candidate))
         eligible += candidate["triageEligibility"] == "eligible"
     INPUT_PATH.write_text(
-        json.dumps(data, indent=2, ensure_ascii=False) + "\\n",
+        json.dumps(data, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     print(f"Metadata gate: {eligible} eligible; {len(candidates) - eligible} retained as low-signal.")
