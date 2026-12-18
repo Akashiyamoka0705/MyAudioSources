@@ -70,6 +70,9 @@ def validate_target(target):
     track_id = target.get("streamTrackId")
     if track_id is not None and (not isinstance(track_id, str) or not track_id or len(track_id) > 300):
         raise ValidationError("invalid_stream_track_id")
+    search_query = target.get("searchQuery", "MyAudioSources validation probe")
+    if not isinstance(search_query, str) or not search_query.strip() or len(search_query) > 200:
+        raise ValidationError("invalid_search_query")
     return parsed
 
 
@@ -176,7 +179,7 @@ def validate_one(target, fetcher=fetch_json):
         # Never write private URL paths/tokens to logs or downloadable artifacts.
         result["evidence"].append({"kind": "manifest", "host": host, "httpStatus": 200})
 
-        query = "MyAudioSources validation probe"
+        query = target.get("searchQuery", "MyAudioSources validation probe")
         search_url = base + search_path + "?" + urllib.parse.urlencode({"q": query})
         search = fetcher(search_url)
         validate_search(search)
