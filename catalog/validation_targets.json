@@ -18,6 +18,12 @@
       "client": "bitchord",
       "manifestUrlEnv": "MUZO_ADDON_URL",
       "allowedHost": "bitchord-addon.kouzu.in"
+    },
+    {
+      "candidate": "Lossless Bridge (private user instance)",
+      "client": "bitchord",
+      "manifestUrlEnv": "LOSSLESS_BRIDGE_ADDON_URL",
+      "allowedHost": "losslessbridge.velixir.run"
     }
   ],
   "notice": "Private manifest URLs must be stored only in GitHub Actions secrets. The validator redacts URL paths from artifacts. Other providers are added only after exact endpoint/provenance review."
