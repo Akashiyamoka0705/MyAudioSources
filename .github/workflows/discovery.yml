@@ -24,6 +24,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/discover_candidates.py
+      - name: AI-assisted candidate triage (metadata only)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-3.5-flash-lite
+        run: python scripts/ai_assess_candidates.py
       - name: Validate provider and candidate catalogs
         run: python scripts/validate_catalog.py
       - name: Commit candidate metadata
@@ -31,7 +36,7 @@ jobs:
           if ! git diff --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add catalog/candidates.json
+            git add catalog/candidates.json catalog/ai_assessments.json
             git commit -m "chore: refresh discovered provider candidates"
             git push
           fi
