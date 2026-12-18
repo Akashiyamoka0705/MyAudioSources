@@ -202,8 +202,19 @@ def validate_one(target, fetcher=fetch_json):
             stream = fetcher(stream_url)
             validate_stream(stream)
             result["checks"]["stream"] = "passed" if stream.get("url") else "miss"
+            declared_fields = (
+                "codec", "fileCodec", "container", "containerFormat", "format",
+                "quality", "streamQuality", "audioQuality", "sampleRate",
+                "bitDepth", "bitrate", "audioMode", "mediaType", "mimeType",
+            )
+            declared_metadata = {
+                key: stream[key] for key in declared_fields
+                if key in stream and isinstance(stream[key], (str, int, float))
+                and not isinstance(stream[key], bool)
+            }
             result["evidence"].append({"kind": "stream_resolution", "host": host,
                                        "resolved": bool(stream.get("url")),
+                                       "declaredAudioMetadata": declared_metadata,
                                        "mediaUrlFetched": False})
         else:
             result["checks"]["stream"] = "not_configured"
