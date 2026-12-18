@@ -35,7 +35,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Generate evidence-led quality report
         run: python scripts/score_candidates.py
-      - name: Validate catalog
+      - name: Validate allowlisted endpoint configuration\n        run: python scripts/provider_validator.py\n      - name: Validate catalog
         run: python scripts/validate_catalog.py
       - name: Upload candidate quality report
         uses: actions/upload-artifact@v4
