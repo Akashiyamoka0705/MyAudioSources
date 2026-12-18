@@ -42,7 +42,7 @@ jobs:
               lines = ["## Lossless Bridge availability", f"- **Status:** {data['status']}"]
               lines.extend(f"- **{key}:** {value}" for key, value in data.get("checks", {}).items())
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-                  summary.write("\\n".join(lines) + "\\n")
+                  summary.write("\n".join(lines) + "\n")
           PY
       - name: Upload availability report
         if: always()
