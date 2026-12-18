@@ -70,3 +70,14 @@ Use GitHub commit history to revert an unwanted candidate/catalog change. Disabl
 ## Known limitations
 
 This phase still discovers from GitHub repository metadata only. It does not inspect source code, validate source code, test playback, repair provider services, or certify audio quality. Those capabilities require separate, bounded phases and integration tests.
+
+## Bounded static repository inspection (phase 4)
+
+The discovery workflow statically inspects up to 20 candidates that pass the deterministic metadata gate. It reads the GitHub repository tree and a small allowlist of text files (README, license, manifest, package/dependency metadata, selected entry points, and tests). It records findings in `catalog/source_inspections.json`.
+
+- The inspector never clones, installs, executes, or imports third-party code.
+- It does not send source code to Gemini.
+- File and response sizes, request timeouts, number of repositories, and number of files per repository are bounded.
+- Static indicators can identify missing licenses, missing tests/manifest evidence, preview-only audio claims, dynamic execution primitives, possible credential forwarding to API-supplied URLs, and fragile access-restriction checks.
+- Findings are heuristics for prioritizing review, not a complete security audit. False positives and missed issues are possible.
+- Every inspection remains `not_approved`; no finding can activate or publish a provider.
