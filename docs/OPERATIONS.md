@@ -85,3 +85,10 @@ The discovery workflow statically inspects up to 20 candidates that pass the det
 ## Offline protocol fixture gate
 
 `scripts/protocol_harness.py` validates local manifest, search, and stream JSON fixtures for ReChord and BitChord separately. It is included in the normal unit-test suite. It performs no network requests and never executes third-party code. The ReChord profile remains attestation-free; its exact structured-metadata parser contract is still marked for source-level confirmation. A passing fixture suite does not approve providers or establish playback, rights, or lossless quality. See [PROTOCOL-TESTING.md](PROTOCOL-TESTING.md).
+
+
+## Controlled media transport tests
+
+The media transport stage uses synthetic bytes and a server bound only to `127.0.0.1`. It tests valid `206` responses and their `Content-Range`/length consistency, ignored Range requests (`200`), same-loopback redirects, `401/403`, `404/410`, and `416`. The probe rejects non-loopback URLs and external redirects. Run `python scripts/media_transport.py --loopback-smoke`; these tests are part of the normal unit-test suite.
+
+These are generic transport tests, not ReChord- or BitChord-specific playback certification. HTTP range support does not establish seek behavior, codec truth, lossless/Hi-Res fidelity, content rights, or provider reliability. No real media is fetched and no provider is promoted by passing.
