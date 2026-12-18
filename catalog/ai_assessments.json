@@ -1,9 +1,51 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T20:53:24+00:00",
+  "generatedAt": "2026-12-18T20:54:21+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
-  "assessments": [],
-  "reason": "No candidates passed the deterministic add-on metadata gate."
+  "assessments": [
+    {
+      "fullName": "aiskendi/pencarimovie-server",
+      "relevance": "relevant",
+      "risk": "low",
+      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader designed to integrate with BitChord and other addon-based players.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "mhiey31-lang/-Miela-Lossless1",
+      "relevance": "relevant",
+      "risk": "review",
+      "summary": "Custom ReChord music addon without an explicit license specified.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "James-cryto/Add-on-for-bitchord-",
+      "relevance": "relevant",
+      "risk": "review",
+      "summary": "Self-hosted add-on under development for BitChord without an explicit license specified.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "emperorgosu21-coder/archive-lossless-addon",
+      "relevance": "relevant",
+      "risk": "review",
+      "summary": "Internet Archive music source addon for ReChord without an explicit license specified.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "mhiey31-lang/-Miela-Lossless-",
+      "relevance": "relevant",
+      "risk": "review",
+      "summary": "Custom ReChord music addon without an explicit license specified.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "TheJArzelle/octave-rechord-addon",
+      "relevance": "relevant",
+      "risk": "review",
+      "summary": "Octave music source addon for ReChord without an explicit license specified.",
+      "recommendation": "manual_review"
+    }
+  ]
 }
