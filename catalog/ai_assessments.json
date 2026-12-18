@@ -1,50 +1,36 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T20:54:21+00:00",
+  "generatedAt": "2026-12-18T20:55:25+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
   "assessments": [
     {
       "fullName": "aiskendi/pencarimovie-server",
-      "relevance": "relevant",
-      "risk": "low",
-      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader designed to integrate with BitChord and other addon-based players.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "mhiey31-lang/-Miela-Lossless1",
-      "relevance": "relevant",
+      "relevance": "uncertain",
       "risk": "review",
-      "summary": "Custom ReChord music addon without an explicit license specified.",
+      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions BitChord, but functions as a general media bridge.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "James-cryto/Add-on-for-bitchord-",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Self-hosted add-on under development for BitChord without an explicit license specified.",
+      "relevance": "uncertain",
+      "risk": "elevated",
+      "summary": "Under-development self-hosted add-on for BitChord with critical inspection findings regarding credential forwarding.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "emperorgosu21-coder/archive-lossless-addon",
       "relevance": "relevant",
-      "risk": "review",
-      "summary": "Internet Archive music source addon for ReChord without an explicit license specified.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "mhiey31-lang/-Miela-Lossless-",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Custom ReChord music addon without an explicit license specified.",
+      "risk": "elevated",
+      "summary": "Internet Archive WAV and FLAC source add-on for ReChord with elevated inspection risk due to missing license and static access restriction checks.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "TheJArzelle/octave-rechord-addon",
       "relevance": "relevant",
-      "risk": "review",
-      "summary": "Octave music source addon for ReChord without an explicit license specified.",
+      "risk": "elevated",
+      "summary": "Octave music source add-on for ReChord with review and elevated static inspection findings.",
       "recommendation": "manual_review"
     }
   ]
