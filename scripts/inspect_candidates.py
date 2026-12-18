@@ -59,7 +59,7 @@ def analyze_repository(full_name, license_spdx_id, paths, contents):
     all_text = "\n".join(contents.values())
     source_text = "\n".join(
         value for path, value in contents.items()
-        if path.lower().endswith((".js", ".mjs", ".cjs", ".ts", ".py"))
+        if path.lower().endswith((".js", ".mjs", ".cjs", ".ts", ".py")) and "test" not in Path(path).parts and "tests" not in Path(path).parts
     )
     lower_paths = [path.lower() for path in paths]
     findings = []
