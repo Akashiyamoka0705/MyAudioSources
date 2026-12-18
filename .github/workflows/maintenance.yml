@@ -1,0 +1,35 @@
+name: Scheduled manifest maintenance
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-maintenance
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check declared manifests
+        run: python scripts/healthcheck.py --catalog catalog/providers.json
+      - name: Validate catalog
+        run: python scripts/validate_catalog.py
+      - name: Commit metadata changes
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add catalog/providers.json
+            git commit -m "chore: update provider manifest health"
+            git push
+          fi
