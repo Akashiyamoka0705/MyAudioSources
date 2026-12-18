@@ -33,6 +33,10 @@ python scripts/validate_catalog.py
 python scripts/healthcheck.py --catalog catalog/providers.json
 \`\`\`
 
+## AI setup (optional)
+
+Add a GitHub Actions repository secret named `GEMINI_API_KEY`. The scheduled discovery workflow uses Gemini 3.5 Flash-Lite to assess only public candidate metadata. If the secret is absent or the API is unavailable, AI triage is skipped or marked unavailable; deterministic discovery and validation continue. See [docs/OPERATIONS.md](docs/OPERATIONS.md) for limits and privacy boundaries.
+
 ## Automation boundary
 
 Automation may discover candidates and propose metadata updates. This scaffold does not run third-party provider code, access user credentials, or certify playback or lossless quality. Add provider-specific integration tests and isolated execution before enabling any code-generation or repair pipeline.
