@@ -42,6 +42,22 @@ class JioSaavnMonitorTests(unittest.TestCase):
         self.assertEqual(result["status"], "degraded")
         self.assertEqual(result["error"], "encrypted_media_url_missing")
 
+    def test_fetcher_accepts_json_body_even_if_content_type_is_text_plain(self):
+        from scripts.jiosaavn_monitor import fetch_json
+        class Headers(dict):
+            def get(self, key, default=None): return super().get(key, default)
+        class Response:
+            status = 200
+            headers = Headers({"Content-Type": "text/plain; charset=utf-8"})
+            def __enter__(self): return self
+            def __exit__(self, *args): pass
+            def read(self, _n): return b'{"results":[]}'
+        class Opener:
+            def open(self, request, timeout): return Response()
+        from unittest.mock import patch
+        with patch("scripts.jiosaavn_monitor.check_public_dns"):
+            self.assertEqual(fetch_json({"q":"test"}, Opener()), {"results":[]})
+
     def test_http_503_is_down(self):
         result = monitor(lambda _p: (_ for _ in ()).throw(ProbeError("http_503")))
         self.assertEqual(result["status"], "down")
