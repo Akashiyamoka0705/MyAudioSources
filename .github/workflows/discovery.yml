@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "scripts/discover_candidates.py"
+      - "scripts/filter_candidates.py"
       - "scripts/ai_assess_candidates.py"
       - "discovery/queries.json"
       - ".github/workflows/discovery.yml"
@@ -30,7 +31,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/discover_candidates.py
-      - name: AI-assisted candidate triage (metadata only)
+      - name: Apply deterministic ReChord/BitChord add-on metadata gate
+        run: python scripts/filter_candidates.py
+      - name: AI-assisted candidate triage (eligible metadata only)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: gemini-3.5-flash-lite
