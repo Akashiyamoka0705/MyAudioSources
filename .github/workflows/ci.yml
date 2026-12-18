@@ -33,5 +33,7 @@ jobs:
         run: python -m py_compile scripts/*.py tests/*.py
       - name: Run candidate filter tests
         run: python -m unittest discover -s tests -v
+      - name: Generate evidence-led quality report
+        run: python scripts/score_candidates.py
       - name: Validate catalog
         run: python scripts/validate_catalog.py
