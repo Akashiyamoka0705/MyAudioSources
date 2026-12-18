@@ -1,0 +1,12 @@
+{
+  "url": "https://fixtures.example.invalid/audio.flac",
+  "format": "flac",
+  "quality": "Lossless · 16-bit / 44.1 kHz",
+  "codec": "flac",
+  "container": "flac",
+  "manifest": "none",
+  "encrypted": false,
+  "sampleRate": 44100,
+  "bitDepth": 16,
+  "bitrate": 1411200
+}
