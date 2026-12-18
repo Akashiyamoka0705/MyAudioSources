@@ -1,148 +1,57 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T20:45:25+00:00",
+  "generatedAt": "2026-12-18T20:50:50+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
   "assessments": [
     {
-      "fullName": "LUC4N3X/Levyra-deepsound",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Open-source music player matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
       "fullName": "aiskendi/pencarimovie-server",
       "relevance": "relevant",
-      "risk": "review",
-      "summary": "Stream bridge mentioning addon-based music players.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "impin2rex/Laya",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Repository matching BitChord addon and music source queries.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "BasilSkyWalk/echopod",
-      "relevance": "relevant",
       "risk": "low",
-      "summary": "Replacement firmware for a music player matching query terms.",
+      "summary": "Self-hosted Telegram stream bridge and local file downloader acting as an addon/provider for BitChord and other clients.",
       "recommendation": "manual_review"
     },
     {
-      "fullName": "LoserDenji/Bitchord-Desktop-Revived",
+      "fullName": "mhiey31-lang/-Miela-Lossless1",
       "relevance": "relevant",
       "risk": "review",
-      "summary": "Fork related to BitChord desktop client.",
+      "summary": "Custom ReChord music addon lacking an explicit license.",
       "recommendation": "manual_review"
     },
     {
-      "fullName": "rgsekai/sekai-tune",
+      "fullName": "James-cryto/Add-on-for-bitchord-",
       "relevance": "relevant",
       "risk": "review",
-      "summary": "YouTube Music client matching query terms.",
+      "summary": "Self-hosted add-on under development for BitChord without a license.",
       "recommendation": "manual_review"
     },
     {
-      "fullName": "bagumamartin/BitChord",
+      "fullName": "emperorgosu21-coder/archive-lossless-addon",
       "relevance": "relevant",
       "risk": "review",
-      "summary": "Modern YouTube music client matching query terms.",
+      "summary": "Internet Archive source addon for ReChord without a license.",
       "recommendation": "manual_review"
     },
     {
-      "fullName": "obeliskbots/spotishit",
+      "fullName": "mhiey31-lang/-Miela-Lossless-",
       "relevance": "relevant",
       "risk": "review",
-      "summary": "Music player framework matching query terms.",
+      "summary": "Custom ReChord music addon without a license.",
       "recommendation": "manual_review"
     },
     {
-      "fullName": "xUmutKx/Pulse",
+      "fullName": "TheJArzelle/octave-rechord-addon",
       "relevance": "relevant",
       "risk": "review",
-      "summary": "Toolbox repository matching query terms.",
+      "summary": "Octave music source plugin designed specifically for ReChord.",
       "recommendation": "manual_review"
     },
     {
-      "fullName": "serptail/gamut",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Music app repository matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "prakha194/Melzo",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Spotify client and music player matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "zoga2o3-ops/Nuvio-One-Desktop",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Desktop app repository matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "aaditya079/BitChord-PC",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Native YouTube Music desktop client matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "Wiojelt/WioLand",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "CloudStream repositories and BitChord music modules.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "nkahoang/hidizs-ap30-game-emu",
-      "relevance": "relevant",
+      "fullName": "Sanketh2o11/ReChord",
+      "relevance": "irrelevant",
       "risk": "low",
-      "summary": "Firmware and emulator repository matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "kenzojulian111/Sanora-Music-Player",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Android music player matching multiple query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "ggottes/qtide",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Local music bridge matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "DestinyMusic/DestinyTgPortal",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Self-hosted Telegram media cloud repository matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "PiBOH/axolotl-music",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "YouTube Music client matching query terms.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "mime-r/aerogel",
-      "relevance": "relevant",
-      "risk": "low",
-      "summary": "Replacement firmware repository matching query terms.",
+      "summary": "An open-source Android music player application itself, rather than an add-on or provider module.",
       "recommendation": "manual_review"
     }
   ]
