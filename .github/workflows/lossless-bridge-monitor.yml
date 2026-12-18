@@ -32,17 +32,18 @@ jobs:
       - name: Add status to workflow summary
         if: always()
         run: |
-          if [ -f catalog/lossless_bridge_status.json ]; then
-            python - <<'PY'
+          python - <<'PY'
           import json
+          import os
           from pathlib import Path
-          data = json.loads(Path("catalog/lossless_bridge_status.json").read_text())
-          print("## Lossless Bridge availability", file=__import__("sys").stdout)
-          print(f"- **Status:** {data['status']}")
-          for key, value in data.get("checks", {}).items():
-              print(f"- **{key}:** {value}")
+          report = Path("catalog/lossless_bridge_status.json")
+          if report.exists():
+              data = json.loads(report.read_text())
+              lines = ["## Lossless Bridge availability", f"- **Status:** {data['status']}"]
+              lines.extend(f"- **{key}:** {value}" for key, value in data.get("checks", {}).items())
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                  summary.write("\\n".join(lines) + "\\n")
           PY
-          fi
       - name: Upload availability report
         if: always()
         uses: actions/upload-artifact@v4
