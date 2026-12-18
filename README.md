@@ -43,4 +43,4 @@ Automation may discover candidates and propose metadata updates. This scaffold d
 
 ## Offline protocol test harness
 
-Run `python scripts/protocol_harness.py --client all` to validate the separate ReChord and BitChord fixture sets. The harness is offline and never contacts providers or executes add-on code. Passing fixtures are not proof of live compatibility or playback. See [docs/PROTOCOL-TESTING.md](docs/PROTOCOL-TESTING.md).
+Run `python scripts/protocol_harness.py --client all` for fixture validation and `python scripts/protocol_harness.py --client rechord --http-smoke` for loopback-only HTTP checks. The harness never contacts public providers or executes add-on code. Passing tests are not proof of Kotlin-client compatibility or playback. See [docs/PROTOCOL-TESTING.md](docs/PROTOCOL-TESTING.md).
