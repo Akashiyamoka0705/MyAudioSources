@@ -22,6 +22,14 @@ class AudioEngineTests(unittest.TestCase):
         item.evidence["stream_probe"] = "range_supported"
         item.evidence["metadata_enrichment"] = {"metadata_status": "conflict"}
         self.assertEqual(rank_candidates(req, [item]), [])
+
+    def test_conflicting_valid_isrcs_are_rejected_even_when_title_matches(self):
+        req = SearchRequest("Song", title="Song", artist="Artist", isrc="USAAA1234567")
+        item = Candidate("x", "X", "discovery", "1", "Song", "Artist", isrc="USBBB1234567")
+        score, evidence = match_score(req, item)
+        self.assertEqual(score, 0.0)
+        self.assertEqual(evidence["identity"], "isrc_mismatch")
+
     def test_duration_mismatch_reduces_score(self):
         req = SearchRequest("Song", title="Song", artist="Artist", duration_seconds=200)
         good = Candidate("x", "X", "discovery", "1", "Song", "Artist", duration_seconds=201)
