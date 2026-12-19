@@ -1,6 +1,8 @@
 import unittest
 from unittest.mock import patch
-from audio_engine.media_probe import MediaProbeError, inspect_media_prefix, _validate_public_https
+from audio_engine.media_probe import (
+    MediaProbeError, inspect_media_prefix, _validate_public_https, _validate_content_range,
+)
 
 class MediaProbeTests(unittest.TestCase):
     def test_flac_streaminfo_is_parsed_from_bytes(self):
@@ -30,5 +32,14 @@ class MediaProbeTests(unittest.TestCase):
     def test_flac_magic_without_streaminfo_is_not_verified(self):
         result = inspect_media_prefix(b"fLaC" + bytes([0x80, 0, 0, 0]) + bytes(40))
         self.assertEqual(result["integrity"], "valid_media_container")
+    def test_valid_content_range_is_accepted(self):
+        self.assertTrue(_validate_content_range("bytes 0-3/10", 4))
+        self.assertTrue(_validate_content_range("bytes 0-3/*", 4))
+    def test_invalid_content_range_is_rejected(self):
+        cases = [("bytes 1-4/10", 4), ("bytes 0-3/10", 5),
+                 ("bytes 0-3/3", 4), ("bad", 4)]
+        for header, length in cases:
+            with self.subTest(header=header), self.assertRaises(MediaProbeError):
+                _validate_content_range(header, length)
 
 if __name__ == "__main__": unittest.main()
