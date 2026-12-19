@@ -142,20 +142,23 @@ def _is_provider_cooling_down(upstream: "Upstream", now: float | None = None) ->
 
 
 def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
-    metrics = getattr(app.state, "provider_metrics", {}).get("providers", {})
+    """Keep Serein failover deterministic: main first, alternate second, then Muzo.
+
+    Health metrics remain observable, but must never promote the alternate ahead
+    of the main endpoint. Search itself is sequential and stops at the first
+    provider that returns usable results.
+    """
+    priority = {
+        ("serein", "primary"): 0,
+        ("serein", "alternate"): 1,
+        ("muzo", "primary"): 2,
+    }
     original = {_metric_key(item): index for index, item in enumerate(upstreams)}
-    def rank(item: "Upstream"):
-        row = metrics.get(_metric_key(item), {})
-        attempts = int(row.get("searchAttempts", 0))
-        if item.provider == "muzo":
-            return (2, 0.0, original[_metric_key(item)])
-        if attempts < 5:
-            return (0, 0.0, original[_metric_key(item)])
-        successes = int(row.get("searchSuccesses", 0))
-        smoothed_rate = (successes + 1) / (attempts + 2)
-        latency = float(row.get("avgSearchResponseMs") or 0)
-        return (0, -smoothed_rate + min(latency / 100000.0, 0.05), original[_metric_key(item)])
-    return sorted(upstreams, key=rank)
+    return sorted(
+        upstreams,
+        key=lambda item: (priority.get((item.provider, item.instance), 99),
+                          original[_metric_key(item)]),
+    )
 
 
 def _filter_upstreams(upstreams: list["Upstream"], provider: str = "",
