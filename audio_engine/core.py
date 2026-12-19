@@ -113,7 +113,7 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
     return sorted(eligible, key=lambda x: (-float(x.evidence["matchScore"]), -int(x.evidence["qualityRank"]),
                                           -int(x.duration_seconds is not None), x.source_id, x.track_id))
 
-async def _search_tier(adapters, request, probe_candidate, minimum_match):
+async def _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher=None):
     async def one(adapter):
         try:
             rows = await asyncio.wait_for(adapter.search(request), timeout=SEARCH_TIMEOUT_SECONDS)
@@ -140,6 +140,33 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match):
                 except Exception as exc:
                     candidate.evidence["resolutionError"] = type(exc).__name__
                 output.append(candidate)
+            if metadata_enricher:
+                # Enrich a bounded shortlist only; metadata never supplies media URLs.
+                for candidate in output[:5]:
+                    try:
+                        from .metadata import enrich_candidate_metadata
+                        if candidate.isrc and hasattr(metadata_enricher, "lookup_isrc"):
+                            records = await asyncio.wait_for(
+                                metadata_enricher.lookup_isrc(candidate.isrc, limit=10),
+                                timeout=SEARCH_TIMEOUT_SECONDS,
+                            )
+                        else:
+                            title = candidate.title.replace("\\", "\\\\").replace('"', '\\"')
+                            artist = candidate.artist.replace("\\", "\\\\").replace('"', '\\"')
+                            query = 'recording:"' + title + '"'
+                            if artist:
+                                query += ' AND artist:"' + artist + '"'
+                            records = await asyncio.wait_for(
+                                metadata_enricher.search(query, limit=10),
+                                timeout=SEARCH_TIMEOUT_SECONDS,
+                            )
+                        enrich_candidate_metadata(candidate, records)
+                    except Exception as exc:
+                        candidate.evidence["metadata_enrichment"] = {
+                            "metadata_source": getattr(metadata_enricher, "source_id", "metadata"),
+                            "metadata_status": "unavailable",
+                            "metadata_error": type(exc).__name__,
+                        }
             return output
         except Exception:
             return []
@@ -148,13 +175,14 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match):
 
 async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[SourceAdapter],
                           curated_adapters: Sequence[SourceAdapter], last_resort_adapters: Sequence[SourceAdapter],
-                          probe_candidate=None, minimum_match: float = 0.78):
+                          probe_candidate=None, minimum_match: float = 0.78,
+                          metadata_enricher=None):
     stages = (("discovery", discovery_adapters), ("curated", curated_adapters), ("last_resort", last_resort_adapters))
     searched = []
     for stage_name, adapters in stages:
         if not adapters: continue
         searched.extend(a.source_id for a in adapters)
-        ranked = await _search_tier(adapters, request, probe_candidate, minimum_match)
+        ranked = await _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher)
         if ranked:
             return {"status": "match_found", "stage": stage_name, "selected": ranked[0],
                     "alternatives": ranked[1:5], "searchedSources": searched}
