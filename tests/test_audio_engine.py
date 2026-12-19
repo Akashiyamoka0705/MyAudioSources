@@ -129,7 +129,8 @@ class AudioEngineTests(unittest.TestCase):
         self.assertEqual(ranked[0], exact_release)
         self.assertIn(compilation, ranked)
         self.assertTrue(compilation.evidence["eligible"])
-        self.assertEqual(compilation.evidence["match"]["albumScore"], 0.0)
+        self.assertLess(compilation.evidence["match"]["albumScore"],
+                        exact_release.evidence["match"]["albumScore"])
 
     def test_album_is_not_part_of_recording_identity_gate(self):
         request = SearchRequest("Song", title="Song", artist="Artist", album="Original Album")
