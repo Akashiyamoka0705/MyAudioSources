@@ -72,7 +72,7 @@ _VERSION_TERMS = (
 def _version_markers(value: str) -> tuple[str, ...]:
     normalized = _norm(value)
     return tuple(sorted(term for term in _VERSION_TERMS
-                        if re.search(r"\\b" + re.escape(term) + r"\\b", normalized)))
+                        if re.search(r"\b" + re.escape(term) + r"\b", normalized)))
 
 def match_score(request: SearchRequest, candidate: Candidate):
     reasons = []
