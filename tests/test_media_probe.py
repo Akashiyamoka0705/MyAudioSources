@@ -35,7 +35,13 @@ class MediaProbeTests(unittest.TestCase):
         self.assertEqual(result["segment_template_count"], 1)
         self.assertTrue(result["has_initialization"])
         self.assertTrue(result["has_timeline"])
+        self.assertTrue(result["has_template_media"])
+        self.assertTrue(result["media_template_uses_number"])
+        self.assertTrue(result["initialization_uses_representation_id"])
+        self.assertEqual(result["period_count"], 1)
+        self.assertEqual(result["adaptation_set_count"], 1)
         self.assertNotIn("media", result)
+        self.assertNotIn("initialization", result)
     def test_dash_manifest_rejects_entities_and_non_mpd_roots(self):
         for xml in (b'<!DOCTYPE MPD [<!ENTITY x "x">]><MPD/>', b'<not-mpd/>'):
             with self.subTest(xml=xml), self.assertRaises(MediaProbeError):
