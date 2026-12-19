@@ -71,10 +71,15 @@ class RangeProbeTests(unittest.TestCase):
         error = __import__("urllib.error", fromlist=["HTTPError"]).HTTPError(
             "https://cdn.example/audio", 416, "Range Not Satisfiable",
             {"Content-Range": "bytes */500000"}, None)
-        build_opener.return_value.open.side_effect = error
+        retry_start = 250000
+        retry_end = retry_start + 16383
+        response = self._response(
+            206, {"Content-Range": f"bytes {retry_start}-{retry_end}/500000"},
+            b"x" * 16384)
+        build_opener.return_value.open.side_effect = [error, response]
         result = probe_media_range("https://cdn.example/audio")
         self.assertEqual(result["status"], "range_supported")
-        self.assertEqual(result["range_start"], 250000)
+        self.assertEqual(result["range_start"], retry_start)
         self.assertEqual(result["total_bytes"], 500000)
 
     @patch("audio_engine.media_range_probe._validate_public_https")
