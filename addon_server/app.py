@@ -523,12 +523,19 @@ async def status():
     await _refresh_provider_database()
     await _ensure_metrics_loaded()
     rows = []
+    serein_primary_healthy = False
     for upstream in _ranked_upstreams(configured_upstreams()):
+        if upstream.provider == "serein" and upstream.instance == "alternate" and serein_primary_healthy:
+            rows.append({"provider": upstream.provider, "instance": upstream.instance,
+                         "host": upstream.host, "manifest": "skipped_primary_healthy"})
+            continue
         try:
             manifest_data = await _get_json(upstream, "/manifest.json")
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
                          "host": upstream.host, "manifest": "ok",
                          "name": str(manifest_data.get("name", ""))[:80]})
+            if upstream.provider == "serein" and upstream.instance == "primary":
+                serein_primary_healthy = True
         except (httpx.HTTPError, ValueError, OSError):
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
                          "host": upstream.host, "manifest": "unavailable"})
