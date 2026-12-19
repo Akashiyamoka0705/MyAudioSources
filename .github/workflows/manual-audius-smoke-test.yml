@@ -1,0 +1,40 @@
+name: Manual Audius discovery and stream probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: Track or artist to search on Audius
+        required: true
+        type: string
+        default: Audius
+
+permissions:
+  contents: read
+
+jobs:
+  audius-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install gateway runtime and test dependencies
+        run: pip install -r addon_server/requirements.txt
+      - name: Search Audius and probe public stream bytes
+        env:
+          AUDIUS_API_KEY: ${{ secrets.AUDIUS_API_KEY }}
+          AUDIUS_QUERY: ${{ inputs.query }}
+        run: |
+          set -o pipefail
+          python scripts/audius_smoke_test.py --query "$AUDIUS_QUERY" | tee audius-smoke-report.json
+      - name: Upload sanitized Audius smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audius-smoke-report
+          path: audius-smoke-report.json
+          if-no-files-found: ignore
+          retention-days: 7
