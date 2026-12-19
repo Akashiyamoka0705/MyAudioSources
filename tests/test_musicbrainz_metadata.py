@@ -476,5 +476,25 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(diagnostic["eligibleCount"], 0)
         self.assertEqual(diagnostic["rejectedReasons"]["metadata_ambiguous"], 1)
 
+
+    async def test_cover_with_same_title_is_not_mistaken_for_original_recording(self):
+        candidate = Candidate("source", "Source", "discovery", "track-1",
+                              "Example Song", "Original Artist", duration_seconds=201)
+        cover = MetadataRecord("musicbrainz", "cover-recording", "Example Song",
+                               "Different Cover Artist", duration_seconds=201)
+        evidence = enrich_candidate_metadata(candidate, [cover])
+        self.assertEqual(evidence["metadata_status"], "no_match")
+        self.assertEqual(evidence["metadata_no_match_reason"], "artist_credit_mismatch")
+        self.assertNotIn("metadata_record_id", evidence)
+
+    async def test_remake_or_cover_metadata_with_same_artist_but_different_duration_is_not_merged(self):
+        candidate = Candidate("source", "Source", "discovery", "track-1",
+                              "Example Song", "Example Artist", duration_seconds=201)
+        alternate = MetadataRecord("musicbrainz", "alternate-recording", "Example Song",
+                                   "Example Artist", duration_seconds=245)
+        evidence = enrich_candidate_metadata(candidate, [alternate])
+        self.assertEqual(evidence["metadata_status"], "no_match")
+        self.assertEqual(evidence["metadata_no_match_reason"], "recording_duration_mismatch")
+
 if __name__ == "__main__":
     unittest.main()
