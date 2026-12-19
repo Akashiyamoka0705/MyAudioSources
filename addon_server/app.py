@@ -154,6 +154,13 @@ def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
     return sorted(upstreams, key=rank)
 
 
+def _filter_upstreams(upstreams: list["Upstream"], provider: str = "") -> list["Upstream"]:
+    """Optionally isolate a single provider; used by controlled diagnostics."""
+    if not provider:
+        return upstreams
+    return [item for item in upstreams if item.provider == provider]
+
+
 def _drive_is_configured() -> bool:
     return all(os.environ.get(key, "").strip() for key in (
         "GOOGLE_DRIVE_CLIENT_ID", "GOOGLE_DRIVE_CLIENT_SECRET",
@@ -341,13 +348,16 @@ async def search(q: str = Query(default="", max_length=200),
                  title: str = Query(default="", max_length=200),
                  artist: str = Query(default="", max_length=200),
                  quality: str = Query(default="", max_length=80),
-                 atmos: str = Query(default="", max_length=40)):
+                 atmos: str = Query(default="", max_length=40),
+                 provider: str = Query(default="", max_length=20)):
     query = q.strip()
+    if provider and provider not in {"serein", "muzo"}:
+        raise HTTPException(status_code=400, detail="Unsupported provider filter")
     if not query:
         return {"tracks": []}
     await _refresh_provider_database()
     await _ensure_metrics_loaded()
-    upstreams = _ranked_upstreams(configured_upstreams())
+    upstreams = _filter_upstreams(_ranked_upstreams(configured_upstreams()), provider)
     if not upstreams:
         raise HTTPException(status_code=503, detail="No providers are configured")
     tracks: list[dict[str, Any]] = []
