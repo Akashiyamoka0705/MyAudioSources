@@ -12,6 +12,8 @@ on:
       - "render.yaml"
       - "docs/RECHORD-GATEWAY.md"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/daily-provider-health-report.yml"
+      - ".github/workflows/live-serein-provider-probe.yml"
   pull_request:
     paths:
       - "catalog/**"
@@ -36,6 +38,9 @@ jobs:
         run: pip install -r addon_server/requirements.txt
       - name: Compile Python scripts, gateway and tests
         run: python -m py_compile scripts/*.py addon_server/*.py tests/*.py
+      - name: Parse GitHub Actions workflow YAML
+        run: |
+          ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.yml").each { |path| YAML.load_file(path, aliases: true); puts "Validated #{path}" }'
       - name: Run candidate filter tests
         run: python -m unittest discover -s tests -v
       - name: Generate evidence-led quality report
