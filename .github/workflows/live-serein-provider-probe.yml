@@ -51,6 +51,16 @@ jobs:
                   return json.loads(raw)
 
           status = get_json(base + "/status")
+          # Empty query avoids any upstream call while verifying that the deployed
+          # gateway recognizes and validates the new instance filter.
+          try:
+              get_json(base + "/search?" + urllib.parse.urlencode({
+                  "provider": "serein", "instance": "invalid",
+              }))
+              instance_filter_supported = False
+          except urllib.error.HTTPError as exc:
+              instance_filter_supported = exc.code == 400
+
           configured = {
               (item.get("provider"), item.get("instance"))
               for item in status.get("providers", [])
@@ -70,6 +80,15 @@ jobs:
                   continue
 
               key = provider + "." + instance
+              if not instance_filter_supported:
+                  outcomes.append({
+                      "providerInstance": key,
+                      "searchOutcome": "unsupported_gateway_instance_filter",
+                      "streamOutcome": "not_attempted",
+                      "transportOutcome": "not_attempted",
+                      "searchResultCount": 0,
+                  })
+                  continue
               row = {
                   "providerInstance": key,
                   "searchOutcome": "not_attempted",
@@ -147,29 +166,42 @@ jobs:
                   row[phase + "Outcome"] = "error_" + type(exc).__name__
                   outcomes.append(row)
 
-          provider_status_snapshot = {}
-          for item in status.get("providers", []):
+          def build_provider_status_snapshot(payload):
+              snapshot = {}
+              for item in payload.get("providers", []):
+                  if item.get("provider") != "serein":
+                      continue
+                  key = "serein." + str(item.get("instance", ""))
+                  metric = payload.get("providerMetrics", {}).get(key, {})
+                  snapshot[key] = {
+                      "manifest": item.get("manifest"),
+                      "healthState": payload.get("providerHealth", {}).get(key, {}).get("state", "unknown"),
+                      "cooldownRemainingSeconds": payload.get("providerHealth", {}).get(key, {}).get("cooldownRemainingSeconds", 0),
+                      "searchAttempts": metric.get("searchAttempts", 0),
+                      "searchSuccesses": metric.get("searchSuccesses", 0),
+                      "searchEmpty": metric.get("searchEmpty", 0),
+                      "searchErrors": metric.get("searchErrors", 0),
+                      "lastOutcome": metric.get("lastOutcome"),
+                      "lastFailure": metric.get("lastFailure"),
+                  }
+              return snapshot
+
+          provider_status_snapshot = build_provider_status_snapshot(status)
+          for item in []:
               if item.get("provider") != "serein":
                   continue
               key = "serein." + str(item.get("instance", ""))
               metric = status.get("providerMetrics", {}).get(key, {})
-              provider_status_snapshot[key] = {
-                  "manifest": item.get("manifest"),
-                  "healthState": status.get("providerHealth", {}).get(key, {}).get("state", "unknown"),
-                  "cooldownRemainingSeconds": status.get("providerHealth", {}).get(key, {}).get("cooldownRemainingSeconds", 0),
-                  "searchAttempts": metric.get("searchAttempts", 0),
-                  "searchSuccesses": metric.get("searchSuccesses", 0),
-                  "searchEmpty": metric.get("searchEmpty", 0),
-                  "searchErrors": metric.get("searchErrors", 0),
-                  "lastOutcome": metric.get("lastOutcome"),
-                  "lastFailure": metric.get("lastFailure"),
-              }
+          post_status = get_json(base + "/status")
+          provider_status_snapshot_after = build_provider_status_snapshot(post_status)
 
           result = {
               "probe": "provider_instance_search_stream_and_bounded_transport",
               "generatedAtUtc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
               "queryLabel": "Daft Punk Get Lucky",
-              "providerStatusSnapshot": provider_status_snapshot,
+              "instanceFilterSupported": instance_filter_supported,
+              "providerStatusSnapshotBefore": provider_status_snapshot,
+              "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
               "note": "Serein instances are isolated. Muzo is excluded to avoid spending provider search credits. Bounded transport checks do not prove ReChord playback or timeline seeking."
@@ -192,6 +224,8 @@ jobs:
                   ))
               f.write("\n> Muzo is excluded to avoid spending search credits. A search result or bounded byte probe does not certify ReChord playback, timeline seeking, full-file integrity, or lossless provenance.\n")
 
+          if not instance_filter_supported:
+              raise SystemExit("Deployed gateway does not support provider-instance isolation; no provider search was issued.")
           required = next((item for item in outcomes if item["providerInstance"] == "serein.alternate"), None)
           if required is None or required["searchOutcome"] == "not_configured":
               raise SystemExit("Required Serein alternate instance is not configured.")
