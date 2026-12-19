@@ -123,15 +123,30 @@ def inspect_dash_manifest_structure(data: bytes) -> dict:
     templates = [e for e in elements if local(e) == "SegmentTemplate"]
     lists = [e for e in elements if local(e) == "SegmentList"]
     segment_urls = sum(local(e) == "SegmentURL" for e in elements)
+    media_templates = [e.attrib.get("media", "") for e in templates]
+    initialization_templates = [e.attrib.get("initialization", "") for e in templates]
+    representation_codecs = sorted({
+        value for e in elements if local(e) == "Representation"
+        for value in (e.attrib.get("codecs", ""),) if value
+    })
     return {
         "manifest_type": "dash_mpd",
         "dynamic": root.attrib.get("type", "static").lower() == "dynamic",
+        "period_count": sum(local(e) == "Period" for e in elements),
+        "adaptation_set_count": sum(local(e) == "AdaptationSet" for e in elements),
         "representation_count": representations,
+        "representation_codecs": representation_codecs,
         "base_url_count": base_urls,
         "segment_template_count": len(templates),
         "segment_list_count": len(lists),
         "segment_url_count": segment_urls,
-        "has_initialization": any("initialization" in e.attrib for e in templates),
+        "has_template_media": any(bool(value) for value in media_templates),
+        "media_template_uses_number": any("$Number" in value for value in media_templates),
+        "media_template_uses_time": any("$Time" in value for value in media_templates),
+        "media_template_uses_representation_id": any("$RepresentationID" in value for value in media_templates),
+        "media_template_uses_bandwidth": any("$Bandwidth" in value for value in media_templates),
+        "has_initialization": any(bool(value) for value in initialization_templates),
+        "initialization_uses_representation_id": any("$RepresentationID" in value for value in initialization_templates),
         "has_timeline": any(any(local(c) == "SegmentTimeline" for c in e) for e in templates),
         "has_segment_base": any(local(e) == "SegmentBase" for e in elements),
     }
