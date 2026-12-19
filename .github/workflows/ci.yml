@@ -15,6 +15,7 @@ on:
       - ".github/workflows/daily-provider-health-report.yml"
       - ".github/workflows/live-serein-provider-probe.yml"
       - ".github/workflows/manual-muzo-provider-diagnostic.yml"
+      - ".github/workflows/manual-monochrome-compatibility-diagnostic.yml"
   pull_request:
     paths:
       - "catalog/**"
