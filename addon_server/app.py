@@ -72,7 +72,7 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
         row = metrics["providers"].setdefault(_metric_key(upstream), {
             "searchAttempts": 0, "searchSuccesses": 0, "searchEmpty": 0,
             "searchErrors": 0, "streamAttempts": 0, "streamSuccesses": 0,
-            "streamErrors": 0, "avgResponseMs": None, "lastOutcome": None,
+            "streamErrors": 0, "avgSearchResponseMs": None, "avgStreamResponseMs": None, "lastOutcome": None,
             "lastChecked": None,
         })
         if event.startswith("search_"):
@@ -89,10 +89,11 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
                 row["streamSuccesses"] += 1
             else:
                 row["streamErrors"] += 1
-        previous = row["avgResponseMs"]
-        total = row["searchAttempts"] + row["streamAttempts"]
-        row["avgResponseMs"] = round(float(elapsed_ms) if previous is None else
-                                     ((float(previous) * (total - 1) + float(elapsed_ms)) / total), 1)
+        latency_key = "avgSearchResponseMs" if event.startswith("search_") else "avgStreamResponseMs"
+        sample_count = row["searchAttempts"] if event.startswith("search_") else row["streamAttempts"]
+        previous = row[latency_key]
+        row[latency_key] = round(float(elapsed_ms) if previous is None else
+                                 ((float(previous) * (sample_count - 1) + float(elapsed_ms)) / sample_count), 1)
         row["lastOutcome"] = event
         row["lastChecked"] = datetime.now(timezone.utc).isoformat()
         app.state.metrics_pending = getattr(app.state, "metrics_pending", 0) + 1
@@ -123,7 +124,7 @@ def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
             return (0, 0.0, original[_metric_key(item)])
         successes = int(row.get("searchSuccesses", 0))
         smoothed_rate = (successes + 1) / (attempts + 2)
-        latency = float(row.get("avgResponseMs") or 0)
+        latency = float(row.get("avgSearchResponseMs") or 0)
         return (0, -smoothed_rate + min(latency / 100000.0, 0.05), original[_metric_key(item)])
     return sorted(upstreams, key=rank)
 
@@ -421,7 +422,8 @@ async def status():
                 "streamAttempts": int(value.get("streamAttempts", 0)),
                 "streamSuccesses": int(value.get("streamSuccesses", 0)),
                 "streamErrors": int(value.get("streamErrors", 0)),
-                "avgResponseMs": value.get("avgResponseMs"),
+                "avgSearchResponseMs": value.get("avgSearchResponseMs"),
+                "avgStreamResponseMs": value.get("avgStreamResponseMs"),
                 "lastOutcome": value.get("lastOutcome"),
                 "lastChecked": value.get("lastChecked"),
             } for key, value in getattr(app.state, "provider_metrics", {}).get("providers", {}).items()
