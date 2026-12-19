@@ -158,11 +158,15 @@ def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
     return sorted(upstreams, key=rank)
 
 
-def _filter_upstreams(upstreams: list["Upstream"], provider: str = "") -> list["Upstream"]:
-    """Optionally isolate a single provider; used by controlled diagnostics."""
-    if not provider:
-        return upstreams
-    return [item for item in upstreams if item.provider == provider]
+def _filter_upstreams(upstreams: list["Upstream"], provider: str = "",
+                      instance: str = "") -> list["Upstream"]:
+    """Optionally isolate a provider and instance for controlled diagnostics."""
+    selected = upstreams
+    if provider:
+        selected = [item for item in selected if item.provider == provider]
+    if instance:
+        selected = [item for item in selected if item.instance == instance]
+    return selected
 
 
 def _drive_is_configured() -> bool:
@@ -422,15 +426,20 @@ async def search(q: str = Query(default="", max_length=200),
                  artist: str = Query(default="", max_length=200),
                  quality: str = Query(default="", max_length=80),
                  atmos: str = Query(default="", max_length=40),
-                 provider: str = ""):
+                 provider: str = "",
+                 instance: str = ""):
     query = q.strip()
     if provider and provider not in {"serein", "muzo"}:
         raise HTTPException(status_code=400, detail="Unsupported provider filter")
+    if instance and (instance not in {"primary", "alternate"} or not provider):
+        raise HTTPException(status_code=400, detail="An instance filter requires a supported provider")
+    if provider == "muzo" and instance == "alternate":
+        raise HTTPException(status_code=400, detail="Unsupported provider instance filter")
     if not query:
         return {"tracks": []}
     await _refresh_provider_database()
     await _ensure_metrics_loaded()
-    upstreams = _filter_upstreams(_ranked_upstreams(configured_upstreams()), provider)
+    upstreams = _filter_upstreams(_ranked_upstreams(configured_upstreams()), provider, instance)
     if not upstreams:
         raise HTTPException(status_code=503, detail="No providers are configured")
     tracks: list[dict[str, Any]] = []
