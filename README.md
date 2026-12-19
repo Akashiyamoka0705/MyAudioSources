@@ -20,7 +20,9 @@ The ReChord gateway is deployed and has user-confirmed Muzo search, stream-resol
 - catalog/providers.json — published provider catalog.
 - database/provider-database.template.json — initial temporary provider database seed.
 - schemas/provider-database.schema.json — temporary database record contract.
-- audio_engine/core.py — provider-neutral candidate matching, evidence ranking, and staged fallback orchestration.\n- docs/AUDIO-SOURCE-ENGINE.md — source discovery, integrity, quality, and fallback architecture.\n- addon_server/drive_store.py — optional Google Drive OAuth/JSON storage adapter.
+- audio_engine/core.py — provider-neutral candidate matching, evidence ranking, and staged fallback orchestration.
+- docs/AUDIO-SOURCE-ENGINE.md — source discovery, integrity, quality, and fallback architecture.
+- addon_server/drive_store.py — optional Google Drive OAuth/JSON storage adapter.
 - scripts/sync_drive_cache.py — optional scheduled snapshot sync to Google Drive.
 - docs/DRIVE-STORAGE.md — Drive setup, retention and safety policy.
 - schemas/provider.schema.json — published provider record contract.
