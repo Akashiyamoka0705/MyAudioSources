@@ -44,7 +44,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 
 The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface and optional candidate-enrichment stage now exist. Release-aware evidence now distinguishes an exact release-title match from a release not listed by MusicBrainz or unavailable release data; a release-title mismatch is informational and does not override a valid recording identity. The bounded process-local cache now coalesces concurrent identical lookups. A Redis-backed distributed MusicBrainz limiter is implemented as an optional gate. Set MUSICBRAINZ_REDIS_URL to an authenticated rediss:// endpoint to coordinate all workers with an atomic Redis-time reservation. When configured, Redis failures fail closed before sending a MusicBrainz request. Without the variable, the adapter retains its process-local gate; do not scale live enrichment across multiple workers until a shared Redis endpoint is configured and tested.
 
-The current engine also needs an explicit, tested policy for identity-vs-quality ordering. The intended policy is: **identity first as an eligibility gate; measured media quality second among identity-qualified candidates.** This prevents a higher-quality stream of the wrong recording from outranking the correct recording.
+The engine enforces identity confidence as a hard eligibility gate (default match score 0.78, with contradictory valid ISRCs and metadata conflicts rejected). Among candidates that pass that gate, measured media evidence ranks first, followed by identity score, duration availability, and stable source identifiers. This prevents an unverified or weakly matched candidate from winning solely on a declared quality label while allowing a verified payload to win among identity-qualified candidates.
 
 ## Safety and operational requirements
 
@@ -64,9 +64,10 @@ The current engine also needs an explicit, tested policy for identity-vs-quality
 3. [x] Add optional candidate enrichment and contradiction detection (ISRC, title, artist, duration, and common version markers).
 4. [x] Harden the media transport probe against DNS rebinding and verify redirects against the actual connection target.
 5. [x] Add release-aware metadata evidence and single-flight metadata caching.
-6. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
-7. Reassess Jamendo eligibility and API terms before creating an adapter.
-8. Add real ReChord playback and seeking qualification before any production fallback-order change.
+6. [x] Enforce identity as the eligibility gate, then rank identity-qualified candidates by measured media evidence.
+7. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
+8. Reassess Jamendo eligibility and API terms before creating an adapter.
+9. Add real ReChord playback and seeking qualification before any production fallback-order change.
 
 ## Current production boundary
 
