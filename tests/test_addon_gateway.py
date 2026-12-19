@@ -162,7 +162,8 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(_decode_track_id(result["tracks"][0]["id"]),
                          ("serein", "alternate", "alternate-track"))
         get_json.assert_awaited_once()
-        self.assertIn("/user-b/search", get_json.await_args.args[1])
+        self.assertEqual(get_json.await_args.args[0].instance, "alternate")
+        self.assertEqual(get_json.await_args.args[0].base_url, "https://serein-alt.gaury.dev/user-b")
 
     async def test_first_serein_instance_with_results_prevents_extra_request(self):
         from unittest.mock import AsyncMock
