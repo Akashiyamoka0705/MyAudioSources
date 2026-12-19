@@ -18,6 +18,7 @@ on:
       - ".github/workflows/manual-muzo-provider-diagnostic.yml"
       - ".github/workflows/manual-monochrome-compatibility-diagnostic.yml"
       - ".github/workflows/manual-monochrome-official-api-diagnostic.yml"
+      - ".github/workflows/manual-audius-smoke-test.yml"
   pull_request:
     paths:
       - "catalog/**"
