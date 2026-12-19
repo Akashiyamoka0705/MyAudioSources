@@ -58,6 +58,16 @@ class AddonGatewayTests(unittest.TestCase):
                          [("serein", "primary"), ("serein", "alternate"), ("muzo", "primary")])
         self.assertNotIn("private/muzo", repr(items))
 
+    def test_provider_filter_isolates_serein_and_excludes_muzo(self):
+        from addon_server.app import _filter_upstreams
+        items = [
+            _base_from_manifest("https://serein-alt.gaury.dev/a/manifest.json", "serein", "primary"),
+            _base_from_manifest("https://bitchord-addon.kouzu.in/b/manifest.json", "muzo", "primary"),
+        ]
+        selected = _filter_upstreams(items, "serein")
+        self.assertEqual([(item.provider, item.instance) for item in selected], [("serein", "primary")])
+        self.assertEqual(_filter_upstreams(items, ""), items)
+
 
 if __name__ == "__main__":
     unittest.main()
