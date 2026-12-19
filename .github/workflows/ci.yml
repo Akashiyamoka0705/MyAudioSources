@@ -19,6 +19,7 @@ on:
       - ".github/workflows/manual-monochrome-compatibility-diagnostic.yml"
       - ".github/workflows/manual-monochrome-official-api-diagnostic.yml"
       - ".github/workflows/manual-audius-smoke-test.yml"
+      - ".github/workflows/manual-internet-archive-smoke-test.yml"
   pull_request:
     paths:
       - "catalog/**"
