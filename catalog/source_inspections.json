@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T10:05:20+00:00",
+  "generatedAt": "2026-12-19T10:11:39+00:00",
   "status": "completed",
-  "inspectedCount": 4,
+  "inspectedCount": 3,
   "inspections": [
     {
       "fullName": "aiskendi/pencarimovie-server",
@@ -59,34 +59,6 @@
           "code": "tests_not_found",
           "severity": "review",
           "detail": "No obvious test file or test directory was found in the repository tree."
-        }
-      ],
-      "reviewState": "not_approved"
-    },
-    {
-      "fullName": "mhiey31-lang/-Miela-Lossless1",
-      "inspectionStatus": "completed",
-      "riskLevel": "elevated",
-      "licenseSpdxId": null,
-      "fileCountInspected": 1,
-      "repositoryFileCount": 2,
-      "hasTests": false,
-      "hasManifestEvidence": false,
-      "findings": [
-        {
-          "code": "license_not_found",
-          "severity": "elevated",
-          "detail": "No repository license identifier or common LICENSE file was found."
-        },
-        {
-          "code": "tests_not_found",
-          "severity": "review",
-          "detail": "No obvious test file or test directory was found in the repository tree."
-        },
-        {
-          "code": "manifest_evidence_not_found",
-          "severity": "review",
-          "detail": "No manifest file or obvious manifest route reference was found in inspected text."
         }
       ],
       "reviewState": "not_approved"
