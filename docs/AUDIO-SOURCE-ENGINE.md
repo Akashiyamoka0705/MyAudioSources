@@ -30,7 +30,7 @@ Adapters are separate reviewed modules implementing search(request) and resolve(
 Spotify metadata/search access is not equivalent to a full-track stream. Spotify is eligible only if a legitimate supported playback integration returns playable audio under applicable account/platform terms. Preview clips do not qualify as full-track matches. YouTube Music is last resort and undergoes the same identity, transport, and media-byte checks.
 
 ## Current implementation boundary
-audio_engine/core.py provides provider-neutral request/candidate models, matching, evidence ranking, and staged fallback orchestration. audio_engine/media_probe.py adds a bounded HTTPS range probe that reads at most 64 KiB, rejects non-public hosts and unsafe redirects, and identifies media signatures/FLAC STREAMINFO from actual bytes. This is basic payload evidence, not a full-file checksum/decode or proof of source provenance. The system still needs reviewed live source adapters before it can perform broad live discovery. Integrate with the ReChord gateway only after those layers pass CI and controlled live tests.
+audio_engine/core.py provides provider-neutral request/candidate models, matching, evidence ranking, and staged fallback orchestration. audio_engine/media_probe.py adds a bounded HTTPS range probe that reads at most 64 KiB, rejects non-public hosts and unsafe redirects, pins each HTTPS connection to the exact public IP address validated at connect time (preserving hostname TLS verification/SNI), disables environment proxies, and identifies media signatures/FLAC STREAMINFO from actual bytes. This is basic payload evidence, not a full-file checksum/decode or proof of source provenance. The system still needs reviewed live source adapters before it can perform broad live discovery. Integrate with the ReChord gateway only after those layers pass CI and controlled live tests.
 
 
 ## Generic HTTP/JSON adapter
@@ -70,3 +70,8 @@ The adapter is classified as `last_resort` and is not registered in production. 
 The corroboration helper prefers matching ISRCs but checks for gross title/artist/duration contradictions. It also avoids silently matching live, remix, remaster, acoustic, instrumental, demo, karaoke, radio-edit, extended, sped-up, and slowed versions to a different version. This is deliberately conservative: ambiguous metadata is not a reason to substitute a recording.
 
 The adapter currently serializes calls within one instance. MusicBrainz requires no more than one request per second per application and a meaningful User-Agent; a multi-worker deployment must use a shared rate limiter across workers before enabling live enrichment at scale. See the [official API requirements](https://musicbrainz.org/doc/MusicBrainz_API).
+
+
+## DNS rebinding protection
+
+The media probe resolves and validates public IP addresses, then its custom HTTPS connection connects directly to the exact validated socket address while retaining the original hostname for TLS verification and SNI. It does not perform a second DNS lookup between validation and connection, and environment proxy settings are disabled so a proxy cannot bypass the pinned connection path. Redirect targets are independently validated and pinned when their connections are opened.
