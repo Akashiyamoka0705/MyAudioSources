@@ -440,5 +440,41 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evidence["metadata_status"], "corroborated")
         self.assertEqual(evidence["metadata_record_id"], "recording-a")
 
+    async def test_ambiguous_metadata_identity_is_an_eligibility_gate(self):
+        from audio_engine.core import SearchRequest, find_best_audio
+
+        class Source:
+            source_id = "test-source"
+            source_name = "Test Source"
+            tier = "discovery"
+            async def search(self, request):
+                return [{"id": "t1", "title": "Example Song", "artist": "Example Artist",
+                         "duration": 201}]
+            async def resolve(self, candidate):
+                return {"url": "https://media.example/audio.mp3"}
+
+        class Metadata:
+            source_id = "musicbrainz"
+            async def search(self, query, limit=10):
+                return [
+                    MetadataRecord("musicbrainz", "recording-a", "Example Song",
+                                   "Example Artist", duration_seconds=201),
+                    MetadataRecord("musicbrainz", "recording-b", "Example Song",
+                                   "Example Artist", duration_seconds=201),
+                ]
+
+        result = await find_best_audio(
+            SearchRequest("Example Song", title="Example Song", artist="Example Artist",
+                          duration_seconds=201),
+            [Source()], [], [],
+            probe_candidate=lambda candidate: asyncio.sleep(
+                0, result={"integrity": "verified_lossy", "stream_probe": "range_supported"}),
+            metadata_enricher=Metadata(),
+        )
+        self.assertEqual(result["status"], "no_verified_match")
+        diagnostic = result["sourceDiagnostics"][0]
+        self.assertEqual(diagnostic["eligibleCount"], 0)
+        self.assertEqual(diagnostic["rejectedReasons"]["metadata_ambiguous"], 1)
+
 if __name__ == "__main__":
     unittest.main()
