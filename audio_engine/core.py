@@ -113,7 +113,7 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
                               "eligible": bool(item.stream_url and score >= minimum_match and quality_rank >= 1
                                                and not metadata_conflict)})
         if item.evidence["eligible"]: eligible.append(item)
-    return sorted(eligible, key=lambda x: (-float(x.evidence["matchScore"]), -int(x.evidence["qualityRank"]),
+    return sorted(eligible, key=lambda x: (-int(x.evidence["qualityRank"]), -float(x.evidence["matchScore"]),
                                           -int(x.duration_seconds is not None), x.source_id, x.track_id))
 
 async def _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher=None):
