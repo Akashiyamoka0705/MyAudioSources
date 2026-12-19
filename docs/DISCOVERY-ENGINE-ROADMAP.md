@@ -115,6 +115,10 @@ MusicBrainz enrichment preserves ordered artist-credit join phrases (for example
 
 MusicBrainz enrichment can return multiple equally strong recording IDs when provider metadata omits edition/version distinctions. Such a result is now explicitly ineligible for selection, even when its media probe and fuzzy title/artist score otherwise pass. Per-source diagnostics record `metadata_ambiguous` separately from a metadata contradiction. A unique corroborated recording remains eligible; metadata lookup failures remain non-fatal. This closes the gap between the roadmap rule that ambiguous candidates remain unresolved and the ranking implementation.
 
+### Gateway DNS-rebinding protection
+
+The public gateway's upstream JSON client now resolves DNS inside the HTTPS connection path, validates every returned address as globally routable, and connects directly to the exact validated socket address. TLS certificate verification and SNI continue to use the original hostname. The gateway disables environment proxies and refuses redirects, so a second client-side DNS lookup or redirect cannot silently change the destination. Response bodies remain capped at 512 KiB and requests retain an eight-second socket timeout. Regression tests cover private-address rejection and prove that the checked IP is the address passed to connect while the original hostname is retained for TLS. This is a code-level security improvement; deployment and live endpoint verification are still required.
+
 ## Current production boundary
 
 Serein remains primary. Muzo remains the existing last curated fallback. No change to production provider order, gateway routing, or secrets is authorized by this roadmap.
