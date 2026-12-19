@@ -24,11 +24,11 @@ class AddonGatewayTests(unittest.TestCase):
 
     def test_alternate_serein_host_must_be_explicitly_pinned(self):
         with self.assertRaises(ValueError):
-            _base_from_manifest("https://serein.gaury.dev/private/manifest.json", "serein", "alternate")
+            _base_from_manifest("https://serein-alt.gaury.dev/private/manifest.json", "serein", "alternate")
         backup = _base_from_manifest(
-            "https://serein.gaury.dev/private/manifest.json", "serein", "alternate",
-            "serein.gaury.dev")
-        self.assertEqual(backup.host, "serein.gaury.dev")
+            "https://serein-alt.gaury.dev/private/manifest.json", "serein", "alternate",
+            "serein-alt.gaury.dev")
+        self.assertEqual(backup.host, "serein-alt.gaury.dev")
         with self.assertRaises(ValueError):
             _base_from_manifest("https://evil.example/manifest.json", "serein", "alternate",
                                 "evil.example")
@@ -48,9 +48,9 @@ class AddonGatewayTests(unittest.TestCase):
     def test_secrets_are_read_without_being_returned(self):
         env = {
             "MUZO_ADDON_URL": "https://bitchord-addon.kouzu.in/private/muzo/manifest.json",
-            "SEREIN_ADDON_URL": "https://serein-alt.gaury.dev/private/serein/manifest.json",
-            "SEREIN_ALT_ADDON_URL": "https://serein.gaury.dev/private/manifest.json",
-            "SEREIN_ALT_ALLOWED_HOST": "serein.gaury.dev",
+            "SEREIN_ADDON_URL": "https://serein.gaury.dev/private/serein/manifest.json",
+            "SEREIN_ALT_ADDON_URL": "https://serein-alt.gaury.dev/private/manifest.json",
+            "SEREIN_ALT_ALLOWED_HOST": "serein-alt.gaury.dev",
         }
         with patch.dict("os.environ", env, clear=True):
             items = configured_upstreams()
@@ -109,8 +109,8 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
         primary = _base_from_manifest(
             "https://serein-alt.gaury.dev/user-a/manifest.json", "serein", "primary")
         alternate = _base_from_manifest(
-            "https://serein.gaury.dev/user-b/manifest.json", "serein", "alternate",
-            "serein.gaury.dev")
+            "https://serein-alt.gaury.dev/user-b/manifest.json", "serein", "alternate",
+            "serein-alt.gaury.dev")
         with (
             patch.object(gateway, "_refresh_provider_database", new=AsyncMock()),
             patch.object(gateway, "_ensure_metrics_loaded", new=AsyncMock()),
@@ -136,8 +136,8 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
         primary = _base_from_manifest(
             "https://serein-alt.gaury.dev/user-a/manifest.json", "serein", "primary")
         alternate = _base_from_manifest(
-            "https://serein.gaury.dev/user-b/manifest.json", "serein", "alternate",
-            "serein.gaury.dev")
+            "https://serein-alt.gaury.dev/user-b/manifest.json", "serein", "alternate",
+            "serein-alt.gaury.dev")
         with (
             patch.object(gateway, "_refresh_provider_database", new=AsyncMock()),
             patch.object(gateway, "_ensure_metrics_loaded", new=AsyncMock()),
