@@ -20,7 +20,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 
 ### 2. Direct playback/catalog sources
 
-- **Audius** — public MP3 stream endpoint; smoke-tested but not yet production-qualified. Keep isolated until identity and real ReChord playback tests pass.
+- **Audius** — public MP3 stream endpoint; smoke-tested but not yet production-qualified. Search rows are now locally reordered by title and optional artist similarity before limited resolution/probe work. This improves probe-budget relevance but does not establish recording identity. Keep isolated until identity and real ReChord playback tests pass.
 - **Internet Archive** — bounded manual smoke qualification passed on 2026-12-19: 4/5 candidates resolved, 4/4 resolved streams passed the prefix probe and non-zero Range probe, including one detected FLAC. Keep as an experimental last-resort adapter, unregistered; uploader-supplied rights metadata is not a legal guarantee.
 - **Jamendo** — future candidate for independent/Creative Commons catalog coverage. The official API requires a registered Client ID, and its published API terms restrict free use to non-commercial applications, require track-level license compliance, attribution, and a direct backlink to the work. Do not implement until the intended app/use is confirmed compatible with the current terms and the Client ID is configured securely.
 - **User-owned libraries** — optional separate integration class (e.g. Navidrome/Subsonic/Jellyfin/Plex). These are not public-catalog fallbacks and should only be enabled when the user controls the server and authorizes access.
