@@ -251,8 +251,12 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
         text = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
         return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
+    # Keep this list conservative: generic words such as "edit" alone create
+    # false positives. These markers describe materially different recordings.
     version_terms = {"live", "remix", "remaster", "acoustic", "instrumental",
-                     "demo", "karaoke", "radio edit", "extended", "sped up", "slowed"}
+                     "demo", "karaoke", "radio edit", "extended", "sped up", "slowed",
+                     "mono", "stereo", "orchestral", "a cappella", "acapella",
+                     "clean", "explicit", "re-recorded", "re recorded"}
     def versions(value: str) -> tuple[str, ...]:
         normalized = norm(value)
         return tuple(sorted(term for term in version_terms
@@ -324,10 +328,25 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
             release_matches = [release for release in record.releases
                                if norm(release.title) == candidate_album]
             evidence["metadata_release_match"] = bool(release_matches)
+            evidence["metadata_release_match_status"] = (
+                "exact_release_title" if release_matches else
+                "not_listed_by_metadata_source" if record.releases else "release_data_unavailable"
+            )
             evidence["metadata_matching_release_ids"] = [r.release_id for r in release_matches]
             evidence["metadata_matching_release_group_ids"] = list(dict.fromkeys(
                 r.release_group_id for r in release_matches if r.release_group_id
             ))
+            evidence["metadata_matching_release_details"] = [
+                {"release_id": r.release_id, "title": r.title, "date": r.date,
+                 "country": r.country, "status": r.status,
+                 "release_group_id": r.release_group_id,
+                 "media_formats": list(r.media_formats)}
+                for r in release_matches
+            ]
+        else:
+            evidence["metadata_release_match_status"] = (
+                "candidate_album_missing" if record.releases else "release_data_unavailable"
+            )
     elif isrc_conflict:
         evidence.update({"metadata_status": "conflict", "metadata_conflict": "isrc_mismatch"})
     else:
@@ -356,6 +375,7 @@ class CachedMetadataEnricher:
         self.positive_ttl = max(1.0, float(positive_ttl))
         self.negative_ttl = max(1.0, float(negative_ttl))
         self._cache = OrderedDict()
+        self._inflight = {}
         self._lock = asyncio.Lock()
 
     @staticmethod
@@ -364,16 +384,7 @@ class CachedMetadataEnricher:
         normalized = unicodedata.normalize("NFKC", str(value or "")).casefold()
         return re.sub(r"\s+", " ", normalized).strip()
 
-    async def _get(self, operation: str, query: str, limit: int):
-        key = (self.source_id, operation, self._normalize(query), int(limit))
-        now = time.monotonic()
-        async with self._lock:
-            cached = self._cache.get(key)
-            if cached and cached[0] > now:
-                self._cache.move_to_end(key)
-                return cached[1]
-            if cached:
-                self._cache.pop(key, None)
+    async def _fetch_and_cache(self, key, operation: str, query: str, limit: int):
         if operation == "isrc":
             records = tuple(await self.adapter.lookup_isrc(query, limit=limit))
         else:
@@ -385,6 +396,34 @@ class CachedMetadataEnricher:
             while len(self._cache) > self.max_entries:
                 self._cache.popitem(last=False)
         return records
+
+    async def _get(self, operation: str, query: str, limit: int):
+        key = (self.source_id, operation, self._normalize(query), int(limit))
+        now = time.monotonic()
+        async with self._lock:
+            cached = self._cache.get(key)
+            if cached and cached[0] > now:
+                self._cache.move_to_end(key)
+                return cached[1]
+            if cached:
+                self._cache.pop(key, None)
+            task = self._inflight.get(key)
+            if task is None:
+                task = asyncio.create_task(self._fetch_and_cache(key, operation, query, limit))
+                self._inflight[key] = task
+                task.add_done_callback(
+                    lambda completed, cache_key=key: asyncio.create_task(
+                        self._remove_inflight(cache_key, completed)
+                    )
+                )
+        # Shield the shared lookup so cancellation of one caller does not
+        # cancel the request for other callers waiting on the same cache key.
+        return await asyncio.shield(task)
+
+    async def _remove_inflight(self, key, task):
+        async with self._lock:
+            if self._inflight.get(key) is task:
+                self._inflight.pop(key, None)
 
     async def search(self, query: str, *, limit: int = 10) -> Sequence[MetadataRecord]:
         return await self._get("search", query, max(1, min(int(limit), MAX_RESULTS)))
