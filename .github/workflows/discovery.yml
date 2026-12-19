@@ -7,6 +7,10 @@ on:
       - "scripts/filter_candidates.py"
       - "scripts/inspect_candidates.py"
       - "scripts/ai_assess_candidates.py"
+      - "scripts/sync_drive_cache.py"
+      - "addon_server/drive_store.py"
+      - "database/**"
+      - "catalog/**"
       - "discovery/queries.json"
       - ".github/workflows/discovery.yml"
   schedule:
@@ -61,6 +65,8 @@ jobs:
             git pull --rebase origin main
             git push
           fi
+      - name: Install optional Drive sync dependencies
+        run: pip install -r addon_server/requirements.txt
       - name: Sync temporary database and discovery cache to Google Drive
         env:
           GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
