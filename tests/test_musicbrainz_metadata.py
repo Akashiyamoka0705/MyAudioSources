@@ -218,6 +218,65 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.aclose()
 
+    async def test_search_maps_release_and_release_group_identity(self):
+        payload = {"recordings": [{
+            "id": "recording-123", "title": "Example Song", "length": 201000,
+            "artist-credit": [{"name": "Example Artist"}],
+            "releases": [{
+                "id": "release-456", "title": "Example Album (Deluxe)",
+                "date": "2024-01-02", "country": "US", "status": "Official",
+                "release-group": {"id": "group-789"},
+                "media": [{"format": "CD"}, {"format": "Digital Media"}],
+            }],
+        }]}
+        client = httpx.AsyncClient(transport=httpx.MockTransport(
+            lambda request: httpx.Response(200, json=payload)))
+        adapter = MusicBrainzMetadataAdapter(client)
+        try:
+            rows = await adapter.search("recording:Example")
+            release = rows[0].releases[0]
+            self.assertEqual(release.release_id, "release-456")
+            self.assertEqual(release.release_group_id, "group-789")
+            self.assertEqual(release.country, "US")
+            self.assertEqual(release.media_formats, ("CD", "Digital Media"))
+        finally:
+            await client.aclose()
+
+    async def test_metadata_cache_reuses_normalized_queries(self):
+        from audio_engine.metadata import CachedMetadataEnricher
+        class Adapter:
+            source_id = "musicbrainz"
+            def __init__(self):
+                self.calls = 0
+            async def search(self, query, *, limit=10):
+                self.calls += 1
+                return [MetadataRecord("musicbrainz", "mb-1", "Example Song")]
+        adapter = Adapter()
+        cached = CachedMetadataEnricher(adapter, positive_ttl=60)
+        first = await cached.search('recording:"Example Song"')
+        second = await cached.search('  RECORDING:"EXAMPLE SONG"  ')
+        self.assertEqual(first, second)
+        self.assertEqual(adapter.calls, 1)
+
+    async def test_metadata_cache_keeps_lookup_types_separate(self):
+        from audio_engine.metadata import CachedMetadataEnricher
+        class Adapter:
+            source_id = "musicbrainz"
+            def __init__(self):
+                self.calls = []
+            async def search(self, query, *, limit=10):
+                self.calls.append(("search", query))
+                return []
+            async def lookup_isrc(self, isrc, *, limit=10):
+                self.calls.append(("isrc", isrc))
+                return []
+        adapter = Adapter()
+        cached = CachedMetadataEnricher(adapter)
+        await cached.search("USAAA2400001")
+        await cached.lookup_isrc("USAAA2400001")
+        await cached.lookup_isrc("USAAA2400001")
+        self.assertEqual([call[0] for call in adapter.calls], ["search", "isrc"])
+
 
 if __name__ == "__main__":
     unittest.main()
