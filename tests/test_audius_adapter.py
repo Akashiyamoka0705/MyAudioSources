@@ -35,6 +35,24 @@ class AudiusAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[0]["isrc"], "USAAA1234567")
         await client.aclose()
 
+    async def test_search_reorders_loose_results_by_title_and_artist_relevance(self):
+        payload = {"data": [
+            {"id": "loose", "title": "Twice Blessed at Death's Call",
+             "user": {"name": "AloramystCreatives"}, "duration": 201},
+            {"id": "exact", "title": "Twice", "user": {"name": "TWICE"}, "duration": 201},
+            {"id": "near", "title": "Think Twice", "user": {"name": "Other Artist"},
+             "duration": 201},
+        ]}
+        def handler(request):
+            return httpx.Response(200, json=payload)
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        try:
+            adapter = AudiusSourceAdapter(client)
+            rows = await adapter.search(SearchRequest(query="Twice", artist="TWICE"))
+            self.assertEqual(rows[0]["id"], "exact")
+        finally:
+            await client.aclose()
+
     async def test_resolve_uses_official_stream_endpoint_and_declares_not_verifies_mp3(self):
         adapter = AudiusSourceAdapter()
         result = await adapter.resolve(Candidate("audius", "Audius", "discovery", "abc123", "Song"))
