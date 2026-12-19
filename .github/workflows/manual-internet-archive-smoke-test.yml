@@ -1,0 +1,40 @@
+name: Manual Internet Archive discovery and stream probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: Track, artist, or recording to search on Internet Archive
+        required: true
+        type: string
+        default: public domain music
+
+permissions:
+  contents: read
+
+jobs:
+  internet-archive-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install gateway runtime and test dependencies
+        run: pip install -r addon_server/requirements.txt
+      - name: Search Internet Archive and probe public audio bytes
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          IA_QUERY: ${{ inputs.query }}
+        run: |
+          set -o pipefail
+          python scripts/internet_archive_smoke_test.py --query "$IA_QUERY" | tee internet-archive-smoke-report.json
+      - name: Upload sanitized Internet Archive smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: internet-archive-smoke-report
+          path: internet-archive-smoke-report.json
+          if-no-files-found: ignore
+          retention-days: 7
