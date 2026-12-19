@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from difflib import SequenceMatcher
 from typing import Any, Mapping
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -21,17 +21,14 @@ MAX_RESULTS = 20
 TIMEOUT_SECONDS = 8.0
 MAX_JSON_BYTES = 2 * 1024 * 1024
 AUDIO_EXTENSIONS = {".flac", ".mp3", ".ogg", ".oga", ".m4a", ".aac", ".wav"}
-# Restrict automated playback to permissive public-domain / Creative Commons
-# licenses. Unknown and noncommercial-only licenses are intentionally excluded.
-ALLOWED_LICENSE_MARKERS = (
-    "creativecommons.org/publicdomain/zero/1.0",
-    "creativecommons.org/publicdomain/mark/1.0",
-    "creativecommons.org/licenses/by/4.0",
-    "creativecommons.org/licenses/by/3.0",
-    "creativecommons.org/licenses/by-sa/4.0",
-    "creativecommons.org/licenses/by-sa/3.0",
-    "public domain",
-)
+# Conservative allowlist: exact canonical license URLs only. Do not infer
+# permission from free-form rights text or substring matches.
+ALLOWED_LICENSE_PATHS = {
+    "/publicdomain/zero/1.0",
+    "/publicdomain/mark/1.0",
+    "/licenses/by/3.0",
+    "/licenses/by/4.0",
+}
 
 
 class InternetArchiveError(ValueError):
@@ -64,11 +61,23 @@ def _text(value: Any, limit: int = 500) -> str:
 
 
 def _permissive_license(metadata: Mapping[str, Any]) -> str:
-    raw = " ".join(_text(metadata.get(key), 1000) for key in ("licenseurl", "rights", "rightsstatement"))
-    normalized = raw.lower()
-    if not raw or not any(marker in normalized for marker in ALLOWED_LICENSE_MARKERS):
+    # IA's free-form rights/description fields are not machine-verifiable
+    # licenses. Accept only an exact HTTPS Creative Commons canonical URL.
+    raw = _text(metadata.get("licenseurl"), 1000)
+    if not raw:
         return ""
-    return raw[:500]
+    try:
+        parsed = urlsplit(raw.strip())
+        host = (parsed.hostname or "").lower()
+        path = parsed.path.rstrip("/").lower()
+        if (parsed.scheme.lower() != "https" or host != "creativecommons.org"
+                or parsed.username or parsed.password or parsed.port
+                or parsed.query or parsed.fragment
+                or path not in ALLOWED_LICENSE_PATHS):
+            return ""
+    except ValueError:
+        return ""
+    return f"https://creativecommons.org{path}/"
 
 
 class InternetArchiveSourceAdapter:
