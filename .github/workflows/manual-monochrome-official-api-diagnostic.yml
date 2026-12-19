@@ -1,0 +1,125 @@
+name: Manual Monochrome official API diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-monochrome-official-api-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe documented public catalog and range-stream endpoints
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          ROOT = "https://apiv2.monochrome.st"
+          QUERY = "Daft Punk Get Lucky"
+          HEADERS = {
+              "Accept": "application/json",
+              "User-Agent": "MyAudioSources-OfficialAPIDiagnostic/1.0",
+          }
+
+          def request(url, headers=None, read_limit=128 * 1024):
+              req = urllib.request.Request(url, headers={**HEADERS, **(headers or {})})
+              try:
+                  response = urllib.request.urlopen(req, timeout=20)
+              except urllib.error.HTTPError as exc:
+                  return {"status": exc.code, "content_type": exc.headers.get("Content-Type", "")}, None
+              with response:
+                  meta = {
+                      "status": response.status,
+                      "content_type": response.headers.get("Content-Type", ""),
+                  }
+                  if read_limit == 0:
+                      return meta, None
+                  raw = response.read(read_limit + 1)
+                  if len(raw) > read_limit:
+                      return meta, {"error": "response_too_large"}
+                  try:
+                      return meta, json.loads(raw)
+                  except Exception:
+                      return meta, {"error": "non_json_response"}
+
+          summary = {
+              "provider": "monochrome",
+              "officialApiHost": "apiv2.monochrome.st",
+              "sessionChallengeAttempted": False,
+              "sessionTokenUsed": False,
+              "catalog": {},
+              "stream": {"attempted": False},
+          }
+
+          encoded = urllib.parse.urlencode({"q": QUERY, "limit": 5})
+          found_id = None
+          for label, prefix in (
+              ("catalog", "/catalog"),
+              ("default_fallback", "/default"),
+          ):
+              meta, body = request(f"{ROOT}{prefix}/search/tracks?{encoded}")
+              tracks = body.get("tracks", []) if isinstance(body, dict) else []
+              usable = [
+                  row for row in tracks
+                  if isinstance(row, dict)
+                  and isinstance(row.get("trackId", row.get("id")), (str, int))
+                  and str(row.get("trackId", row.get("id"))).strip()
+              ] if isinstance(tracks, list) else []
+              summary["catalog"][label] = {
+                  "httpStatus": meta["status"],
+                  "contentType": meta["content_type"],
+                  "trackCount": len(usable),
+                  "responseShape": "tracks_array" if isinstance(tracks, list) else "unexpected",
+              }
+              if usable and found_id is None:
+                  found_id = str(usable[0].get("trackId", usable[0].get("id")))
+
+          if found_id:
+              summary["stream"]["attempted"] = True
+              safe_id = urllib.parse.quote(found_id, safe="")
+              url = f"{ROOT}/default/track/{safe_id}"
+              meta, _ = request(
+                  url,
+                  headers={"Accept": "application/octet-stream", "Range": "bytes=0-11"},
+                  read_limit=0,
+              )
+              summary["stream"].update({
+                  "httpStatus": meta["status"],
+                  "contentType": meta["content_type"],
+                  "rangeRequested": True,
+                  "audioBytesDownloaded": 0,
+                  "sessionTokenUsed": False,
+              })
+          else:
+              summary["stream"]["note"] = "Skipped because catalog search returned no usable track ID."
+
+          statuses = [
+              v["httpStatus"] for v in summary["catalog"].values()
+          ]
+          if not any(status == 200 for status in statuses):
+              summary["result"] = "catalog_not_publicly_accessible_without_session"
+          elif not any(v["trackCount"] for v in summary["catalog"].values()):
+              summary["result"] = "catalog_reachable_but_no_tracks_returned"
+          elif summary["stream"].get("httpStatus") in (401, 403):
+              summary["result"] = "catalog_public_stream_requires_authorized_session_or_access"
+          elif summary["stream"].get("httpStatus") == 206:
+              summary["result"] = "catalog_and_range_stream_reachable_without_session"
+          else:
+              summary["result"] = "catalog_reachable_stream_not_confirmed"
+
+          print(json.dumps(summary, separators=(",", ":")))
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("# Monochrome official API diagnostic\n\n")
+              f.write(f"**Result:** `{summary['result']}`\n\n")
+              f.write("This probe uses the documented catalog route and checks stream authorization with a Range request only. It does not solve Turnstile, request a playback session, use session tokens, or download audio bytes.\n\n")
+              f.write("```json\n" + json.dumps(summary, indent=2) + "\n```\n")
+          PY
