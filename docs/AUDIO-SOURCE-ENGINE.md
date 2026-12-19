@@ -61,3 +61,12 @@ The adapter is classified as `last_resort` and is not registered in production. 
 ## Metadata enrichment (not a playback source)
 
 `audio_engine/metadata.py` defines a separate metadata-only enrichment contract and a MusicBrainz recording adapter. The adapter supports recording search and ISRC lookup, maps artist/release/duration/ISRC metadata, uses a descriptive User-Agent, caps responses/results, rejects redirects, and serializes requests to no more than one request per second per adapter instance. It returns `MetadataRecord` objects with no stream URL or media-quality claim. MusicBrainz use is subject to its API rate limits and service terms; the current public service is free for non-commercial use, while commercial use requires the applicable plan. This adapter is not registered as an audio provider and cannot trigger playback.
+
+
+## Optional metadata enrichment during candidate evaluation
+
+`find_best_audio(..., metadata_enricher=...)` can accept a metadata-only adapter such as `MusicBrainzMetadataAdapter`. After resolving and probing source candidates, the engine enriches a bounded shortlist (up to five candidates per source) using ISRC lookup where available or a title/artist recording query otherwise. Metadata failures are recorded as `unavailable` and do not take down playback discovery. A contradictory metadata result is recorded and makes that candidate ineligible; metadata enrichment never changes its stream URL or provider-declared media fields.
+
+The corroboration helper prefers matching ISRCs but checks for gross title/artist/duration contradictions. It also avoids silently matching live, remix, remaster, acoustic, instrumental, demo, karaoke, radio-edit, extended, sped-up, and slowed versions to a different version. This is deliberately conservative: ambiguous metadata is not a reason to substitute a recording.
+
+The adapter currently serializes calls within one instance. MusicBrainz requires no more than one request per second per application and a meaningful User-Agent; a multi-worker deployment must use a shared rate limiter across workers before enabling live enrichment at scale. See the [official API requirements](https://musicbrainz.org/doc/MusicBrainz_API).
