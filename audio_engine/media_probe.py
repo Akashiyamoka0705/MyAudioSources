@@ -151,6 +151,164 @@ def inspect_dash_manifest_structure(data: bytes) -> dict:
         "has_segment_base": any(local(e) == "SegmentBase" for e in elements),
     }
 
+
+def _dash_local_name(element) -> str:
+    return element.tag.rsplit("}", 1)[-1]
+
+
+def resolve_dash_probe_urls(data: bytes, manifest_url: str) -> dict:
+    """Resolve only the first init/media URLs for a simple static DASH audio MPD.
+
+    URLs are returned to the caller for immediate use and must never be logged.
+    Unsupported or ambiguous MPDs fail closed.
+    """
+    _validate_public_https(manifest_url)
+    if not data or len(data) > MAX_PREFIX_BYTES:
+        raise MediaProbeError("dash_manifest_size_invalid")
+    if b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
+        raise MediaProbeError("dash_manifest_entities_rejected")
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError as exc:
+        raise MediaProbeError("dash_manifest_xml_invalid") from exc
+    if _dash_local_name(root) != "MPD" or root.attrib.get("type", "static").lower() != "static":
+        raise MediaProbeError("dash_manifest_not_static_mpd")
+
+    periods = [e for e in root if _dash_local_name(e) == "Period"]
+    if len(periods) != 1:
+        raise MediaProbeError("dash_period_ambiguous")
+    period = periods[0]
+    adaptations = [e for e in period if _dash_local_name(e) == "AdaptationSet"]
+    candidates = []
+    for adaptation in adaptations:
+        reps = [e for e in adaptation if _dash_local_name(e) == "Representation"]
+        for rep in reps:
+            mime = (rep.attrib.get("mimeType") or adaptation.attrib.get("mimeType") or "").lower()
+            codecs = (rep.attrib.get("codecs") or adaptation.attrib.get("codecs") or "").lower()
+            if mime.startswith("audio/") or any(x in codecs for x in ("flac", "mp4a", "opus", "vorbis", "ac-3", "ec-3")):
+                candidates.append((adaptation, rep))
+    if len(candidates) != 1:
+        raise MediaProbeError("dash_audio_representation_ambiguous")
+    adaptation, representation = candidates[0]
+
+    def inherited_base(parent, child):
+        bases = [e.text.strip() for e in parent if _dash_local_name(e) == "BaseURL" and e.text and e.text.strip()]
+        if len(bases) > 1:
+            raise MediaProbeError("dash_base_url_ambiguous")
+        return urllib.parse.urljoin(child, bases[0]) if bases else child
+
+    base_url = manifest_url
+    base_url = inherited_base(root, base_url)
+    base_url = inherited_base(period, base_url)
+    base_url = inherited_base(adaptation, base_url)
+    base_url = inherited_base(representation, base_url)
+    _validate_public_https(base_url)
+
+    merged = {}
+    timeline = None
+    for scope in (root, period, adaptation, representation):
+        templates = [e for e in scope if _dash_local_name(e) == "SegmentTemplate"]
+        if len(templates) > 1:
+            raise MediaProbeError("dash_segment_template_ambiguous")
+        if templates:
+            merged.update(templates[0].attrib)
+            found = next((e for e in templates[0] if _dash_local_name(e) == "SegmentTimeline"), None)
+            if found is not None:
+                timeline = found
+    media_template = merged.get("media")
+    init_template = merged.get("initialization")
+    if not media_template or not init_template:
+        raise MediaProbeError("dash_template_incomplete")
+
+    number = int(merged.get("startNumber", "1"))
+    time_value = None
+    if timeline is not None:
+        first_s = next((e for e in timeline if _dash_local_name(e) == "S"), None)
+        if first_s is None or "d" not in first_s.attrib:
+            raise MediaProbeError("dash_timeline_invalid")
+        time_value = int(first_s.attrib.get("t", "0"))
+    elif "$Time" in media_template:
+        raise MediaProbeError("dash_time_template_without_timeline")
+
+    representation_id = representation.attrib.get("id", "")
+    bandwidth = representation.attrib.get("bandwidth", "")
+
+    def expand(template):
+        # DASH's $ is a literal dollar. All other unrecognized tokens fail closed.
+        sentinel = "\\x00DOLLAR\\x00"
+        value = template.replace("$", sentinel)
+        substitutions = {
+            "Number": str(number),
+            "Time": str(time_value) if time_value is not None else "",
+            "RepresentationID": representation_id,
+            "Bandwidth": bandwidth,
+        }
+        pattern = re.compile(r"\\$(Number|Time|RepresentationID|Bandwidth)(?:%0(\\d+)d)?\\$")
+        def replace(match):
+            key, width = match.group(1), match.group(2)
+            if key not in substitutions or (key in ("RepresentationID", "Bandwidth") and not substitutions[key]):
+                raise MediaProbeError("dash_template_value_missing")
+            result = substitutions[key]
+            if width and key in ("Number", "Time", "Bandwidth"):
+                result = result.zfill(int(width))
+            return result
+        value = pattern.sub(replace, value).replace(sentinel, "$")
+        if "$" in value:
+            raise MediaProbeError("dash_template_token_unsupported")
+        return value
+
+    media_url = urllib.parse.urljoin(base_url, expand(media_template))
+    init_url = urllib.parse.urljoin(base_url, expand(init_template))
+    _validate_public_https(media_url)
+    _validate_public_https(init_url)
+    return {"initialization_url": init_url, "media_url": media_url}
+
+
+def probe_dash_segment_url(url: str, max_bytes: int = 8192) -> dict:
+    """Fetch only a small prefix of one DASH segment; never return its URL."""
+    if max_bytes < 512 or max_bytes > 16384:
+        raise MediaProbeError("invalid_dash_segment_probe_bounds")
+    _validate_public_https(url)
+    request = Request(url, headers={
+        "Range": f"bytes=0-{max_bytes - 1}",
+        "Accept": "*/*",
+        "User-Agent": USER_AGENT,
+    })
+    opener = build_opener(urllib.request.ProxyHandler({}),
+                          _PinnedHTTPSHandler(context=ssl.create_default_context()),
+                          _SafeRedirects())
+    try:
+        response = opener.open(request, timeout=TIMEOUT_SECONDS)
+    except urllib.error.HTTPError as exc:
+        response = exc
+    except (urllib.error.URLError, OSError, MediaProbeError) as exc:
+        raise MediaProbeError("dash_segment_request_failed") from exc
+    with response:
+        status = int(response.status)
+        if status not in (200, 206):
+            raise MediaProbeError(f"dash_segment_http_{status}")
+        body = response.read(max_bytes + 1)
+        if len(body) > max_bytes:
+            raise MediaProbeError("dash_segment_probe_limit_exceeded")
+        if not body:
+            raise MediaProbeError("dash_segment_empty")
+        if status == 206:
+            header = response.headers.get("Content-Range", "")
+            match = re.fullmatch(r"bytes 0-(\\d+)/(\\d+|\\*)", header.strip())
+            if not match or int(match.group(1)) + 1 != len(body):
+                raise MediaProbeError("dash_segment_content_range_invalid")
+        info = inspect_media_prefix(body)
+        return {
+            "http_status": status,
+            "bytes_inspected": len(body),
+            "range_supported": status == 206,
+            "content_type": response.headers.get("Content-Type", "").split(";", 1)[0][:100],
+            "integrity": info.get("integrity", "unknown"),
+            "detected_codec": info.get("detected_codec"),
+            "detected_container": info.get("detected_container"),
+        }
+
+
 def inspect_media_prefix(data: bytes) -> dict:
     if data.startswith(b"fLaC") and len(data) >= 42:
         header = data[4:8]
