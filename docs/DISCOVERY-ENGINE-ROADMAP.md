@@ -83,6 +83,10 @@ Audius and Internet Archive manual smoke tests now share `scripts/smoke_report.p
 
 Manual workflow #50457938736 completed successfully using the query "public domain music". Four of five candidates resolved; all four resolved media URLs passed a bounded 64 KiB prefix probe and a non-zero 1 MiB Range request (HTTP 206). One candidate was a detected FLAC stream with 44.1 kHz, stereo, 16-bit STREAMINFO. One candidate failed resolution. This qualifies only the tested API/transport behavior and bounded payload signatures; it does not establish legal rights, full-file integrity, correct recording identity, sustained playback, or ReChord seeking.
 
+### Live Serein bounded media probe
+
+The scheduled Serein-only live probe now exercises gateway search, namespaced stream resolution, a bounded media-prefix inspection (up to 64 KiB), and a non-zero Range request (up to 16 KiB at a 1 MiB offset). Run #50458935878 passed on 2026-12-19. The report does not expose the resolved media URL and explicitly excludes Muzo. This qualifies the tested Serein endpoint and bounded transport path only; it does not prove sustained playback, ReChord decoding, audible correctness, or timeline seeking in the actual app.
+
 The adapter now orders returned search rows by title and artist similarity before spending the limited resolution/probe budget. This is a recall-preserving ordering aid, not an identity decision; the engine's existing identity threshold and metadata contradiction checks remain mandatory.
 
 ### Non-zero byte-range qualification
