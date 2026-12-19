@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 from audio_engine.media_probe import (
     MediaProbeError, inspect_media_prefix, _validate_public_https, _validate_content_range,
+    _PinnedHTTPSConnection,
 )
 
 class MediaProbeTests(unittest.TestCase):
@@ -29,6 +30,38 @@ class MediaProbeTests(unittest.TestCase):
                    return_value=[(2, 1, 6, "", ("127.0.0.1", 443))]):
             with self.assertRaises(MediaProbeError):
                 _validate_public_https("https://cdn.example/audio")
+
+    def test_https_connection_uses_the_validated_ip_and_hostname_for_tls(self):
+        class FakeSocket:
+            def __init__(self):
+                self.connected = None
+                self.closed = False
+            def settimeout(self, value):
+                pass
+            def connect(self, sockaddr):
+                self.connected = sockaddr
+            def close(self):
+                self.closed = True
+
+        class FakeContext:
+            def __init__(self):
+                self.server_hostname = None
+            def wrap_socket(self, sock, server_hostname):
+                self.server_hostname = server_hostname
+                return sock
+
+        fake_socket = FakeSocket()
+        fake_context = FakeContext()
+        dns_record = (2, 1, 6, "", ("93.184.216.34", 443))
+        connection = _PinnedHTTPSConnection("cdn.example", context=fake_context)
+        with patch("audio_engine.media_probe.socket.getaddrinfo", return_value=[dns_record]) as dns:
+            with patch("audio_engine.media_probe.socket.socket", return_value=fake_socket):
+                connection.connect()
+        self.assertEqual(fake_socket.connected, ("93.184.216.34", 443))
+        self.assertEqual(fake_context.server_hostname, "cdn.example")
+        dns.assert_called_once()
+        connection.close()
+
     def test_flac_magic_without_streaminfo_is_not_verified(self):
         result = inspect_media_prefix(b"fLaC" + bytes([0x80, 0, 0, 0]) + bytes(40))
         self.assertEqual(result["integrity"], "valid_media_container")
