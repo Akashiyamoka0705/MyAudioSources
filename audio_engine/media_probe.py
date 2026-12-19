@@ -309,6 +309,44 @@ def probe_dash_segment_url(url: str, max_bytes: int = 8192) -> dict:
         }
 
 
+
+def probe_dash_manifest_segments(manifest_url: str) -> dict:
+    """Resolve and probe one initialization and one media segment, bounded."""
+    _validate_public_https(manifest_url)
+    request = Request(manifest_url, headers={
+        "Range": f"bytes=0-{MAX_PREFIX_BYTES - 1}",
+        "Accept": "application/dash+xml,*/*",
+        "User-Agent": USER_AGENT,
+    })
+    opener = build_opener(urllib.request.ProxyHandler({}),
+                          _PinnedHTTPSHandler(context=ssl.create_default_context()),
+                          _SafeRedirects())
+    try:
+        response = opener.open(request, timeout=TIMEOUT_SECONDS)
+    except urllib.error.HTTPError as exc:
+        response = exc
+    except (urllib.error.URLError, OSError, MediaProbeError) as exc:
+        raise MediaProbeError("dash_manifest_fetch_failed") from exc
+    with response:
+        if int(response.status) not in (200, 206):
+            raise MediaProbeError("dash_manifest_http_error")
+        data = response.read(MAX_PREFIX_BYTES + 1)
+        if len(data) > MAX_PREFIX_BYTES:
+            raise MediaProbeError("dash_manifest_size_invalid")
+        if not data:
+            raise MediaProbeError("dash_manifest_empty")
+        if int(response.status) == 206:
+            _validate_content_range(response.headers.get("Content-Range", ""), len(data))
+    urls = resolve_dash_probe_urls(data, manifest_url)
+    initialization = probe_dash_segment_url(urls["initialization_url"])
+    media = probe_dash_segment_url(urls["media_url"])
+    return {
+        "status": "segments_probed",
+        "initialization": initialization,
+        "media": media,
+    }
+
+
 def inspect_media_prefix(data: bytes) -> dict:
     if data.startswith(b"fLaC") and len(data) >= 42:
         header = data[4:8]
