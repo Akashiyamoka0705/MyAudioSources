@@ -56,12 +56,12 @@ class ProviderValidatorTests(unittest.TestCase):
             with self.assertRaisesRegex(ValidationError, "host_or_path_policy"):
                 resolve_target_base(target)
         alternate = self.target(baseUrl=None, manifestUrlEnv="SEREIN_ALT_ADDON_URL",
-                                allowedHost="serein.gaury.dev")
+                                allowedHost="serein-alt.gaury.dev")
         with patch.dict("os.environ", {"SEREIN_ALT_ADDON_URL":
-              "https://serein.gaury.dev/alternate/private-token/manifest.json"}):
+              "https://serein-alt.gaury.dev/alternate/private-token/manifest.json"}):
             base, host = resolve_target_base(alternate)
-        self.assertEqual(base, "https://serein.gaury.dev/alternate/private-token")
-        self.assertEqual(host, "serein.gaury.dev")
+        self.assertEqual(base, "https://serein-alt.gaury.dev/alternate/private-token")
+        self.assertEqual(host, "serein-alt.gaury.dev")
 
     def test_missing_secret_is_skipped_without_leaking_url(self):
         target = self.target(baseUrl=None, manifestUrlEnv="SEREIN_ADDON_URL",
