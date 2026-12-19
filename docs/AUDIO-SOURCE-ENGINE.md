@@ -75,3 +75,8 @@ The corroboration helper prefers matching ISRCs but checks for gross title/artis
 ## DNS rebinding protection
 
 The media probe resolves and validates public IP addresses, then its custom HTTPS connection connects directly to the exact validated socket address while retaining the original hostname for TLS verification and SNI. It does not perform a second DNS lookup between validation and connection, and environment proxy settings are disabled so a proxy cannot bypass the pinned connection path. Redirect targets are independently validated and pinned when their connections are opened.
+
+
+## Distributed MusicBrainz rate limiting
+
+The metadata adapter supports an optional Redis-backed distributed gate. Configure `MUSICBRAINZ_REDIS_URL` with an authenticated `rediss://` endpoint on the service deployment. Every worker uses an atomic Lua reservation based on Redis server time, so simultaneous processes share the same one-request-per-second schedule. The reservation key is namespaced as `myaudiosources:musicbrainz:next-request`; use a dedicated Redis database or configure key namespacing if multiple independent applications share the same Redis instance. Redis errors fail closed before the MusicBrainz HTTP request is sent. If the variable is absent, the process-local event-loop gate remains active; that mode is suitable only while the deployment has one worker/process. Do not use Google Drive as a distributed lock: its file API does not provide the atomic compare-and-set semantics needed for a reliable rate limiter.
