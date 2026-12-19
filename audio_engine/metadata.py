@@ -197,12 +197,19 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
     for record in records:
         record_isrcs = tuple(value.upper() for value in record.isrcs)
         if candidate_isrc and record_isrcs:
+            title_score = SequenceMatcher(None, candidate_title, norm(record.title)).ratio()
+            artist_score = SequenceMatcher(None, candidate_artist, norm(record.artist)).ratio()
+            duration_delta = None
+            if candidate_duration is not None and record.duration_seconds is not None:
+                duration_delta = abs(float(candidate_duration) - float(record.duration_seconds))
             if candidate_isrc in record_isrcs:
+                # ISRC is strong evidence, but flag grossly contradictory metadata.
+                if title_score < 0.65 or artist_score < 0.55 or (duration_delta is not None and duration_delta > 30):
+                    isrc_conflict = True
+                    continue
                 accepted.append((1.0, "isrc_exact", record))
                 continue
-            same_title = SequenceMatcher(None, candidate_title, norm(record.title)).ratio() >= 0.96
-            same_artist = SequenceMatcher(None, candidate_artist, norm(record.artist)).ratio() >= 0.92
-            if same_title and same_artist:
+            if title_score >= 0.90 and artist_score >= 0.85:
                 isrc_conflict = True
             continue
 
@@ -224,6 +231,10 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
             "metadata_match_type": match_type,
             "metadata_match_score": round(score, 3),
             "metadata_record_id": record.record_id,
+            "metadata_title": record.title,
+            "metadata_artist": record.artist,
+            "metadata_album": record.album,
+            "metadata_duration_seconds": record.duration_seconds,
             "metadata_isrcs": list(record.isrcs),
         })
     elif isrc_conflict:
