@@ -72,7 +72,10 @@ async def _refresh_provider_database(force: bool = False) -> None:
             return
         try:
             def load_from_drive():
-                store = GoogleDriveStore()
+                store = getattr(app.state, "drive_store", None)
+                if store is None:
+                    store = GoogleDriveStore()
+                    app.state.drive_store = store
                 value = store.read_json("providers.json", category="database")
                 if value is None:
                     value = store.read_json("last_known_good.json", category="backup")
