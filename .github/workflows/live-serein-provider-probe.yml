@@ -272,7 +272,7 @@ jobs:
               "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
-              "note": "Serein is probed main-first; the alternate is contacted only if the main probe is not healthy. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
+              "note": "Serein is probed alternate-first while the main portal is unavailable; the main endpoint remains a fallback. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
