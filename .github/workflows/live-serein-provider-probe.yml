@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/live-serein-provider-probe.yml"
       - "addon_server/app.py"
+      - "audio_engine/media_probe.py"
+      - "tests/test_media_probe.py"
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
@@ -252,20 +254,30 @@ jobs:
           print("LIVE_PROVIDER_PROBE_RESULT=" + json.dumps(result, separators=(",", ":")))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("# Live Serein provider-instance probe\n\n")
-              f.write("| Provider instance | Search | Results | Stream | Transport | Media type | Non-zero range |\n")
-              f.write("|---|---|---:|---|---|---|---|\n")
+              f.write("| Provider instance | Search | Results | Stream | Transport | Media type | DASH structure | Non-zero range |\\n")
+              f.write("|---|---|---:|---|---|---|---|---|\\n")
               for item in outcomes:
                   media_type = item.get("mediaContentType") or item.get("detectedCodec") or item.get("detectedContainer") or "unknown"
+                  structure = item.get("manifestStructure") or {}
+                  manifest_detail = "not parsed"
+                  if structure:
+                      manifest_detail = "reps={}; media-number={}; media-time={}; init={}".format(
+                          structure.get("representation_count", 0),
+                          structure.get("media_template_uses_number", False),
+                          structure.get("media_template_uses_time", False),
+                          structure.get("has_initialization", False),
+                      )
                   range_detail = item.get("nonzeroRangeStatus", "not tested")
                   if item.get("nonzeroRangeStart") is not None:
                       range_detail += " @ byte " + str(item["nonzeroRangeStart"])
-                  f.write("| {providerInstance} | {searchOutcome} | {searchResultCount} | {streamOutcome} | {transportOutcome} | {mediaType} | {rangeDetail} |\n".format(
+                  f.write("| {providerInstance} | {searchOutcome} | {searchResultCount} | {streamOutcome} | {transportOutcome} | {mediaType} | {manifestDetail} | {rangeDetail} |\\n".format(
                       providerInstance=item["providerInstance"],
                       searchOutcome=item["searchOutcome"],
                       searchResultCount=item.get("searchResultCount", 0),
                       streamOutcome=item["streamOutcome"],
                       transportOutcome=item["transportOutcome"],
                       mediaType=media_type,
+                      manifestDetail=manifest_detail,
                       rangeDetail=range_detail,
                   ))
               f.write("\n> Muzo is excluded to avoid spending search credits. A search result or bounded byte probe does not certify ReChord playback, timeline seeking, full-file integrity, or lossless provenance.\n")
