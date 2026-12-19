@@ -1,8 +1,8 @@
 import unittest
 from unittest.mock import patch
 from audio_engine.media_probe import (
-    MediaProbeError, inspect_media_prefix, _validate_public_https, _validate_content_range,
-    _PinnedHTTPSConnection,
+    MediaProbeError, inspect_media_prefix, is_stream_manifest_content_type,
+    _validate_public_https, _validate_content_range, _PinnedHTTPSConnection,
 )
 
 class MediaProbeTests(unittest.TestCase):
@@ -16,6 +16,12 @@ class MediaProbeTests(unittest.TestCase):
         self.assertEqual(result["sample_rate"], 48000)
         self.assertEqual(result["channels"], 2)
         self.assertEqual(result["bit_depth"], 24)
+    def test_streaming_manifests_are_not_classified_as_audio(self):
+        self.assertTrue(is_stream_manifest_content_type("application/dash+xml"))
+        self.assertTrue(is_stream_manifest_content_type("application/vnd.apple.mpegurl; charset=utf-8"))
+        self.assertFalse(is_stream_manifest_content_type("audio/mpeg"))
+        self.assertFalse(is_stream_manifest_content_type("application/octet-stream"))
+
     def test_mp3_signature_detected_from_bytes(self):
         self.assertEqual(inspect_media_prefix(b"ID3" + bytes(32))["detected_codec"], "mp3")
     def test_unknown_prefix_is_not_promoted(self):
