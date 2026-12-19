@@ -1,0 +1,34 @@
+import unittest
+from audio_engine.core import Candidate, SearchRequest, match_score, rank_candidates
+
+class AudioEngineTests(unittest.TestCase):
+    def test_isrc_exact_match_is_strongest(self):
+        req = SearchRequest("Song", title="Song", artist="Artist", isrc="USAAA1234567")
+        item = Candidate("x", "X", "discovery", "1", "Different", isrc="USAAA1234567")
+        self.assertEqual(match_score(req, item)[0], 1.0)
+    def test_duration_mismatch_reduces_score(self):
+        req = SearchRequest("Song", title="Song", artist="Artist", duration_seconds=200)
+        good = Candidate("x", "X", "discovery", "1", "Song", "Artist", duration_seconds=201)
+        bad = Candidate("x", "X", "discovery", "2", "Song", "Artist", duration_seconds=240)
+        self.assertGreater(match_score(req, good)[0], match_score(req, bad)[0])
+    def test_declared_flac_claim_is_not_verified_quality(self):
+        item = Candidate("x", "X", "discovery", "1", "Song", stream_url="https://cdn.example/a.flac",
+                         declared_codec="flac", declared_quality="lossless")
+        self.assertEqual(rank_candidates(SearchRequest("Song", title="Song"), [item]), [])
+    def test_range_probe_is_not_lossless_certification(self):
+        item = Candidate("x", "X", "discovery", "1", "Song", stream_url="https://cdn.example/a")
+        item.evidence["stream_probe"] = "range_supported"
+        result = rank_candidates(SearchRequest("Song", title="Song"), [item])
+        self.assertEqual(result[0].evidence["qualityEvidence"], "stream_reachable_range_supported_codec_unknown")
+    def test_payload_verified_flac_ranks_above_lossy(self):
+        req = SearchRequest("Song", title="Song", artist="Artist")
+        flac = Candidate("a", "A", "discovery", "1", "Song", "Artist", stream_url="https://a")
+        flac.evidence["integrity"] = "verified_flac"
+        lossy = Candidate("b", "B", "discovery", "2", "Song", "Artist", stream_url="https://b")
+        lossy.evidence["integrity"] = "verified_lossy"
+        self.assertEqual(rank_candidates(req, [lossy, flac])[0], flac)
+    def test_no_stream_is_ineligible(self):
+        item = Candidate("x", "X", "discovery", "1", "Song")
+        item.evidence["integrity"] = "verified_flac"
+        self.assertEqual(rank_candidates(SearchRequest("Song", title="Song"), [item]), [])
+if __name__ == "__main__": unittest.main()
