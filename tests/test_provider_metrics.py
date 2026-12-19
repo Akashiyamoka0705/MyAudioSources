@@ -30,7 +30,7 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("track", row)
         self.assertNotIn("url", row)
 
-    def test_ranking_keeps_main_first_alternate_second_and_muzo_last(self):
+    def test_ranking_keeps_alternate_first_main_second_and_muzo_last(self):
         serein = gateway._base_from_manifest(
             "https://serein.gaury.dev/private/serein/manifest.json",
             "serein", "primary",
@@ -48,9 +48,9 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
             "serein.primary": {"searchAttempts": 4, "searchSuccesses": 0},
             "muzo.primary": {"searchAttempts": 20, "searchSuccesses": 20},
         }
-        self.assertEqual(gateway._ranked_upstreams(items), items)
+        self.assertEqual(gateway._ranked_upstreams(items), [alternate, serein, muzo])
 
-        # Even a much healthier alternate must not outrank the main endpoint.
+        # The known-working alternate remains first despite historical metrics.
         gateway.app.state.provider_metrics["providers"]["serein.primary"] = {
             "searchAttempts": 10, "searchSuccesses": 1, "avgSearchResponseMs": 900,
         }
@@ -59,7 +59,7 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
         }
         ranked = gateway._ranked_upstreams([alternate, muzo, serein])
         self.assertEqual([(item.provider, item.instance) for item in ranked], [
-            ("serein", "primary"), ("serein", "alternate"), ("muzo", "primary"),
+            ("serein", "alternate"), ("serein", "primary"), ("muzo", "primary"),
         ])
 
     def test_alternate_accepts_either_allowlisted_serein_portal_host(self):
