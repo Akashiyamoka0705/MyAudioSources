@@ -16,8 +16,8 @@
   ],
   "request_quality": "Lossless",
   "source_substitution": true,
-  "overall_status": "partial_playback_evidence",
-  "summary": "Five distinct tracks were selected and ReChord initialized audio decoders for all five. The supplied log excerpt does not establish 60-second stability, seek behavior, or next/previous transitions for every track. Do not mark the five-track qualification complete.",
+  "overall_status": "multi_track_playback_controls_verified_search_reliability_open",
+  "summary": "Five distinct tracks across four albums were selected and audio playback started on all five. The user confirmed forward seek, backward seek, next-track, and previous-track controls all worked smoothly across this five-track set, with no buffering. A separate intermittent search issue occurred: an initial search returned no results; toggling the source off and on, then repeating the search, returned results. Continuous playback duration of at least 60 seconds per track was not explicitly confirmed.",
   "observations": [
     {
       "title": "Get Lucky (feat. Pharrell Williams and Nile Rodgers)",
@@ -140,17 +140,36 @@
     "symptom": "Four Serein tracks initially failed with ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED when ReChord attempted progressive extraction.",
     "observed_recovery": "ReChord recognized that the source was a DASH manifest, reopened it as application/dash+xml, initialized the appropriate decoder, and began audio.",
     "interpretation": "Playback recovered automatically. This appears to be a source-type or MIME/protocol detection mismatch on the initial attempt, not evidence that the underlying audio payload is corrupt.",
-    "next_investigation": "Inspect the upstream stream-resolution JSON's non-secret protocol/MIME/type fields and ReChord source descriptor mapping. Do not alter provider routing or guess a MIME field without confirming the add-on contract."
+    "next_investigation": "Investigate intermittent empty search/source state separately from successful playback. Review gateway search fallback behavior and provider metrics; capture whether the first empty response was HTTP 200 with an empty tracks array or a transient error. Do not change provider routing until evidence identifies the cause."
   },
   "limitations": [
-    "The excerpts do not prove continuous playback for at least 60 seconds on all five tracks.",
-    "Forward/backward seeking and next/previous transitions are not evidenced for all five tracks.",
+    "Continuous playback for at least 60 seconds on each of the five tracks was not explicitly confirmed.",
     "Playback-reported codec/rate/bit-depth values do not prove lossless provenance or Hi-Res mastering.",
-    "The E-AC-3 JOC six-channel report is consistent with an Atmos-labelled source but does not independently authenticate Atmos provenance."
+    "The E-AC-3 JOC six-channel report is consistent with an Atmos-labelled source but does not independently authenticate Atmos provenance.",
+    "The intermittent first-search failure has no captured request/response or provider-specific telemetry, so its root cause remains unknown."
   ],
   "qualification": {
     "five_track_matrix_complete": false,
     "provider_client_qualified": false,
-    "reason": "Partial playback evidence; stability and transport controls remain unverified across the five-track set."
+    "playback_controls_verified": true,
+    "search_reliability_verified": false,
+    "reason": "All five tracks passed the reported seek and queue-transition checks without buffering, but per-track 60-second stability was not explicitly confirmed and intermittent search recovery remains unexplained."
+  },
+  "user_confirmed_controls": {
+    "tracks_tested": 5,
+    "forward_seek": true,
+    "backward_seek": true,
+    "next_track": true,
+    "previous_track": true,
+    "buffering_observed": false,
+    "note": "User confirmed all four transport controls worked smoothly across the five-track test."
+  },
+  "search_observation": {
+    "initial_search": "no_results_returned",
+    "recovery_action": "source_toggled_off_then_on",
+    "retry_result": "results_returned",
+    "classification": "intermittent_search_or_source_state_issue",
+    "root_cause": "unknown",
+    "note": "No request/response logs or per-provider metrics were supplied for the failed search; do not attribute it to a specific provider or component yet."
   }
 }
