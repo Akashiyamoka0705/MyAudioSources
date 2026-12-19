@@ -39,6 +39,19 @@ Workflow: `.github/workflows/manual-monochrome-official-api-diagnostic.yml`
 
 It is manual-only and probes the official catalog endpoints, then checks a track stream endpoint with a small HTTP Range request if catalog results are available. It does **not** solve Turnstile, request or reuse a playback session, spoof a browser challenge, or download audio bytes. It reports only HTTP status, content type, and result counts; track IDs and media URLs are not logged.
 
+### Measured official API result (2026-12-19)
+
+Run: [Manual Monochrome official API diagnostic #1](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50435656753)
+
+- Workflow/job conclusion: success.
+- `/catalog/search/tracks`: HTTP 200, JSON, 5 usable track IDs returned.
+- `/default/search/tracks` fallback: HTTP 200, JSON, 5 usable track IDs returned.
+- `/default/track/{id}`: HTTP 401 on a Range request without a session.
+- No Turnstile challenge or session token was used; zero audio bytes were downloaded.
+- Diagnostic classification: `catalog_public_stream_requires_authorized_session_or_access`.
+
+**Interpretation:** MyAudioSources can search the official public catalog without a session, but cannot stream the returned tracks through the tested server-side unauthenticated route. This is a confirmed catalog-only capability, not a working music provider. A catalog-index/search feature could be explored separately, but it must not be advertised or integrated as playable audio until Monochrome provides a supported server-side playback method or a user-authorized flow that complies with its access controls.
+
 The existing public add-on diagnostic remains separate. Neither workflow changes the production provider order or enables Monochrome in the gateway.
 
 ## Integration gate
