@@ -14,7 +14,8 @@
       "client": "bitchord",
       "manifestUrlEnv": "SEREIN_ALT_ADDON_URL",
       "allowedHost": "serein-alt.gaury.dev",
-      "searchQuery": "Yellow Coldplay"
+      "searchQuery": "Yellow Coldplay",
+      "streamTrackId": "first_search_result"
     },
     {
       "candidate": "acedreamer/bitchord-monochrome-addon",
@@ -44,7 +45,8 @@
       "client": "rechord",
       "manifestUrlEnv": "SEREIN_ALT_ADDON_URL",
       "allowedHost": "serein-alt.gaury.dev",
-      "searchQuery": "Yellow Coldplay"
+      "searchQuery": "Yellow Coldplay",
+      "streamTrackId": "first_search_result"
     },
     {
       "candidate": "Muzo Data add-on (user-confirmed ReChord playback)",
