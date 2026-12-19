@@ -1,0 +1,71 @@
+# Discovery Engine Roadmap
+
+Updated: 2026-12-19
+
+## Goal
+
+Build a source-agnostic discovery and verification engine. Do not make a fixed provider list the discovery universe. Treat source integrations as replaceable adapters, and keep discovery, metadata enrichment, media delivery, and fallback policy separate.
+
+## Source roles
+
+### 1. Metadata enrichment
+
+Metadata services identify recordings and improve matching. They do not count as playable audio sources.
+
+Initial candidates:
+- **MusicBrainz** — recording, artist, release, and ISRC lookup. Public API requires a meaningful User-Agent and no more than one request per second per application. Free service use is non-commercial; commercial use requires the applicable plan. Do not treat a MusicBrainz result as evidence that audio exists.
+- **ListenBrainz datasets** — potentially useful for recording search, similarity, and mapping a MusicBrainz recording to service identifiers. Treat each dataset endpoint as an optional enrichment source; do not assume a mapped service identifier has a playable stream.
+
+Implementation direction: introduce a separate metadata-enrichment protocol instead of forcing metadata-only services to implement the current `SourceAdapter.search/resolve` contract. Enrichment must never inject a stream URL or claim media quality.
+
+### 2. Direct playback/catalog sources
+
+- **Audius** — public MP3 stream endpoint; smoke-tested but not yet production-qualified. Keep isolated until identity and real ReChord playback tests pass.
+- **Internet Archive** — prepared experimental last-resort adapter. Keep manual-only and unregistered; its metadata rights fields are uploader-supplied and not legal guarantees.
+- **Jamendo** — future candidate for independent/Creative Commons catalog coverage. The official API requires a registered Client ID, and its published API terms restrict free use to non-commercial applications, require track-level license compliance, attribution, and a direct backlink to the work. Do not implement until the intended app/use is confirmed compatible with the current terms and the Client ID is configured securely.
+- **User-owned libraries** — optional separate integration class (e.g. Navidrome/Subsonic/Jellyfin/Plex). These are not public-catalog fallbacks and should only be enabled when the user controls the server and authorizes access.
+
+### 3. Research-only integrations
+
+- **Meting** — useful research reference for a unified interface across NetEase, Tencent, KuGou, Baidu, and Kuwo. It includes platform-specific signing/encryption and relies on platform behavior that may change. Do not import it as a runtime dependency or assume its endpoint methods are authorized or stable. Review each upstream platform's official developer access and terms before any independent adapter is considered.
+- **Unknown2077/bitchord-flac-addon** — valuable research reference for multi-catalog ranking, duration-safe fallback, and byte-level FLAC inspection. It is GPL-3.0-only and documents third-party resolver/mirror pools. Do not copy/adapt its code without a licensing decision; do not trust its advertised FLAC tier or execute its resolver code as part of discovery. A clean-room manual protocol probe is a separate future gate, not production approval.
+- **Free Music Archive** — not a direct streaming candidate at present. Its official developer page says the API was shut down, direct hotlinking is not allowed, and automated search scraping is not approved. Revisit only if FMA grants explicit developer access or documents a supported integration path.
+
+## Matching and ranking policy
+
+1. Prefer exact ISRC when both sides supply a valid ISRC, but retain title/artist/duration as consistency checks and flag contradictory metadata.
+2. Otherwise compare normalized title and artist; use duration to disambiguate versions, edits, live recordings, remasters, and covers.
+3. Do not accept title-only similarity as proof of identity. Ambiguous candidates remain unresolved.
+4. Identity confidence is a hard eligibility gate. Among candidates that pass identity, prefer measured media evidence, then transport reliability and stable tie-breakers.
+5. Provider-declared codec, bit depth, sample rate, quality tier, and bitrate remain claims until independently observed from the media payload or a trusted documented playback contract.
+6. Keep the source's original track identifier and source provenance attached to every candidate. Never silently combine metadata from one recording with audio from another.
+
+## Important current implementation gap
+
+The current `SourceAdapter` combines catalog search and stream resolution. That is suitable for playable sources but cannot cleanly represent metadata-only services such as MusicBrainz. Add a separate metadata-enrichment interface and candidate-enrichment stage before integrating those services.
+
+The current engine also needs an explicit, tested policy for identity-vs-quality ordering. The intended policy is: **identity first as an eligibility gate; measured media quality second among identity-qualified candidates.** This prevents a higher-quality stream of the wrong recording from outranking the correct recording.
+
+## Safety and operational requirements
+
+- Do not bypass DRM, account authentication, app attestation, anti-bot challenges, borrow/checkout controls, geographic controls, or subscription restrictions.
+- Do not dynamically import or execute third-party connector code from configuration, a repository URL, or a resolver response.
+- Do not forward API credentials to media/CDN hosts.
+- Enforce HTTPS, host allowlists, public-address checks, redirect validation, response-size caps, per-source timeouts, request budgets, and rate limits.
+- Before arbitrary media hosts are used in production, address DNS rebinding by binding validation to the actual connection destination rather than resolving once and then allowing a separate client-side DNS lookup.
+- Media probes remain bounded. No full-track downloads for discovery qualification.
+- Smoke-test success means only that the tested API path worked at that time. It does not establish rights, full-file integrity, sustained playback, seeking, or ReChord compatibility.
+- No experimental source is added to the production gateway until it passes automated tests, live diagnostics, identity checks, and a real ReChord playback/seek test.
+
+## Work sequence
+
+1. Add the metadata-enrichment protocol and a MusicBrainz adapter with strict one-request-per-second scheduling and a descriptive User-Agent.
+2. Add candidate enrichment and contradiction detection (ISRC, title, artist, album, duration, version markers).
+3. Harden the media transport probe against DNS rebinding and verify redirects against the actual connection target.
+4. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
+5. Reassess Jamendo eligibility and API terms before creating an adapter.
+6. Add real ReChord playback and seeking qualification before any production fallback-order change.
+
+## Current production boundary
+
+Serein remains primary. Muzo remains the existing last curated fallback. No change to production provider order, gateway routing, or secrets is authorized by this roadmap.
