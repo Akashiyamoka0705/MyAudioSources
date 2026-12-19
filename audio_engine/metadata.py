@@ -52,6 +52,18 @@ ISRC_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$")
 
 
 @dataclass(frozen=True)
+class MetadataRelease:
+    """One edition/release linked to a recording; never a playback source."""
+    release_id: str
+    title: str
+    date: str = ""
+    country: str = ""
+    status: str = ""
+    release_group_id: str = ""
+    media_formats: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class MetadataRecord:
     source_id: str
     record_id: str
@@ -63,6 +75,7 @@ class MetadataRecord:
     release_date: str = ""
     disambiguation: str = ""
     evidence: Mapping[str, Any] | None = None
+    releases: tuple[MetadataRelease, ...] = ()
 
 
 class MetadataEnricher(Protocol):
@@ -151,12 +164,37 @@ class MusicBrainzMetadataAdapter:
         raw_isrcs = row.get("isrcs") or []
         isrcs = tuple(str(value).upper() for value in raw_isrcs
                       if isinstance(value, str) and ISRC_RE.fullmatch(value.upper()))[:20]
+        mapped_releases = []
+        if isinstance(releases, list):
+            for release in releases[:25]:
+                if not isinstance(release, Mapping):
+                    continue
+                release_id = str(release.get("id") or "")[:80]
+                release_title = str(release.get("title") or "").strip()[:300]
+                if not release_id or not release_title:
+                    continue
+                group = release.get("release-group")
+                group_id = str(group.get("id") or "")[:80] if isinstance(group, Mapping) else ""
+                media = release.get("media") or []
+                formats = tuple(dict.fromkeys(
+                    str(item.get("format") or "")[:80]
+                    for item in media[:10]
+                    if isinstance(item, Mapping) and item.get("format")
+                )) if isinstance(media, list) else ()
+                mapped_releases.append(MetadataRelease(
+                    release_id=release_id, title=release_title,
+                    date=str(release.get("date") or "")[:20],
+                    country=str(release.get("country") or "")[:2].upper(),
+                    status=str(release.get("status") or "")[:40],
+                    release_group_id=group_id, media_formats=formats,
+                ))
         return MetadataRecord(
             source_id="musicbrainz", record_id=record_id, title=title,
             artist="; ".join(artists)[:300], album=album, duration_seconds=duration,
             isrcs=isrcs, release_date=release_date,
             disambiguation=str(row.get("disambiguation") or "")[:300],
             evidence={"metadata_only": True, "source": "MusicBrainz"},
+            releases=tuple(mapped_releases),
         )
 
     async def search(self, query: str, *, limit: int = 10) -> Sequence[MetadataRecord]:
@@ -285,3 +323,66 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
     if isinstance(current, dict):
         current["metadata_enrichment"] = evidence
     return evidence
+
+
+class CachedMetadataEnricher:
+    """Bounded process-local TTL cache for one metadata source.
+
+    Only metadata records are cached. No stream URLs, media bytes, credentials,
+    or provider resolver responses are accepted or persisted. Positive results
+    live for seven days; empty results live for fifteen minutes.
+    """
+
+    def __init__(self, adapter: MetadataEnricher, *, max_entries: int = 1000,
+                 positive_ttl: float = 7 * 24 * 60 * 60,
+                 negative_ttl: float = 15 * 60):
+        from collections import OrderedDict
+        self.adapter = adapter
+        self.source_id = str(getattr(adapter, "source_id", "metadata"))
+        self.max_entries = max(1, min(int(max_entries), 10000))
+        self.positive_ttl = max(1.0, float(positive_ttl))
+        self.negative_ttl = max(1.0, float(negative_ttl))
+        self._cache = OrderedDict()
+        self._lock = asyncio.Lock()
+
+    @staticmethod
+    def _normalize(value: str) -> str:
+        import unicodedata
+        normalized = unicodedata.normalize("NFKC", str(value or "")).casefold()
+        return re.sub(r"\\s+", " ", normalized).strip()
+
+    async def _get(self, operation: str, query: str, limit: int):
+        key = (self.source_id, operation, self._normalize(query), int(limit))
+        now = time.monotonic()
+        async with self._lock:
+            cached = self._cache.get(key)
+            if cached and cached[0] > now:
+                self._cache.move_to_end(key)
+                return cached[1]
+            if cached:
+                self._cache.pop(key, None)
+        if operation == "isrc":
+            records = tuple(await self.adapter.lookup_isrc(query, limit=limit))
+        else:
+            records = tuple(await self.adapter.search(query, limit=limit))
+        ttl = self.positive_ttl if records else self.negative_ttl
+        async with self._lock:
+            self._cache[key] = (time.monotonic() + ttl, records)
+            self._cache.move_to_end(key)
+            while len(self._cache) > self.max_entries:
+                self._cache.popitem(last=False)
+        return records
+
+    async def search(self, query: str, *, limit: int = 10) -> Sequence[MetadataRecord]:
+        return await self._get("search", query, max(1, min(int(limit), MAX_RESULTS)))
+
+    async def lookup_isrc(self, isrc: str, *, limit: int = 10) -> Sequence[MetadataRecord]:
+        normalized = str(isrc or "").strip().upper()
+        if not ISRC_RE.fullmatch(normalized):
+            raise MetadataAdapterError("invalid_isrc")
+        return await self._get("isrc", normalized, max(1, min(int(limit), MAX_RESULTS)))
+
+    async def aclose(self):
+        close = getattr(self.adapter, "aclose", None)
+        if close:
+            await close()
