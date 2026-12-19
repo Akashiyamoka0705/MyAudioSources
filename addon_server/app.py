@@ -71,7 +71,39 @@ async def _ensure_metrics_loaded() -> None:
         return
 
 
-async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: float) -> None:
+def _safe_upstream_error_code(exc: BaseException) -> str:
+    """Return a bounded diagnostic code; never persist exception text or URLs."""
+    if isinstance(exc, (asyncio.TimeoutError, TimeoutError, httpx.TimeoutException)):
+        return "upstream_timeout"
+    message = str(exc).lower()
+    if message.startswith("upstream_http_"):
+        suffix = message.rsplit("_", 1)[-1]
+        if suffix.isdigit():
+            status = int(suffix)
+            if status in {401, 403, 404, 429}:
+                return f"upstream_http_{status}"
+            if 500 <= status <= 599:
+                return "upstream_http_5xx"
+            return "upstream_http_error"
+    known = {
+        "upstream_redirect_refused": "upstream_redirect_refused",
+        "upstream_json_invalid": "upstream_json_invalid",
+        "upstream_json_root_invalid": "upstream_json_invalid",
+        "upstream_response_too_large": "upstream_response_too_large",
+        "upstream_dns_no_addresses": "upstream_dns_error",
+        "upstream_dns_invalid_address": "upstream_dns_error",
+        "upstream_connect_failed": "upstream_connect_error",
+        "upstream_request_failed": "upstream_network_error",
+    }
+    for prefix, code in known.items():
+        if message.startswith(prefix):
+            return code
+    if isinstance(exc, (httpx.HTTPError, OSError)):
+        return "upstream_network_error"
+    return "upstream_error"
+
+
+async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: float, error_code: str | None = None) -> None:
     await _ensure_metrics_loaded()
     async with _metrics_lock:
         metrics = app.state.provider_metrics
@@ -80,7 +112,7 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
             "searchErrors": 0, "streamAttempts": 0, "streamSuccesses": 0,
             "streamErrors": 0, "avgSearchResponseMs": None, "avgStreamResponseMs": None, "lastOutcome": None,
             "lastChecked": None, "consecutiveFailures": 0, "totalFailureStreaks": 0,
-            "cooldownUntil": None, "cooldownCount": 0, "lastFailure": None,
+            "cooldownUntil": None, "cooldownCount": 0, "lastFailure": None, "lastErrorCode": None,
         })
         if event.startswith("search_"):
             row["searchAttempts"] += 1
@@ -108,6 +140,7 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
             streak = int(row.get("consecutiveFailures", 0)) + 1
             row["consecutiveFailures"] = streak
             row["lastFailure"] = event
+            row["lastErrorCode"] = error_code or "upstream_error"
             if streak == 1:
                 row["totalFailureStreaks"] = int(row.get("totalFailureStreaks", 0)) + 1
             if streak >= PROVIDER_FAILURE_THRESHOLD:
@@ -119,6 +152,7 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
             row["consecutiveFailures"] = 0
             row["cooldownUntil"] = None
             row["lastFailure"] = None
+            row["lastErrorCode"] = None
         app.state.metrics_pending = getattr(app.state, "metrics_pending", 0) + 1
         should_flush = app.state.metrics_pending >= METRICS_FLUSH_EVERY
     if should_flush and _drive_is_configured():
@@ -477,9 +511,12 @@ async def search(q: str = Query(default="", max_length=200),
                 await _record_provider_event(upstream, "search_success", (time.perf_counter() - started) * 1000)
                 break
             await _record_provider_event(upstream, "search_empty", (time.perf_counter() - started) * 1000)
-        except (httpx.HTTPError, ValueError, OSError, KeyError):
+        except (httpx.HTTPError, ValueError, OSError, KeyError, asyncio.TimeoutError) as exc:
             failures += 1
-            await _record_provider_event(upstream, "search_error", (time.perf_counter() - started) * 1000)
+            await _record_provider_event(
+                upstream, "search_error", (time.perf_counter() - started) * 1000,
+                _safe_upstream_error_code(exc),
+            )
             continue
     if not tracks and failures and not upstreams:
         raise HTTPException(status_code=503, detail="No providers are configured")
@@ -506,12 +543,15 @@ async def stream(track_id: str,
     started = time.perf_counter()
     try:
         payload = await _get_json(upstream, f"/stream/{encoded_id}", params)
-    except (httpx.HTTPError, ValueError, OSError) as exc:
-        await _record_provider_event(upstream, "stream_error", (time.perf_counter() - started) * 1000)
+    except (httpx.HTTPError, ValueError, OSError, asyncio.TimeoutError) as exc:
+        await _record_provider_event(
+            upstream, "stream_error", (time.perf_counter() - started) * 1000,
+            _safe_upstream_error_code(exc),
+        )
         raise HTTPException(status_code=502, detail="The selected provider could not resolve this stream") from exc
     media_url = payload.get("url")
     if not isinstance(media_url, str) or not media_url.startswith("https://"):
-        await _record_provider_event(upstream, "stream_error", (time.perf_counter() - started) * 1000)
+        await _record_provider_event(upstream, "stream_error", (time.perf_counter() - started) * 1000, "provider_invalid_stream_response")
         raise HTTPException(status_code=404, detail="The provider returned no playable HTTPS stream")
     await _record_provider_event(upstream, "stream_success", (time.perf_counter() - started) * 1000)
     return JSONResponse(payload)
@@ -567,6 +607,7 @@ async def status():
                 "cooldownRemainingSeconds": max(0, int(float(value.get("cooldownUntil") or 0) - time.time())),
                 "cooldownCount": int(value.get("cooldownCount", 0)),
                 "lastFailure": value.get("lastFailure"),
+                "lastErrorCode": value.get("lastErrorCode"),
             } for key, value in getattr(app.state, "provider_metrics", {}).get("providers", {}).items()
         },
         "providerDatabase": {
