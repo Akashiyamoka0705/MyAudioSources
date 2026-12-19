@@ -80,3 +80,10 @@ The media probe resolves and validates public IP addresses, then its custom HTTP
 ## Distributed MusicBrainz rate limiting
 
 The metadata adapter supports an optional Redis-backed distributed gate. Configure `MUSICBRAINZ_REDIS_URL` with an authenticated `rediss://` endpoint on the service deployment. Every worker uses an atomic Lua reservation based on Redis server time, so simultaneous processes share the same one-request-per-second schedule. The reservation key is namespaced as `myaudiosources:musicbrainz:next-request`; use a dedicated Redis database or configure key namespacing if multiple independent applications share the same Redis instance. Redis errors fail closed before the MusicBrainz HTTP request is sent. If the variable is absent, the process-local event-loop gate remains active; that mode is suitable only while the deployment has one worker/process. Do not use Google Drive as a distributed lock: its file API does not provide the atomic compare-and-set semantics needed for a reliable rate limiter.
+
+
+## Per-source discovery diagnostics
+
+`find_best_audio()` now returns a sanitized `sourceDiagnostics` array alongside the selected candidate (or no-match result). Each attempted adapter reports its source ID/name and tier, search-result and candidate counts, resolved-stream count, probe attempts/failures, resolution failures, eligible/rejected counts, and categorized rejection reasons. Adapter-level search failures are represented by a status and exception type; raw exception messages, stream URLs, signed query parameters, credentials, and media bytes are never copied into the report.
+
+The statuses distinguish `search_error`, `no_candidates`, `no_eligible_match`, and `matched`. Resolution and media-probe failures are counted separately so a provider API outage is not confused with a dead CDN URL or an unverified media payload. Diagnostics are observational only: they do not change source-tier order, eligibility thresholds, candidate ranking, provider cooldowns, or production gateway routing. They are intended for manual/controlled diagnostics and should be reviewed for privacy before any external report is shared.
