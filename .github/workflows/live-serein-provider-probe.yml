@@ -147,10 +147,29 @@ jobs:
                   row[phase + "Outcome"] = "error_" + type(exc).__name__
                   outcomes.append(row)
 
+          provider_status_snapshot = {}
+          for item in status.get("providers", []):
+              if item.get("provider") != "serein":
+                  continue
+              key = "serein." + str(item.get("instance", ""))
+              metric = status.get("providerMetrics", {}).get(key, {})
+              provider_status_snapshot[key] = {
+                  "manifest": item.get("manifest"),
+                  "healthState": status.get("providerHealth", {}).get(key, {}).get("state", "unknown"),
+                  "cooldownRemainingSeconds": status.get("providerHealth", {}).get(key, {}).get("cooldownRemainingSeconds", 0),
+                  "searchAttempts": metric.get("searchAttempts", 0),
+                  "searchSuccesses": metric.get("searchSuccesses", 0),
+                  "searchEmpty": metric.get("searchEmpty", 0),
+                  "searchErrors": metric.get("searchErrors", 0),
+                  "lastOutcome": metric.get("lastOutcome"),
+                  "lastFailure": metric.get("lastFailure"),
+              }
+
           result = {
               "probe": "provider_instance_search_stream_and_bounded_transport",
               "generatedAtUtc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
               "queryLabel": "Daft Punk Get Lucky",
+              "providerStatusSnapshot": provider_status_snapshot,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
               "note": "Serein instances are isolated. Muzo is excluded to avoid spending provider search credits. Bounded transport checks do not prove ReChord playback or timeline seeking."
