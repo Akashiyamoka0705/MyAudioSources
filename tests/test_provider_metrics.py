@@ -62,6 +62,25 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
             ("serein", "primary"), ("serein", "alternate"), ("muzo", "primary"),
         ])
 
+    def test_alternate_accepts_either_allowlisted_serein_portal_host(self):
+        upstream = gateway._base_from_manifest(
+            "https://serein.gaury.dev/private/same/manifest.json",
+            "serein", "alternate",
+        )
+        self.assertEqual(upstream.host, "serein.gaury.dev")
+
+    def test_identical_serein_manifest_urls_are_deduplicated(self):
+        manifest = "https://serein.gaury.dev/private/shared/manifest.json"
+        with patch.dict("os.environ", {
+            "SEREIN_ADDON_URL": manifest,
+            "SEREIN_ALT_ADDON_URL": manifest,
+            "MUZO_ADDON_URL": "",
+        }, clear=False):
+            upstreams = gateway.configured_upstreams()
+        serein = [item for item in upstreams if item.provider == "serein"]
+        self.assertEqual(len(serein), 1)
+        self.assertEqual(serein[0].instance, "primary")
+
     def test_upstream_error_codes_are_sanitized_and_distinguish_auth(self):
         self.assertEqual(
             gateway._safe_upstream_error_code(ValueError("upstream_http_401")),
