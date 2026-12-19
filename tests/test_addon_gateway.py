@@ -87,8 +87,10 @@ class GatewayDNSPinningTests(unittest.TestCase):
         tls_socket = object()
         context = MagicMock()
         context.wrap_socket.return_value = tls_socket
-        with patch("addon_server.app._resolve_public_sockaddrs", return_value=[record]), \\
-             patch("addon_server.app.socket.socket", return_value=sock) as socket_factory:
+        with (
+            patch("addon_server.app._resolve_public_sockaddrs", return_value=[record]),
+            patch("addon_server.app.socket.socket", return_value=sock) as socket_factory,
+        ):
             connection = _PinnedHTTPSConnection("origin.example", 443, timeout=3)
             connection._context = context
             connection.connect()
