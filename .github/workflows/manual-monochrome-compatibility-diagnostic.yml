@@ -1,0 +1,103 @@
+name: Manual Monochrome compatibility diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-monochrome-compatibility-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate public Monochrome manifest, search, and stream resolution
+        env:
+          MONOCHROME_BASE_URL: https://bitchord-monochrome-addon.onrender.com
+        run: |
+          python - <<'PY'
+          import json, os, urllib.parse, urllib.request
+
+          base = os.environ["MONOCHROME_BASE_URL"].rstrip("/")
+          expected_host = "bitchord-monochrome-addon.onrender.com"
+          if urllib.parse.urlsplit(base).hostname != expected_host:
+              raise SystemExit("Refusing unexpected Monochrome host.")
+
+          def get_json(url, limit=512 * 1024):
+              request = urllib.request.Request(
+                  url,
+                  headers={"Accept": "application/json", "User-Agent": "MyAudioSources-MonochromeDiagnostic/1.0"},
+              )
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  raw = response.read(limit + 1)
+                  if len(raw) > limit:
+                      raise ValueError("response_too_large")
+                  if response.status != 200:
+                      raise ValueError("unexpected_http_status")
+                  return json.loads(raw)
+
+          try:
+              manifest = get_json(base + "/manifest.json")
+              resources = manifest.get("resources", [])
+              if not isinstance(resources, list) or not {"search", "stream"}.issubset(set(resources)):
+                  raise ValueError("manifest_missing_search_or_stream")
+
+              tracks = []
+              query_used = None
+              for query in ("Yellow Submarine", "Daft Punk Get Lucky"):
+                  result = get_json(base + "/search?" + urllib.parse.urlencode({"q": query}))
+                  rows = result.get("tracks", [])
+                  if isinstance(rows, list):
+                      tracks = [row for row in rows if isinstance(row, dict)
+                                and isinstance(row.get("id"), (str, int)) and str(row.get("id"))]
+                  if tracks:
+                      query_used = query
+                      break
+
+              if not tracks:
+                  raise ValueError("search_returned_no_usable_tracks")
+
+              track = tracks[0]
+              track_id = urllib.parse.quote(str(track["id"]), safe="")
+              stream = get_json(base + "/stream/" + track_id)
+              media_url = stream.get("url")
+              if not isinstance(media_url, str) or not media_url.startswith("https://"):
+                  raise ValueError("stream_resolution_missing_https_url")
+              if stream.get("encrypted") is True:
+                  raise ValueError("stream_marked_encrypted")
+
+              summary = {
+                  "provider": "monochrome",
+                  "manifest": "passed",
+                  "search": "passed",
+                  "searchQuery": query_used,
+                  "searchResultCount": len(tracks),
+                  "streamResolution": "passed",
+                  "codec": stream.get("codec") or stream.get("format"),
+                  "container": stream.get("container"),
+                  "quality": stream.get("quality"),
+                  "encrypted": stream.get("encrypted"),
+                  "sampleRate": stream.get("sampleRate"),
+                  "bitDepth": stream.get("bitDepth"),
+                  "mediaUrlExposed": False,
+                  "note": "Direct provider test only. Does not prove ReChord compatibility or inspect downloaded audio bytes."
+              }
+              print(json.dumps(summary, separators=(",", ":")))
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("# Manual Monochrome compatibility diagnostic\n\n")
+                  f.write("- Manifest: passed\n- Search: passed (" + query_used + ")\n")
+                  f.write("- Search results: " + str(len(tracks)) + "\n")
+                  f.write("- Stream resolution: passed\n")
+                  f.write("- Codec/container/quality: " + " / ".join(
+                      str(stream.get(key) or "unknown") for key in ("codec", "container", "quality")
+                  ) + "\n")
+                  f.write("- Encrypted: " + str(stream.get("encrypted", "not declared")) + "\n\n")
+                  f.write("> Direct public endpoint test only. This does not prove ReChord integration or audio-byte integrity. The signed media URL and track ID are not logged.\n")
+          except Exception as exc:
+              print("::error::Monochrome diagnostic failed (" + type(exc).__name__ + ": " + str(exc)[:160] + ").")
+              raise SystemExit(1)
+          PY
