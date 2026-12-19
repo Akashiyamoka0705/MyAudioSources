@@ -9,6 +9,7 @@ import re
 import time
 import threading
 import weakref
+import os
 from dataclasses import dataclass
 from typing import Any, Mapping, Protocol, Sequence
 from urllib.parse import quote
@@ -47,6 +48,65 @@ def _musicbrainz_request_gate() -> _AsyncRequestGate:
             gate = _AsyncRequestGate(1.0)
             _GATE_BY_LOOP[loop] = gate
         return gate
+
+
+class DistributedMusicBrainzRequestGate:
+    """Redis-coordinated one-request-per-second gate shared by all workers.
+
+    Redis server time is authoritative, and the Lua reservation is atomic.
+    If Redis is configured but unavailable, acquisition fails closed: no
+    MusicBrainz HTTP request is sent without a shared reservation.
+    """
+
+    _SCRIPT = """
+    local t = redis.call('TIME')
+    local now = (tonumber(t[1]) * 1000) + math.floor(tonumber(t[2]) / 1000)
+    local next_at = tonumber(redis.call('GET', KEYS[1]) or '0')
+    if next_at > now then
+        return next_at - now
+    end
+    local interval = tonumber(ARGV[1])
+    redis.call('PSETEX', KEYS[1], interval * 3, now + interval)
+    return 0
+    """
+
+    def __init__(self, redis_client, *, interval: float = 1.0,
+                 key: str = "myaudiosources:musicbrainz:next-request"):
+        self.redis = redis_client
+        self.interval_ms = max(1000, int(float(interval) * 1000))
+        self.key = key
+
+    async def wait_turn(self) -> None:
+        while True:
+            try:
+                wait_ms = int(await self.redis.eval(
+                    self._SCRIPT, 1, self.key, self.interval_ms
+                ))
+            except Exception as exc:
+                raise MetadataAdapterError("musicbrainz_shared_rate_limiter_unavailable") from exc
+            if wait_ms <= 0:
+                return
+            await asyncio.sleep(max(wait_ms / 1000.0, 0.01))
+
+
+def _configured_distributed_gate():
+    redis_url = os.environ.get("MUSICBRAINZ_REDIS_URL", "").strip()
+    if not redis_url:
+        return None, None
+    from urllib.parse import urlsplit
+    parsed = urlsplit(redis_url)
+    if parsed.scheme != "rediss" or not parsed.hostname or parsed.username is None:
+        raise MetadataAdapterError("musicbrainz_redis_url_must_use_authenticated_tls")
+    try:
+        from redis.asyncio import Redis
+    except ImportError as exc:
+        raise MetadataAdapterError("musicbrainz_redis_dependency_missing") from exc
+    client = Redis.from_url(redis_url, decode_responses=True,
+                            socket_connect_timeout=3, socket_timeout=3,
+                            health_check_interval=30)
+    return DistributedMusicBrainzRequestGate(client), client
+
+
 MAX_RESULTS = 20
 ISRC_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$")
 
@@ -99,7 +159,8 @@ class MusicBrainzMetadataAdapter:
     BASE_URL = "https://musicbrainz.org/ws/2"
 
     def __init__(self, client: httpx.AsyncClient | None = None,
-                 user_agent: str = "MyAudioSources/0.1 (https://github.com/Akashiyamoka0705/MyAudioSources)"):
+                 user_agent: str = "MyAudioSources/0.1 (https://github.com/Akashiyamoka0705/MyAudioSources)",
+                 rate_limiter=None):
         if not user_agent or len(user_agent) > 200 or "\n" in user_agent or "\r" in user_agent:
             raise MetadataAdapterError("invalid_user_agent")
         self._user_agent = user_agent
@@ -107,13 +168,22 @@ class MusicBrainzMetadataAdapter:
             timeout=httpx.Timeout(8.0), follow_redirects=False, trust_env=False,
         )
         self._owns_client = client is None
+        self._rate_limiter = rate_limiter
+        self._redis_client = None
+        if self._rate_limiter is None:
+            self._rate_limiter, self._redis_client = _configured_distributed_gate()
 
     async def aclose(self):
         if self._owns_client:
             await self._client.aclose()
+        if self._redis_client is not None:
+            await self._redis_client.aclose()
 
     async def _get_json(self, path: str, params: Mapping[str, str]) -> Mapping[str, Any]:
-        await _musicbrainz_request_gate().wait_turn()
+        # A configured Redis gate replaces—not supplements—the local gate.
+        # If shared coordination is unavailable, fail closed before HTTP.
+        gate = self._rate_limiter or _musicbrainz_request_gate()
+        await gate.wait_turn()
         try:
             response = await self._client.get(
                 f"{self.BASE_URL}/{path}", params=params,
