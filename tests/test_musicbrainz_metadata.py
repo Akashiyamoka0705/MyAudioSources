@@ -386,6 +386,28 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.aclose()
 
+    async def test_distributed_gate_coordinates_separate_workers(self):
+        from audio_engine.metadata import DistributedMusicBrainzRequestGate
+        class SharedRedis:
+            def __init__(self):
+                self.next_at = 0.0
+                self.lock = asyncio.Lock()
+                self.reservations = []
+            async def eval(self, script, numkeys, key, interval_ms):
+                async with self.lock:
+                    now = asyncio.get_running_loop().time() * 1000
+                    if self.next_at > now:
+                        return int(self.next_at - now)
+                    self.reservations.append(now)
+                    self.next_at = now + interval_ms
+                    return 0
+        shared = SharedRedis()
+        worker_a = DistributedMusicBrainzRequestGate(shared)
+        worker_b = DistributedMusicBrainzRequestGate(shared)
+        await asyncio.gather(worker_a.wait_turn(), worker_b.wait_turn())
+        self.assertEqual(len(shared.reservations), 2)
+        self.assertGreaterEqual(shared.reservations[1] - shared.reservations[0], 900)
+
 
 if __name__ == "__main__":
     unittest.main()
