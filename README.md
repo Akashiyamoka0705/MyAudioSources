@@ -81,4 +81,4 @@ Drive stores provider metadata, temporary discovery records, reports, and aggreg
 
 ## Project roadmap
 
-See [docs/DISCOVERY-ENGINE-ROADMAP.md](docs/DISCOVERY-ENGINE-ROADMAP.md) for completed milestones, known integration gaps, source eligibility, and release gates. See [docs/PUBLIC-RELEASE-CHECKLIST.md](docs/PUBLIC-RELEASE-CHECKLIST.md) for the automated and manual conditions that must be satisfied before public beta.
+See [docs/DISCOVERY-ENGINE-ROADMAP.md](docs/DISCOVERY-ENGINE-ROADMAP.md) for completed milestones, known integration gaps, source eligibility, and release gates. See [docs/PUBLIC-RELEASE-CHECKLIST.md](docs/PUBLIC-RELEASE-CHECKLIST.md) for the automated and manual conditions that must be satisfied before public beta. Real-device ReChord playback evidence is recorded using [the playback qualification procedure](docs/RECHORD-PLAYBACK-QUALIFICATION.md) and [the manual evidence template](reports/manual-rechord-playback-template.json).
