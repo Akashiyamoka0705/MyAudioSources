@@ -24,14 +24,14 @@ class AddonGatewayTests(unittest.TestCase):
 
     def test_alternate_serein_host_must_be_explicitly_pinned(self):
         with self.assertRaises(ValueError):
-            _base_from_manifest("https://serein-backup.example/manifest.json", "serein", "alternate")
+            _base_from_manifest("https://serein.gaury.dev/private/manifest.json", "serein", "alternate")
         backup = _base_from_manifest(
-            "https://serein-backup.example/manifest.json", "serein", "alternate",
-            "serein-backup.example")
-        self.assertEqual(backup.host, "serein-backup.example")
+            "https://serein.gaury.dev/private/manifest.json", "serein", "alternate",
+            "serein.gaury.dev")
+        self.assertEqual(backup.host, "serein.gaury.dev")
         with self.assertRaises(ValueError):
             _base_from_manifest("https://evil.example/manifest.json", "serein", "alternate",
-                                "serein-backup.example")
+                                "evil.example")
 
     def test_track_ids_are_provider_and_instance_scoped(self):
         for provider, instance, raw_id in (
@@ -49,8 +49,8 @@ class AddonGatewayTests(unittest.TestCase):
         env = {
             "MUZO_ADDON_URL": "https://bitchord-addon.kouzu.in/private/muzo/manifest.json",
             "SEREIN_ADDON_URL": "https://serein-alt.gaury.dev/private/serein/manifest.json",
-            "SEREIN_ALT_ADDON_URL": "https://serein-alt.gaury.dev/alternate/manifest.json",
-            "SEREIN_ALT_ALLOWED_HOST": "serein-alt.gaury.dev",
+            "SEREIN_ALT_ADDON_URL": "https://serein.gaury.dev/private/manifest.json",
+            "SEREIN_ALT_ALLOWED_HOST": "serein.gaury.dev",
         }
         with patch.dict("os.environ", env, clear=True):
             items = configured_upstreams()
@@ -98,6 +98,61 @@ class GatewayDNSPinningTests(unittest.TestCase):
         sock.connect.assert_called_once_with(("8.8.8.8", 443))
         context.wrap_socket.assert_called_once_with(sock, server_hostname="origin.example")
         self.assertIs(connection.sock, tls_socket)
+
+
+class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
+    async def test_primary_timeout_falls_through_to_second_serein_instance(self):
+        from unittest.mock import AsyncMock
+        import httpx
+        from addon_server import app as gateway
+
+        primary = _base_from_manifest(
+            "https://serein-alt.gaury.dev/user-a/manifest.json", "serein", "primary")
+        alternate = _base_from_manifest(
+            "https://serein.gaury.dev/user-b/manifest.json", "serein", "alternate",
+            "serein.gaury.dev")
+        with (
+            patch.object(gateway, "_refresh_provider_database", new=AsyncMock()),
+            patch.object(gateway, "_ensure_metrics_loaded", new=AsyncMock()),
+            patch.object(gateway, "configured_upstreams", return_value=[primary, alternate]),
+            patch.object(gateway, "_is_provider_cooling_down", return_value=False),
+            patch.object(gateway, "_record_provider_event", new=AsyncMock()) as record,
+            patch.object(gateway, "_get_json", new=AsyncMock(side_effect=[
+                httpx.ReadTimeout("primary timed out"),
+                {"tracks": [{"id": "track-42", "title": "Test Track"}]},
+            ])) as get_json,
+        ):
+            result = await gateway.search(q="Test Track", provider="serein")
+        self.assertEqual(len(result["tracks"]), 1)
+        self.assertEqual(_decode_track_id(result["tracks"][0]["id"]),
+                         ("serein", "alternate", "track-42"))
+        self.assertEqual(get_json.await_count, 2)
+        self.assertEqual(record.await_count, 2)
+
+    async def test_first_serein_instance_with_results_prevents_extra_request(self):
+        from unittest.mock import AsyncMock
+        from addon_server import app as gateway
+
+        primary = _base_from_manifest(
+            "https://serein-alt.gaury.dev/user-a/manifest.json", "serein", "primary")
+        alternate = _base_from_manifest(
+            "https://serein.gaury.dev/user-b/manifest.json", "serein", "alternate",
+            "serein.gaury.dev")
+        with (
+            patch.object(gateway, "_refresh_provider_database", new=AsyncMock()),
+            patch.object(gateway, "_ensure_metrics_loaded", new=AsyncMock()),
+            patch.object(gateway, "configured_upstreams", return_value=[primary, alternate]),
+            patch.object(gateway, "_is_provider_cooling_down", return_value=False),
+            patch.object(gateway, "_record_provider_event", new=AsyncMock()),
+            patch.object(gateway, "_get_json", new=AsyncMock(return_value={
+                "tracks": [{"id": "primary-track", "title": "Test Track"}],
+            })) as get_json,
+        ):
+            result = await gateway.search(q="Test Track", provider="serein")
+        self.assertEqual(len(result["tracks"]), 1)
+        self.assertEqual(_decode_track_id(result["tracks"][0]["id"]),
+                         ("serein", "primary", "primary-track"))
+        get_json.assert_awaited_once()
 
 
 if __name__ == "__main__":
