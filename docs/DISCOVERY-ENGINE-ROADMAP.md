@@ -21,7 +21,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 ### 2. Direct playback/catalog sources
 
 - **Audius** — public MP3 stream endpoint; smoke-tested but not yet production-qualified. Keep isolated until identity and real ReChord playback tests pass.
-- **Internet Archive** — prepared experimental last-resort adapter. Keep manual-only and unregistered; its metadata rights fields are uploader-supplied and not legal guarantees.
+- **Internet Archive** — bounded manual smoke qualification passed on 2026-12-19: 4/5 candidates resolved, 4/4 resolved streams passed the prefix probe and non-zero Range probe, including one detected FLAC. Keep as an experimental last-resort adapter, unregistered; uploader-supplied rights metadata is not a legal guarantee.
 - **Jamendo** — future candidate for independent/Creative Commons catalog coverage. The official API requires a registered Client ID, and its published API terms restrict free use to non-commercial applications, require track-level license compliance, attribution, and a direct backlink to the work. Do not implement until the intended app/use is confirmed compatible with the current terms and the Client ID is configured securely.
 - **User-owned libraries** — optional separate integration class (e.g. Navidrome/Subsonic/Jellyfin/Plex). These are not public-catalog fallbacks and should only be enabled when the user controls the server and authorizes access.
 
@@ -67,7 +67,9 @@ The engine enforces identity confidence as a hard eligibility gate (default matc
 6. [x] Enforce identity as the eligibility gate, then rank identity-qualified candidates by measured media evidence.
 7. [x] Add sanitized per-source diagnostics for search, resolution, media probing, and candidate rejection; keep Audius and Internet Archive outside the production registry until qualified.
 8. Reassess Jamendo eligibility and API terms before creating an adapter.
-9. Add real ReChord playback and seeking qualification before any production fallback-order change.
+9. [x] Qualify Internet Archive's bounded public-item transport and non-zero Range behavior; keep it last-resort and unregistered.
+10. [ ] Improve provider search relevance and verify candidate identity against title, artist, duration, ISRC, and release/version metadata.
+11. Add real ReChord playback and seeking qualification before any production fallback-order change.
 
 ### Diagnostics milestone
 
@@ -76,6 +78,12 @@ The engine now emits per-adapter diagnostics for each attempted discovery tier. 
 ### Experimental provider smoke-report parity
 
 Audius and Internet Archive manual smoke tests now share `scripts/smoke_report.py` and emit the same versioned JSON structure: search/candidate/resolution/probe counts, stage-specific failure types, bounded media evidence, and a clear qualification scope. Reports omit raw exception messages and resolved stream URLs. These workflows remain manual and experimental; a reachable bounded probe is not proof of identity, full-file integrity, rights clearance, sustained playback, or seek compatibility.
+
+### Internet Archive bounded smoke qualification
+
+Manual workflow #50457938736 completed successfully using the query "public domain music". Four of five candidates resolved; all four resolved media URLs passed a bounded 64 KiB prefix probe and a non-zero 1 MiB Range request (HTTP 206). One candidate was a detected FLAC stream with 44.1 kHz, stereo, 16-bit STREAMINFO. One candidate failed resolution. This qualifies only the tested API/transport behavior and bounded payload signatures; it does not establish legal rights, full-file integrity, correct recording identity, sustained playback, or ReChord seeking.
+
+The adapter now orders returned search rows by title and artist similarity before spending the limited resolution/probe budget. This is a recall-preserving ordering aid, not an identity decision; the engine's existing identity threshold and metadata contradiction checks remain mandatory.
 
 ### Non-zero byte-range qualification
 
