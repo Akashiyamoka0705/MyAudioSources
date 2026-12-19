@@ -117,6 +117,27 @@ class AudioEngineTests(unittest.TestCase):
         self.assertEqual(ranked, [item])
         self.assertEqual(item.evidence["transportRank"], 1)
 
+    def test_requested_album_breaks_ties_without_rejecting_compilation_release(self):
+        request = SearchRequest("Song", title="Song", artist="Artist", album="Studio Album")
+        exact_release = Candidate("a", "A", "discovery", "1", "Song", "Artist",
+                                  album="Studio Album", stream_url="https://a")
+        compilation = Candidate("b", "B", "discovery", "2", "Song", "Artist",
+                                album="Greatest Hits", stream_url="https://b")
+        for item in (exact_release, compilation):
+            item.evidence["integrity"] = "verified_flac"
+        ranked = rank_candidates(request, [compilation, exact_release])
+        self.assertEqual(ranked[0], exact_release)
+        self.assertIn(compilation, ranked)
+        self.assertTrue(compilation.evidence["eligible"])
+        self.assertEqual(compilation.evidence["match"]["albumScore"], 0.0)
+
+    def test_album_is_not_part_of_recording_identity_gate(self):
+        request = SearchRequest("Song", title="Song", artist="Artist", album="Original Album")
+        compilation = Candidate("x", "X", "discovery", "1", "Song", "Artist",
+                                album="Compilation", stream_url="https://x")
+        compilation.evidence["integrity"] = "verified_lossy"
+        self.assertEqual(rank_candidates(request, [compilation]), [compilation])
+
     def test_no_stream_is_ineligible(self):
         item = Candidate("x", "X", "discovery", "1", "Song")
         item.evidence["integrity"] = "verified_flac"
