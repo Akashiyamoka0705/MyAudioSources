@@ -339,6 +339,10 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
     candidate_versions = versions(getattr(candidate, "title", ""))
     accepted = []
     isrc_conflict = False
+    best_title_score = 0.0
+    best_artist_score = 0.0
+    version_mismatch_seen = False
+    duration_mismatch_seen = False
 
     for record in records:
         record_isrcs = tuple(value.upper() for value in record.isrcs)
@@ -348,7 +352,13 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
             duration_delta = None
             if candidate_duration is not None and record.duration_seconds is not None:
                 duration_delta = abs(float(candidate_duration) - float(record.duration_seconds))
+            best_title_score = max(best_title_score, title_score)
+            best_artist_score = max(best_artist_score, artist_score)
             record_versions = versions(record.title)
+            if candidate_versions != record_versions and title_score >= 0.90 and artist_score >= 0.85:
+                version_mismatch_seen = True
+            if duration_delta is not None and duration_delta > 5 and title_score >= 0.90 and artist_score >= 0.85:
+                duration_mismatch_seen = True
             if candidate_isrc in record_isrcs:
                 # ISRC is strong evidence, but flag grossly contradictory metadata.
                 if (title_score < 0.65 or artist_score < 0.55
@@ -364,6 +374,14 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
 
         title_score = SequenceMatcher(None, candidate_title, norm(record.title)).ratio()
         artist_score = SequenceMatcher(None, candidate_artist, norm(record.artist)).ratio()
+        best_title_score = max(best_title_score, title_score)
+        best_artist_score = max(best_artist_score, artist_score)
+        if title_score >= 0.90 and artist_score >= 0.85 and candidate_versions != versions(record.title):
+            version_mismatch_seen = True
+        if (candidate_duration is not None and record.duration_seconds is not None
+                and abs(float(candidate_duration) - float(record.duration_seconds)) > 5
+                and title_score >= 0.90 and artist_score >= 0.85):
+            duration_mismatch_seen = True
         if title_score < 0.96 or artist_score < 0.92:
             continue
         if candidate_versions != versions(record.title):
@@ -402,6 +420,7 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
             "metadata_record_id": record.record_id,
             "metadata_title": record.title,
             "metadata_artist": record.artist,
+            "metadata_recording_disambiguation": record.disambiguation,
             "metadata_album": record.album,
             "metadata_duration_seconds": record.duration_seconds,
             "metadata_isrcs": list(record.isrcs),
@@ -438,7 +457,18 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
     elif isrc_conflict:
         evidence.update({"metadata_status": "conflict", "metadata_conflict": "isrc_mismatch"})
     else:
-        evidence.update({"metadata_status": "no_match"})
+        reason = "no_close_recording_match"
+        if best_title_score >= 0.90 and best_artist_score < 0.85:
+            reason = "artist_credit_mismatch"
+        elif best_title_score >= 0.90 and version_mismatch_seen:
+            reason = "recording_version_mismatch"
+        elif best_title_score >= 0.90 and duration_mismatch_seen:
+            reason = "recording_duration_mismatch"
+        elif best_title_score < 0.90:
+            reason = "recording_title_mismatch"
+        evidence.update({"metadata_status": "no_match", "metadata_no_match_reason": reason,
+                         "metadata_best_title_score": round(best_title_score, 3),
+                         "metadata_best_artist_score": round(best_artist_score, 3)})
     current = getattr(candidate, "evidence", None)
     if isinstance(current, dict):
         current["metadata_enrichment"] = evidence
