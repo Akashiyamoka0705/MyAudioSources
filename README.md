@@ -23,6 +23,7 @@ The ReChord gateway is deployed and has user-confirmed Muzo search, stream-resol
 - audio_engine/core.py — provider-neutral candidate matching, evidence ranking, and staged fallback orchestration.
 - audio_engine/registry.py — explicit registration of reviewed source adapters; no dynamic code loading.
 - audio_engine/http_json_adapter.py — reusable, host-pinned JSON API adapter for reviewed connectors.
+- audio_engine/audius.py — Audius public-catalog discovery adapter; gated/unlisted tracks excluded.
 - schemas/http-json-source-adapter.schema.json — trusted configuration contract for compatible JSON APIs.
 - audio_engine/media_probe.py — bounded media-byte inspection and FLAC STREAMINFO extraction.
 - docs/AUDIO-SOURCE-ENGINE.md — source discovery, integrity, quality, and fallback architecture.
@@ -31,6 +32,7 @@ The ReChord gateway is deployed and has user-confirmed Muzo search, stream-resol
 - docs/DRIVE-STORAGE.md — Drive setup, retention and safety policy.
 - schemas/provider.schema.json — published provider record contract.
 - scripts/validate_catalog.py — deterministic catalog validation.
+- scripts/audius_smoke_test.py — manual bounded Audius search/stream probe; no media downloads.
 - scripts/healthcheck.py — conservative manifest availability check.
 - .github/workflows/ — CI and scheduled maintenance.
 
