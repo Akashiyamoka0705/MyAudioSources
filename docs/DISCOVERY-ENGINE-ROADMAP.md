@@ -69,15 +69,17 @@ The engine enforces identity confidence as a hard eligibility gate (default matc
 8. Reassess Jamendo eligibility and API terms before creating an adapter.
 9. Add real ReChord playback and seeking qualification before any production fallback-order change.
 
-
 ### Diagnostics milestone
 
 The engine now emits per-adapter diagnostics for each attempted discovery tier. Search errors, empty searches, stream-resolution failures, media-probe failures, ineligible candidates, and successful matches are separately observable. The diagnostic payload is sanitized and does not include raw exception messages or stream URLs. This is a debugging/qualification aid only; it does not alter fallback policy or production routing.
 
-
 ### Experimental provider smoke-report parity
 
-Audius and Internet Archive manual smoke tests now share `scripts/smoke_report.py` and emit the same versioned JSON structure: search/candidate/resolution/probe counts, stage-specific failure types, bounded media evidence, and a clear `bounded_probe_only` qualification scope. Reports omit raw exception messages and resolved stream URLs. These workflows remain manual and experimental; a reachable bounded probe is not proof of identity, full-file integrity, rights clearance, sustained playback, or seek compatibility.
+Audius and Internet Archive manual smoke tests now share `scripts/smoke_report.py` and emit the same versioned JSON structure: search/candidate/resolution/probe counts, stage-specific failure types, bounded media evidence, and a clear qualification scope. Reports omit raw exception messages and resolved stream URLs. These workflows remain manual and experimental; a reachable bounded probe is not proof of identity, full-file integrity, rights clearance, sustained playback, or seek compatibility.
+
+### Non-zero byte-range qualification
+
+The shared manual reports now make a second bounded request at a non-zero offset (1 MiB, at most 16 KiB). A valid 206 response must begin at the requested offset and its Content-Range must agree with the received body. A server returning 200 is marked as ignoring Range; 416 is recorded as unsatisfiable (which can simply mean the resource is shorter than the chosen offset). This is transport-level seek evidence only and does not prove ReChord player compatibility or accurate timeline seeking.
 
 ## Current production boundary
 
