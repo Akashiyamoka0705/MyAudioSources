@@ -1,0 +1,77 @@
+name: Scheduled provider health check
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-provider-health
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check gateway and configured provider manifests
+        env:
+          GATEWAY_STATUS_URL: https://myaudiosources-rechord.onrender.com/status
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.request
+
+          request = urllib.request.Request(
+              os.environ["GATEWAY_STATUS_URL"],
+              headers={"Accept": "application/json", "User-Agent": "MyAudioSources-HealthMonitor/1.0"},
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  payload = json.loads(response.read(256 * 1024))
+          except Exception as exc:
+              print("::error::Gateway status endpoint is unreachable (" + type(exc).__name__ + ").")
+              raise SystemExit(1)
+
+          providers = payload.get("providers", [])
+          health = payload.get("providerHealth", {})
+          db = payload.get("providerDatabase", {})
+          summary = {
+              "gateway": "reachable",
+              "databaseSource": db.get("source"),
+              "databaseStatus": db.get("status"),
+              "providerCount": len(providers),
+              "providers": [
+                  {
+                      "provider": item.get("provider"),
+                      "instance": item.get("instance"),
+                      "manifest": item.get("manifest"),
+                      "health": health.get(item.get("provider") + "." + item.get("instance"), {}).get("state"),
+                      "cooldownRemainingSeconds": health.get(item.get("provider") + "." + item.get("instance"), {}).get("cooldownRemainingSeconds", 0),
+                  }
+                  for item in providers
+              ],
+              "probeType": "manifest_only_no_search_requests",
+          }
+          print(json.dumps(summary, separators=(",", ":")))
+
+          if not providers:
+              print("::error::Gateway has no configured providers to monitor.")
+              raise SystemExit(1)
+
+          unavailable = [
+              item for item in providers
+              if item.get("manifest") != "ok"
+          ]
+          if unavailable:
+              names = ", ".join(
+                  str(item.get("provider")) + "." + str(item.get("instance"))
+                  for item in unavailable
+              )
+              print("::error::Provider manifest check failed for: " + names)
+              raise SystemExit(1)
+
+          print("All configured provider manifests are reachable. This check does not test search or playback.")
+          PY
