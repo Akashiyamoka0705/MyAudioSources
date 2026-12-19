@@ -42,7 +42,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 
 ## Important current implementation gap
 
-The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface and optional candidate-enrichment stage now exist. Release-aware evidence now distinguishes an exact release-title match from a release not listed by MusicBrainz or unavailable release data; a release-title mismatch is informational and does not override a valid recording identity. The bounded process-local cache now coalesces concurrent identical lookups. A distributed MusicBrainz rate limiter across worker processes is still required before scaling live enrichment.
+The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface and optional candidate-enrichment stage now exist. Release-aware evidence now distinguishes an exact release-title match from a release not listed by MusicBrainz or unavailable release data; a release-title mismatch is informational and does not override a valid recording identity. The bounded process-local cache now coalesces concurrent identical lookups. A Redis-backed distributed MusicBrainz limiter is implemented as an optional gate. Set MUSICBRAINZ_REDIS_URL to an authenticated rediss:// endpoint to coordinate all workers with an atomic Redis-time reservation. When configured, Redis failures fail closed before sending a MusicBrainz request. Without the variable, the adapter retains its process-local gate; do not scale live enrichment across multiple workers until a shared Redis endpoint is configured and tested.
 
 The current engine also needs an explicit, tested policy for identity-vs-quality ordering. The intended policy is: **identity first as an eligibility gate; measured media quality second among identity-qualified candidates.** This prevents a higher-quality stream of the wrong recording from outranking the correct recording.
 
@@ -60,12 +60,13 @@ The current engine also needs an explicit, tested policy for identity-vs-quality
 ## Work sequence
 
 1. [x] Add the metadata-enrichment protocol and a MusicBrainz adapter with strict one-request-per-second scheduling and a descriptive User-Agent.
-2. [x] Add optional candidate enrichment and contradiction detection (ISRC, title, artist, duration, and common version markers).
-3. [x] Harden the media transport probe against DNS rebinding and verify redirects against the actual connection target.
-4. [x] Add release-aware metadata evidence and single-flight metadata caching.
-5. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
-6. Reassess Jamendo eligibility and API terms before creating an adapter.
-7. Add real ReChord playback and seeking qualification before any production fallback-order change.
+2. [x] Add an optional Redis-backed distributed limiter with fail-closed behavior when configured.
+3. [x] Add optional candidate enrichment and contradiction detection (ISRC, title, artist, duration, and common version markers).
+4. [x] Harden the media transport probe against DNS rebinding and verify redirects against the actual connection target.
+5. [x] Add release-aware metadata evidence and single-flight metadata caching.
+6. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
+7. Reassess Jamendo eligibility and API terms before creating an adapter.
+8. Add real ReChord playback and seeking qualification before any production fallback-order change.
 
 ## Current production boundary
 
