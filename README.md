@@ -62,3 +62,7 @@ Automation may discover candidates and propose metadata updates. It does not run
 ## Audio source engine foundation\n\nThe initial provider-neutral engine is in place. It defines a modular adapter contract, compares candidates using ISRC/title/artist/duration, and ranks only candidates with a stream URL plus measured transport or media evidence. Resolver-declared quality labels are kept separate from measured evidence. Live source adapters and the bounded media-byte verifier are the next implementation stages; this foundation is not yet wired into production playback.\n\n## ReChord gateway
 
 A ReChord-compatible HTTP gateway is implemented in addon_server/. It exposes /manifest.json, /search, and /stream/{id}, with provider-isolated track IDs. Deployment instructions are in docs/RECHORD-GATEWAY.md.
+
+
+- audio_engine/internet_archive.py — conservative Internet Archive public-audio fallback adapter; restricted items and unknown/non-permissive rights are excluded.
+- scripts/internet_archive_smoke_test.py — manual bounded Internet Archive search and stream probe.
