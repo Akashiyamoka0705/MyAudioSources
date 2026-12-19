@@ -62,6 +62,24 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
             ("serein", "primary"), ("serein", "alternate"), ("muzo", "primary"),
         ])
 
+    def test_upstream_error_codes_are_sanitized_and_distinguish_auth(self):
+        self.assertEqual(
+            gateway._safe_upstream_error_code(ValueError("upstream_http_401")),
+            "upstream_http_401",
+        )
+        self.assertEqual(
+            gateway._safe_upstream_error_code(ValueError("upstream_http_503")),
+            "upstream_http_5xx",
+        )
+        self.assertEqual(
+            gateway._safe_upstream_error_code(ValueError("upstream_redirect_refused")),
+            "upstream_redirect_refused",
+        )
+        self.assertEqual(
+            gateway._safe_upstream_error_code(ValueError("https://example.invalid/private/token")),
+            "upstream_error",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
