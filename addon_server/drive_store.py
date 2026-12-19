@@ -55,15 +55,41 @@ class GoogleDriveStore:
         return {"usage":number("usage"),"limit":number("limit"),"usageInDrive":number("usageInDrive"),"usageInDriveTrash":number("usageInDriveTrash")}
 
     def ensure_folder(self, name: str = "MyAudioSources") -> str:
-        safe = name.replace("'", "")
-        found = self._request("GET", f"{DRIVE_API}/files", params={"q":f"name='{safe}' and mimeType='application/vnd.google-apps.folder' and trashed=false","pageSize":100,"fields":"files(id,name)"}).json().get("files", [])
-        if found: return found[0]["id"]
-        created = self._request("POST", f"{DRIVE_API}/files", json={"name":safe,"mimeType":"application/vnd.google-apps.folder","appProperties":{APP_MARKER_KEY:APP_MARKER_VALUE}}, params={"fields":"id"})
+        # Never adopt an arbitrary same-named folder: only reuse one carrying our marker.
+        safe = name.replace("\\", "").replace("'", "\\'")
+        query = (f"name='{safe}' and mimeType='application/vnd.google-apps.folder' "
+                 f"and trashed=false and appProperties has {{ key='{APP_MARKER_KEY}' and value='{APP_MARKER_VALUE}' }}")
+        found = self._request("GET", f"{DRIVE_API}/files", params={
+            "q": query, "pageSize": 100, "fields": "files(id,name,appProperties)"
+        }).json().get("files", [])
+        if found:
+            return found[0]["id"]
+        created = self._request("POST", f"{DRIVE_API}/files", json={
+            "name": name, "mimeType": "application/vnd.google-apps.folder",
+            "appProperties": {APP_MARKER_KEY: APP_MARKER_VALUE}
+        }, params={"fields": "id"})
         return created.json()["id"]
 
     def list_managed_files(self) -> list[dict[str, Any]]:
-        query = f"'{self.folder_id}' in parents and trashed=false and appProperties has {{ key='{APP_MARKER_KEY}' and value='{APP_MARKER_VALUE}' }}"
-        return self._request("GET", f"{DRIVE_API}/files", params={"q":query,"pageSize":1000,"orderBy":"modifiedTime","fields":"files(id,name,mimeType,size,modifiedTime,appProperties),nextPageToken"}).json().get("files", [])
+        query = (f"'{self.folder_id}' in parents and trashed=false and "
+                 f"appProperties has {{ key='{APP_MARKER_KEY}' and value='{APP_MARKER_VALUE}' }}")
+        files: list[dict[str, Any]] = []
+        page_token: str | None = None
+        while True:
+            params = {
+                "q": query, "pageSize": 1000, "orderBy": "modifiedTime",
+                "fields": "files(id,name,mimeType,size,modifiedTime,appProperties),nextPageToken"
+            }
+            if page_token:
+                params["pageToken"] = page_token
+            payload = self._request("GET", f"{DRIVE_API}/files", params=params).json()
+            page = payload.get("files", [])
+            if not isinstance(page, list):
+                raise ValueError("Google Drive returned an invalid files collection")
+            files.extend(item for item in page if isinstance(item, dict))
+            page_token = payload.get("nextPageToken")
+            if not page_token:
+                return files
 
     def save_json(self, name: str, value: dict[str, Any], *, category: str) -> str:
         if not name.endswith(".json") or "/" in name or "\\" in name: raise ValueError("Only simple JSON filenames are accepted")
