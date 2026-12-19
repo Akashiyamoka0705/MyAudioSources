@@ -103,6 +103,16 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evidence["metadata_record_id"], "mb-good")
 
 
+
+    async def test_candidate_enrichment_does_not_merge_live_and_studio_versions(self):
+        from audio_engine.core import Candidate
+        candidate = Candidate("audius", "Audius", "discovery", "track-1", "Example Song (Live)",
+                              "Example Artist", duration_seconds=201)
+        record = MetadataRecord("musicbrainz", "mb-studio", "Example Song", "Example Artist",
+                                duration_seconds=201)
+        evidence = enrich_candidate_metadata(candidate, [record])
+        self.assertEqual(evidence["metadata_status"], "no_match")
+
     async def test_find_best_audio_uses_metadata_conflict_as_identity_gate(self):
         from audio_engine.core import SearchRequest, find_best_audio
 
