@@ -60,7 +60,7 @@ The adapter is classified as `last_resort` and is not registered in production. 
 
 ## Metadata enrichment (not a playback source)
 
-`audio_engine/metadata.py` defines a separate metadata-only enrichment contract and a MusicBrainz recording adapter. The adapter supports recording search and ISRC lookup, maps artist/release/duration/ISRC metadata, uses a descriptive User-Agent, caps responses/results, rejects redirects, and serializes requests to no more than one request per second per adapter instance. It returns `MetadataRecord` objects with no stream URL or media-quality claim. MusicBrainz use is subject to its API rate limits and service terms; the current public service is free for non-commercial use, while commercial use requires the applicable plan. This adapter is not registered as an audio provider and cannot trigger playback.
+`audio_engine/metadata.py` defines a separate metadata-only enrichment contract and a MusicBrainz recording adapter. The adapter supports recording search and ISRC lookup, maps artist/release/duration/ISRC metadata, uses a descriptive User-Agent, caps responses/results, rejects redirects, and uses a process-wide asynchronous request gate to serialize all adapter instances to no more than one request per second per event loop. It returns `MetadataRecord` objects with no stream URL or media-quality claim. MusicBrainz use is subject to its API rate limits and service terms; the current public service is free for non-commercial use, while commercial use requires the applicable plan. This adapter is not registered as an audio provider and cannot trigger playback.
 
 
 ## Optional metadata enrichment during candidate evaluation
@@ -69,7 +69,7 @@ The adapter is classified as `last_resort` and is not registered in production. 
 
 The corroboration helper prefers matching ISRCs but checks for gross title/artist/duration contradictions. It also avoids silently matching live, remix, remaster, acoustic, instrumental, demo, karaoke, radio-edit, extended, sped-up, and slowed versions to a different version. This is deliberately conservative: ambiguous metadata is not a reason to substitute a recording.
 
-The adapter currently serializes calls within one instance. MusicBrainz requires no more than one request per second per application and a meaningful User-Agent; a multi-worker deployment must use a shared rate limiter across workers before enabling live enrichment at scale. See the [official API requirements](https://musicbrainz.org/doc/MusicBrainz_API).
+The adapter now shares a process-wide request gate across all adapter instances in one worker process and event loop. MusicBrainz requires no more than one request per second per application and a meaningful User-Agent; multi-worker deployments still need a distributed/shared limiter across worker processes before enabling live enrichment at scale. See the [official API requirements](https://musicbrainz.org/doc/MusicBrainz_API).
 
 
 ## DNS rebinding protection
