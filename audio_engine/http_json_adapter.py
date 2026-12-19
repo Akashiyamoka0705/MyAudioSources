@@ -117,6 +117,12 @@ class HTTPJSONSourceAdapter:
         self.enabled = True
         self._client = client
         self._base_url = _safe_host_url(config.api_base_url, config.api_hosts)
+        if urlsplit(self._base_url).query:
+            raise HTTPJSONAdapterError("api_base_query_not_allowed")
+        if config.api_key_header and not re.fullmatch(r"[A-Za-z0-9-]{1,80}", config.api_key_header):
+            raise HTTPJSONAdapterError("invalid_api_key_header")
+        if config.api_key_env and not re.fullmatch(r"[A-Z][A-Z0-9_]{0,127}", config.api_key_env):
+            raise HTTPJSONAdapterError("invalid_api_key_environment_name")
         _relative_endpoint(self._base_url, config.search_path)
         _relative_endpoint(self._base_url, config.resolve_path)
 
@@ -135,7 +141,7 @@ class HTTPJSONSourceAdapter:
             client = httpx.AsyncClient(timeout=REQUEST_TIMEOUT_SECONDS, follow_redirects=False,
                                        trust_env=False, limits=httpx.Limits(max_connections=4))
         try:
-            async with client.stream("GET", url, params=params, headers=self._headers()) as response:
+            async with client.stream("GET", url, params=params, headers=self._headers(), follow_redirects=False) as response:
                 if response.is_redirect:
                     raise HTTPJSONAdapterError("upstream_redirect_rejected")
                 response.raise_for_status()
