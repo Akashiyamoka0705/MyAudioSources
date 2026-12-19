@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+from difflib import SequenceMatcher
 from typing import Any, Mapping
 from urllib.parse import quote
 
@@ -116,7 +117,19 @@ class AudiusSourceAdapter:
                 "codec": "mp3",
                 "quality": "Audius public stream endpoint (MP3; unverified)",
             })
-        return results
+        # Audius already supports relevant search, but its first page can still
+        # contain loosely related results. Reorder locally so limited downstream
+        # resolve/probe budgets prioritize title and (when supplied) artist fit.
+        wanted_title = (request.title or request.query).casefold().strip()
+        wanted_artist = request.artist.casefold().strip()
+        def relevance(row):
+            title_score = SequenceMatcher(None, wanted_title, row["title"].casefold()).ratio()
+            artist_score = (SequenceMatcher(None, wanted_artist, row["artist"].casefold()).ratio()
+                            if wanted_artist else 0.5)
+            return title_score * 0.72 + artist_score * 0.28
+        return [row for _, row in sorted(
+            enumerate(results), key=lambda pair: (-relevance(pair[1]), pair[0])
+        )]
 
     async def resolve(self, candidate: Candidate) -> dict[str, Any]:
         track_id = str(candidate.track_id)
