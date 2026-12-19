@@ -300,7 +300,7 @@ jobs:
                       searchResultCount=item.get("searchResultCount", 0),
                       streamOutcome=item["streamOutcome"],
                       transportOutcome=item["transportOutcome"],
-                      mediaType=media_type,
+                      dashSegmentStatus=item.get("dashSegmentProbeStatus", "n/a"),\n                      mediaType=media_type,
                       manifestDetail=manifest_detail,
                       rangeDetail=range_detail,
                   ))
