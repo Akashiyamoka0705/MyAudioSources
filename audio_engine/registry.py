@@ -61,7 +61,9 @@ class SourceRegistry:
                                    getattr(adapter, "enabled", True) is True)
                      for adapter in self._adapters.values())
 
-    async def find_best_audio(self, request, probe_candidate=None, minimum_match: float = 0.78):
+    async def find_best_audio(self, request, probe_candidate=None, minimum_match: float = 0.78,
+                              metadata_enricher=None):
+        """Run the registered source tiers, optionally corroborating candidates with metadata."""
         from .core import find_best_audio
         return await find_best_audio(
             request,
@@ -70,4 +72,5 @@ class SourceRegistry:
             self.adapters_for("last_resort"),
             probe_candidate=probe_candidate,
             minimum_match=minimum_match,
+            metadata_enricher=metadata_enricher,
         )
