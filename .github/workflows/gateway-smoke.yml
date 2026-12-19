@@ -1,0 +1,64 @@
+name: Deployed gateway smoke check
+
+on:
+  push:
+    paths:
+      - "addon_server/app.py"
+      - "addon_server/drive_store.py"
+      - "render.yaml"
+      - ".github/workflows/gateway-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployed-gateway-smoke
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for Render deployment and verify Drive-backed catalog
+        env:
+          GATEWAY_STATUS_URL: https://myaudiosources-rechord.onrender.com/status
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request
+          url = os.environ["GATEWAY_STATUS_URL"]
+          last_error = "not_checked"
+          for attempt in range(12):
+              try:
+                  request = urllib.request.Request(
+                      url,
+                      headers={"Accept": "application/json", "User-Agent": "MyAudioSources-SmokeCheck/1.0"},
+                  )
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      payload = json.loads(response.read(256 * 1024))
+                  db = payload.get("providerDatabase", {})
+                  summary = {
+                      "gateway": "reachable",
+                      "databaseSource": db.get("source"),
+                      "databaseStatus": db.get("status"),
+                      "providerRecordCount": db.get("recordCount"),
+                      "driveConfigured": db.get("driveConfigured"),
+                      "providers": [
+                          {"provider": p.get("provider"), "instance": p.get("instance"), "manifest": p.get("manifest")}
+                          for p in payload.get("providers", [])
+                      ],
+                  }
+                  print(json.dumps(summary, separators=(",", ":")))
+                  if (db.get("source") == "google_drive"
+                          and db.get("status") == "connected"
+                          and db.get("driveConfigured") is True):
+                      raise SystemExit(0)
+                  last_error = "gateway_reachable_but_drive_catalog_not_connected"
+              except SystemExit:
+                  raise
+              except Exception as exc:
+                  last_error = type(exc).__name__
+              if attempt < 11:
+                  time.sleep(15)
+          raise SystemExit(f"Gateway smoke check failed ({last_error}); no credentials were logged.")
+          PY
