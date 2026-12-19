@@ -57,9 +57,9 @@ class MusicBrainzMetadataAdapter:
                  user_agent: str = "MyAudioSources/0.1 (https://github.com/Akashiyamoka0705/MyAudioSources)"):
         if not user_agent or len(user_agent) > 200 or "\n" in user_agent or "\r" in user_agent:
             raise MetadataAdapterError("invalid_user_agent")
+        self._user_agent = user_agent
         self._client = client or httpx.AsyncClient(
             timeout=httpx.Timeout(8.0), follow_redirects=False, trust_env=False,
-            headers={"User-Agent": user_agent, "Accept": "application/json"},
         )
         self._owns_client = client is None
         self._lock = asyncio.Lock()
@@ -76,7 +76,10 @@ class MusicBrainzMetadataAdapter:
                 await asyncio.sleep(wait)
             self._last_request_at = time.monotonic()
             try:
-                response = await self._client.get(f"{self.BASE_URL}/{path}", params=params)
+                response = await self._client.get(
+                    f"{self.BASE_URL}/{path}", params=params,
+                    headers={"User-Agent": self._user_agent, "Accept": "application/json"},
+                )
             except httpx.HTTPError as exc:
                 raise MetadataAdapterError("musicbrainz_request_failed") from exc
         if response.status_code != 200:
