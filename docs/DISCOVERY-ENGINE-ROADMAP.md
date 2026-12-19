@@ -16,7 +16,7 @@ Initial candidates (reviewed 2026-12-19):
 - **MusicBrainz** — recording, artist, release, and ISRC lookup. Public API requires a meaningful User-Agent and no more than one request per second per application. Free service use is non-commercial; commercial use requires the applicable plan. Do not treat a MusicBrainz result as evidence that audio exists.
 - **ListenBrainz** — useful for community listening statistics, recommendations, and metadata display, but its current artist/recording-to-MBID lookup endpoint now requires a user token. Since MusicBrainz already provides the public recording/ISRC lookup needed by this engine, defer ListenBrainz integration unless a specific public endpoint adds distinct value. Never collect or embed a user's ListenBrainz token just to duplicate MusicBrainz lookup.
 
-Implemented foundation: `audio_engine/metadata.py` now defines a separate metadata-enrichment protocol and a MusicBrainz adapter for recording search and ISRC lookup. It returns metadata-only records, enforces a one-request-per-second schedule per adapter instance, and never returns playable URLs. Candidate corroboration is now wired into `find_best_audio` as an optional metadata-enrichment stage. It enriches up to five candidates per source, flags conflicting ISRC/title/artist/duration/version metadata, and keeps metadata failures non-fatal.
+Implemented foundation: `audio_engine/metadata.py` now defines a separate metadata-enrichment protocol and a MusicBrainz adapter for recording search and ISRC lookup. It returns metadata-only records, enforces a process-wide one-request-per-second schedule across adapter instances in a worker, and never returns playable URLs. Candidate corroboration is now wired into `find_best_audio` as an optional metadata-enrichment stage. It enriches up to five candidates per source, flags conflicting ISRC/title/artist/duration/version metadata, and keeps metadata failures non-fatal.
 
 ### 2. Direct playback/catalog sources
 
@@ -42,7 +42,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 
 ## Important current implementation gap
 
-The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface and optional candidate-enrichment stage now exist. Further work should improve album/release disambiguation, cache metadata responses, and centralize MusicBrainz rate limiting across workers.
+The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface and optional candidate-enrichment stage now exist. Further work should improve album/release disambiguation, cache metadata responses, and add a distributed MusicBrainz rate limiter across worker processes before scaling live enrichment.
 
 The current engine also needs an explicit, tested policy for identity-vs-quality ordering. The intended policy is: **identity first as an eligibility gate; measured media quality second among identity-qualified candidates.** This prevents a higher-quality stream of the wrong recording from outranking the correct recording.
 
