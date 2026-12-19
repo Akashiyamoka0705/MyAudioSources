@@ -187,10 +187,17 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
         text = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
         return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
+    version_terms = {"live", "remix", "remaster", "acoustic", "instrumental",
+                     "demo", "karaoke", "radio edit", "extended", "sped up", "slowed"}
+    def versions(value: str) -> tuple[str, ...]:
+        normalized = norm(value)
+        return tuple(sorted(term for term in version_terms if term in normalized))
+
     candidate_isrc = str(getattr(candidate, "isrc", "") or "").upper()
     candidate_title = norm(getattr(candidate, "title", ""))
     candidate_artist = norm(getattr(candidate, "artist", ""))
     candidate_duration = getattr(candidate, "duration_seconds", None)
+    candidate_versions = versions(getattr(candidate, "title", ""))
     accepted = []
     isrc_conflict = False
 
@@ -202,9 +209,12 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
             duration_delta = None
             if candidate_duration is not None and record.duration_seconds is not None:
                 duration_delta = abs(float(candidate_duration) - float(record.duration_seconds))
+            record_versions = versions(record.title)
             if candidate_isrc in record_isrcs:
                 # ISRC is strong evidence, but flag grossly contradictory metadata.
-                if title_score < 0.65 or artist_score < 0.55 or (duration_delta is not None and duration_delta > 30):
+                if (title_score < 0.65 or artist_score < 0.55
+                        or candidate_versions != record_versions
+                        or (duration_delta is not None and duration_delta > 30)):
                     isrc_conflict = True
                     continue
                 accepted.append((1.0, "isrc_exact", record))
@@ -216,6 +226,8 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
         title_score = SequenceMatcher(None, candidate_title, norm(record.title)).ratio()
         artist_score = SequenceMatcher(None, candidate_artist, norm(record.artist)).ratio()
         if title_score < 0.96 or artist_score < 0.92:
+            continue
+        if candidate_versions != versions(record.title):
             continue
         if candidate_duration is not None and record.duration_seconds is not None:
             if abs(float(candidate_duration) - float(record.duration_seconds)) > 5:
@@ -236,6 +248,7 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
             "metadata_album": record.album,
             "metadata_duration_seconds": record.duration_seconds,
             "metadata_isrcs": list(record.isrcs),
+            "metadata_version_markers": list(versions(record.title)),
         })
     elif isrc_conflict:
         evidence.update({"metadata_status": "conflict", "metadata_conflict": "isrc_mismatch"})
