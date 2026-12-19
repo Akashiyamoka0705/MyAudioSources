@@ -63,13 +63,12 @@ The two known Serein portals are \`https://serein-alt.gaury.dev/\` and
 the public pages alone do not establish whether their playback infrastructure
 is independent or whether one portal is a failover for the other.
 
-For a dual-instance setup, generate a private addon URL from each portal for the
-same addon/account where supported. Keep the existing working URL in
-\`SEREIN_ADDON_URL\`; put the second portal's generated manifest URL in
-\`SEREIN_ALT_ADDON_URL\`. Set \`SEREIN_ALT_ALLOWED_HOST\` to the exact hostname
-in that second manifest URL, normally \`serein.gaury.dev\` when the generated
-URL uses that domain. The gateway allowlists only the two known Serein domains
-and rejects arbitrary hostnames.
+For a dual-instance setup, set the main portal's private manifest URL in
+\`SEREIN_ADDON_URL\`; put the alternate portal's generated manifest URL in
+\`SEREIN_ALT_ADDON_URL\`. Set \`SEREIN_ALT_ALLOWED_HOST\` to
+\`serein-alt.gaury.dev\`. The gateway allowlists the main host
+\`serein.gaury.dev\` for the primary instance and pins the alternate
+instance to \`serein-alt.gaury.dev\`; arbitrary hostnames are rejected.
 
 Search tries the primary Serein instance first. A timeout, HTTP error, or empty
 result moves to the second configured Serein instance; a usable result stops
