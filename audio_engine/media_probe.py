@@ -189,11 +189,19 @@ def probe_media_url(url: str) -> dict:
             content_range = response.headers.get("Content-Range", "")
             _validate_content_range(content_range, len(body))
             range_supported = True
+        content_type = response.headers.get("Content-Type", "").split(";", 1)[0][:100]
         result = inspect_media_prefix(body)
         result.update({"http_status": status, "bytes_inspected": len(body),
                        "stream_probe": "range_supported" if range_supported else "range_ignored",
                        "range_supported": range_supported,
-                       "content_type": response.headers.get("Content-Type", "").split(";", 1)[0][:100]})
+                       "content_type": content_type})
+        if content_type.lower() == "application/dash+xml":
+            try:
+                result["manifest_structure"] = inspect_dash_manifest_structure(body)
+                result["manifest_structure_status"] = "parsed"
+            except MediaProbeError as exc:
+                result["manifest_structure"] = None
+                result["manifest_structure_status"] = str(exc)
         if status == 206:
             result["content_range"] = content_range[:120]
         return result
