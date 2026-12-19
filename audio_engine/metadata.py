@@ -192,7 +192,7 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
     def versions(value: str) -> tuple[str, ...]:
         normalized = norm(value)
         return tuple(sorted(term for term in version_terms
-                            if re.search(r"\\b" + re.escape(term) + r"\\b", normalized)))
+                            if re.search(r"\b" + re.escape(term) + r"\b", normalized)))
 
     candidate_isrc = str(getattr(candidate, "isrc", "") or "").upper()
     candidate_title = norm(getattr(candidate, "title", ""))
