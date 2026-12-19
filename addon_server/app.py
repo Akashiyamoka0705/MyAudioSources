@@ -176,15 +176,15 @@ def _is_provider_cooling_down(upstream: "Upstream", now: float | None = None) ->
 
 
 def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
-    """Keep Serein failover deterministic: main first, alternate second, then Muzo.
+    """Prefer the working Serein alternate, then main, then Muzo.
 
-    Health metrics remain observable, but must never promote the alternate ahead
-    of the main endpoint. Search itself is sequential and stops at the first
-    provider that returns usable results.
+    The main Serein portal is currently unavailable. Keeping it as a fallback
+    allows automatic recovery if it returns, without making every search wait
+    on the known-down endpoint. Muzo remains last to protect its search credits.
     """
     priority = {
-        ("serein", "primary"): 0,
-        ("serein", "alternate"): 1,
+        ("serein", "alternate"): 0,
+        ("serein", "primary"): 1,
         ("muzo", "primary"): 2,
     }
     original = {_metric_key(item): index for index, item in enumerate(upstreams)}
@@ -569,19 +569,12 @@ async def status():
     await _refresh_provider_database()
     await _ensure_metrics_loaded()
     rows = []
-    serein_primary_healthy = False
     for upstream in _ranked_upstreams(configured_upstreams()):
-        if upstream.provider == "serein" and upstream.instance == "alternate" and serein_primary_healthy:
-            rows.append({"provider": upstream.provider, "instance": upstream.instance,
-                         "host": upstream.host, "manifest": "skipped_primary_healthy"})
-            continue
         try:
             manifest_data = await _get_json(upstream, "/manifest.json")
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
                          "host": upstream.host, "manifest": "ok",
                          "name": str(manifest_data.get("name", ""))[:80]})
-            if upstream.provider == "serein" and upstream.instance == "primary":
-                serein_primary_healthy = True
         except (httpx.HTTPError, ValueError, OSError):
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
                          "host": upstream.host, "manifest": "unavailable"})
