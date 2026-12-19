@@ -1,68 +1,84 @@
 # MyAudioSources
 
-A source-agnostic audio discovery and delivery engine for ReChord and BitChord. It searches modular source adapters, evaluates recording identity and measured audio evidence, then falls back to curated providers only when broad discovery has no suitable verified match.
+MyAudioSources is a source-agnostic audio discovery and delivery project for ReChord and BitChord. It separates provider discovery, recording-identity checks, media evidence, stream delivery, and fallback policy.
 
-## Project status
+## Current status
 
-The ReChord gateway is deployed and has user-confirmed Muzo search, stream-resolution, and playback tests. Provider discovery and publication remain safety-gated: a healthy manifest does not prove search, stream resolution, playback, compatibility, or audio quality.
+- The ReChord-compatible gateway is deployed at the configured Render service.
+- The current production gateway proxies the existing Serein and Muzo add-ons using provider- and instance-scoped track IDs. Serein remains ahead of Muzo; Muzo remains the last curated fallback.
+- The gateway does not execute upstream add-on code or download audio. It resolves provider streams and returns the provider's stream metadata.
+- Upstream HTTPS requests are restricted to configured hosts, DNS-validated at connection time, pinned to the validated destination IP, checked using the original TLS hostname, and protected by response-size and timeout limits.
+- The discovery engine has separate metadata enrichment, candidate identity checks, evidence ranking, diagnostics, and an explicit adapter registry. It is not yet the production playback route.
+- A real ReChord playback/seek test has passed for one Serein alternate stream. This is a single-track/device qualification, not a universal compatibility or lossless guarantee.
+- Audius and Internet Archive remain experimental and are not enabled in the production provider registry.
 
-## Goals
+A passing manifest or CI run is not proof of a working stream. Provider qualification requires identity checks, stream resolution, bounded media inspection, and real-app playback testing where applicable.
 
-- Discover candidate providers from documented, attributable sources.
-- Track ReChord and BitChord compatibility independently.
-- Validate metadata and provenance before publication.
-- Monitor declared HTTPS manifests without executing provider code.
-- Keep changes reviewable, versioned, and reversible.
-- Use Google Drive optionally for temporary discovery records and metrics, without making live playback depend on Drive.
+## Architecture
 
-## Repository layout
-
-- catalog/providers.json — published provider catalog.
-- database/provider-database.template.json — initial temporary provider database seed.
-- schemas/provider-database.schema.json — temporary database record contract.
-- audio_engine/core.py — provider-neutral candidate matching, evidence ranking, and staged fallback orchestration.
-- audio_engine/registry.py — explicit registration of reviewed source adapters; no dynamic code loading.
-- audio_engine/http_json_adapter.py — reusable, host-pinned JSON API adapter for reviewed connectors.
-- audio_engine/audius.py — Audius public-catalog discovery adapter; gated/unlisted tracks excluded.
-- schemas/http-json-source-adapter.schema.json — trusted configuration contract for compatible JSON APIs.
-- audio_engine/media_probe.py — bounded media-byte inspection and FLAC STREAMINFO extraction.
-- docs/AUDIO-SOURCE-ENGINE.md — source discovery, integrity, quality, and fallback architecture.
-- addon_server/drive_store.py — optional Google Drive OAuth/JSON storage adapter.
-- scripts/sync_drive_cache.py — optional scheduled snapshot sync to Google Drive.
-- docs/DRIVE-STORAGE.md — Drive setup, retention and safety policy.
-- schemas/provider.schema.json — published provider record contract.
-- scripts/validate_catalog.py — deterministic catalog validation.
-- scripts/audius_smoke_test.py — manual bounded Audius search/stream probe; no media downloads.
-- scripts/healthcheck.py — conservative manifest availability check.
-- .github/workflows/ — CI and scheduled maintenance.
+- `audio_engine/core.py` — candidate identity, version checks, media-evidence ranking, and staged discovery.
+- `audio_engine/metadata.py` — metadata-enrichment protocol and MusicBrainz adapter.
+- `audio_engine/registry.py` — explicit registration of reviewed source adapters; no dynamic code loading.
+- `audio_engine/http_json_adapter.py` — reusable HTTPS JSON adapter for reviewed connectors.
+- `audio_engine/media_probe.py` — bounded media-prefix inspection and FLAC STREAMINFO parsing.
+- `audio_engine/media_range_probe.py` — bounded non-zero byte-range verification.
+- `audio_engine/audius.py` — experimental public-catalog discovery adapter.
+- `audio_engine/internet_archive.py` — experimental Internet Archive adapter with conservative rights-metadata filtering.
+- `addon_server/app.py` — ReChord-compatible gateway and provider proxy.
+- `addon_server/drive_store.py` — optional Google Drive JSON persistence for metadata, reports, and aggregate metrics.
+- `catalog/providers.json` — published provider catalog.
+- `database/provider-database.template.json` — local seed for the temporary provider database.
+- `schemas/` — catalog, database, and adapter configuration contracts.
+- `scripts/` — catalog validation, discovery, provider checks, and bounded smoke tests.
+- `.github/workflows/` — CI, scheduled monitoring, and manual qualification workflows.
 
 ## Local validation
 
 Requires Python 3.11+.
 
 ```bash
-python scripts/discover_candidates.py
-python scripts/validate_catalog.py
-python scripts/healthcheck.py --catalog catalog/providers.json
+pip install -r addon_server/requirements.txt
+python -m py_compile scripts/*.py addon_server/*.py audio_engine/*.py tests/*.py
 python -m unittest discover -s tests -v
+python scripts/score_candidates.py
+python scripts/provider_validator.py
+python scripts/validate_catalog.py
 ```
 
-## Google Drive temporary database
+GitHub Actions runs these checks on relevant repository changes. Live provider workflows are separate and can fail when an upstream is temporarily unavailable.
 
-Drive is an optional persistence adapter for provider metadata, candidate snapshots, reports, and aggregate metrics. It does not store media, signed stream URLs, OAuth credentials, or private manifest URL values. Configure the GOOGLE_DRIVE_* environment variables only after following docs/DRIVE-STORAGE.md. Cleanup is dry-run by default. The scheduled discovery workflow can sync the seed provider database, candidate snapshots, and quality metrics to Drive when the four GOOGLE_DRIVE_* GitHub Actions secrets are configured. Render can separately use the same credentials for gateway-side persistence. Live search and playback do not depend on Drive.
+## ReChord gateway deployment
 
-## AI setup
+Deployment instructions and runtime configuration are in [docs/RECHORD-GATEWAY.md](docs/RECHORD-GATEWAY.md). The Render Blueprint is `render.yaml`.
 
-Add GEMINI_API_KEY as a GitHub Actions repository secret. The scheduled discovery workflow uses Gemini to assess only public candidate metadata. If the secret is absent or the API is unavailable, deterministic discovery and validation continue. See docs/OPERATIONS.md for limits and privacy boundaries.
+Runtime provider manifest URLs must be supplied through Render environment variables:
+- `SEREIN_ADDON_URL`
+- `SEREIN_ALT_ADDON_URL` (optional)
+- `MUZO_ADDON_URL`
 
-## Automation boundary
+Never commit private manifest URLs, API keys, OAuth credentials, signed media URLs, or other secrets.
 
-Automation may discover candidates and propose metadata updates. It does not run third-party provider code, access user credentials, or certify playback or lossless quality. Generated changes must pass deterministic validation before publication.
+The gateway exposes:
+- `/healthz` — process health.
+- `/manifest.json` — ReChord add-on manifest.
+- `/search` — search through configured providers; optional `provider=serein|muzo` isolates diagnostics.
+- `/stream/{track_id}` — resolve the exact provider instance encoded in a search result.
+- `/status` — sanitized provider, database, and aggregate health information.
 
-## Audio source engine foundation\n\nThe initial provider-neutral engine is in place. It defines a modular adapter contract, compares candidates using ISRC/title/artist/duration, and ranks only candidates with a stream URL plus measured transport or media evidence. Resolver-declared quality labels are kept separate from measured evidence. Live source adapters and the bounded media-byte verifier are the next implementation stages; this foundation is not yet wired into production playback.\n\n## ReChord gateway
+## Optional Google Drive persistence
 
-A ReChord-compatible HTTP gateway is implemented in addon_server/. It exposes /manifest.json, /search, and /stream/{id}, with provider-isolated track IDs. Deployment instructions are in docs/RECHORD-GATEWAY.md.
+Drive stores provider metadata, temporary discovery records, reports, and aggregate metrics only. It must not store media, signed stream URLs, private manifest URL values, or OAuth credentials. Live playback does not depend on Drive. See [docs/DRIVE-STORAGE.md](docs/DRIVE-STORAGE.md).
 
+## Safety and quality boundaries
 
-- audio_engine/internet_archive.py — conservative Internet Archive public-audio fallback adapter; restricted items and unknown/non-permissive rights are excluded.
-- scripts/internet_archive_smoke_test.py — manual bounded Internet Archive search and stream probe.
+- Do not bypass DRM, authentication, anti-bot controls, geographic restrictions, subscription requirements, or other access restrictions.
+- Do not scrape or repurpose catalog services in ways their terms prohibit, and do not use restricted catalogs as general ML training data.
+- Provider-declared codec, sample rate, bit depth, bitrate, and quality labels are claims until independently verified.
+- A FLAC header/STREAMINFO check does not prove full-file integrity or lossless provenance.
+- Bounded byte-range support is transport evidence, not proof of accurate timeline seeking.
+- Experimental providers stay out of production until identity, legal/use eligibility, reliability, and ReChord compatibility gates are satisfied.
+- Keep the working production fallback order stable unless a provider has passed the required qualification gates.
+
+## Project roadmap
+
+See [docs/DISCOVERY-ENGINE-ROADMAP.md](docs/DISCOVERY-ENGINE-ROADMAP.md) for completed milestones, known integration gaps, source eligibility, and release gates.
