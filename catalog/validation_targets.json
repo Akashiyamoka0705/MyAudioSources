@@ -5,7 +5,7 @@
       "candidate": "Serein Ephemera (private user instance)",
       "client": "bitchord",
       "manifestUrlEnv": "SEREIN_ADDON_URL",
-      "allowedHost": "serein-alt.gaury.dev",
+      "allowedHost": "serein.gaury.dev",
       "searchQuery": "Yellow Coldplay",
       "streamTrackId": "sr_b2c2e5a915804fa9945c84507d642251"
     },
@@ -13,7 +13,7 @@
       "candidate": "Serein alternate portal private instance",
       "client": "bitchord",
       "manifestUrlEnv": "SEREIN_ALT_ADDON_URL",
-      "allowedHost": "serein.gaury.dev",
+      "allowedHost": "serein-alt.gaury.dev",
       "searchQuery": "Yellow Coldplay"
     },
     {
@@ -35,7 +35,7 @@
       "candidate": "Serein Ephemera (user-confirmed ReChord playback)",
       "client": "rechord",
       "manifestUrlEnv": "SEREIN_ADDON_URL",
-      "allowedHost": "serein-alt.gaury.dev",
+      "allowedHost": "serein.gaury.dev",
       "searchQuery": "Yellow Coldplay",
       "streamTrackId": "sr_b2c2e5a915804fa9945c84507d642251"
     },
@@ -43,7 +43,7 @@
       "candidate": "Serein alternate portal private instance",
       "client": "rechord",
       "manifestUrlEnv": "SEREIN_ALT_ADDON_URL",
-      "allowedHost": "serein.gaury.dev",
+      "allowedHost": "serein-alt.gaury.dev",
       "searchQuery": "Yellow Coldplay"
     },
     {
