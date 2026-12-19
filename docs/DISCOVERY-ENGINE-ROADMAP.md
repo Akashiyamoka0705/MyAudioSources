@@ -12,9 +12,9 @@ Build a source-agnostic discovery and verification engine. Do not make a fixed p
 
 Metadata services identify recordings and improve matching. They do not count as playable audio sources.
 
-Initial candidates:
+Initial candidates (reviewed 2026-12-19):
 - **MusicBrainz** — recording, artist, release, and ISRC lookup. Public API requires a meaningful User-Agent and no more than one request per second per application. Free service use is non-commercial; commercial use requires the applicable plan. Do not treat a MusicBrainz result as evidence that audio exists.
-- **ListenBrainz datasets** — potentially useful for recording search, similarity, and mapping a MusicBrainz recording to service identifiers. Treat each dataset endpoint as an optional enrichment source; do not assume a mapped service identifier has a playable stream.
+- **ListenBrainz** — useful for community listening statistics, recommendations, and metadata display, but its current artist/recording-to-MBID lookup endpoint now requires a user token. Since MusicBrainz already provides the public recording/ISRC lookup needed by this engine, defer ListenBrainz integration unless a specific public endpoint adds distinct value. Never collect or embed a user's ListenBrainz token just to duplicate MusicBrainz lookup.
 
 Implemented foundation: `audio_engine/metadata.py` now defines a separate metadata-enrichment protocol and a MusicBrainz adapter for recording search and ISRC lookup. It returns metadata-only records, enforces a one-request-per-second schedule per adapter instance, and never returns playable URLs. Candidate corroboration is now wired into `find_best_audio` as an optional metadata-enrichment stage. It enriches up to five candidates per source, flags conflicting ISRC/title/artist/duration/version metadata, and keeps metadata failures non-fatal.
 
