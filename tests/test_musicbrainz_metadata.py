@@ -1,6 +1,5 @@
 import asyncio
 import unittest
-from unittest.mock import patch
 
 import httpx
 
@@ -61,12 +60,10 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         adapter = MusicBrainzMetadataAdapter(client)
         try:
-            with patch("audio_engine.metadata.asyncio.sleep", new_callable=lambda: asyncio.sleep):
-                # Calls are intentionally sequential here; the lock still guards
-                # concurrent callers in production.
-                await adapter.search("one")
-                await adapter.search("two")
+            await adapter.search("one")
+            await adapter.search("two")
             self.assertEqual(len(times), 2)
+            self.assertGreaterEqual(times[1] - times[0], 0.9)
         finally:
             await client.aclose()
 
