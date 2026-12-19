@@ -52,20 +52,22 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.aclose()
 
-    async def test_rate_limit_serializes_requests(self):
+    async def test_rate_limit_is_shared_across_adapter_instances(self):
         times = []
         def handler(request):
             times.append(asyncio.get_running_loop().time())
             return httpx.Response(200, json={"recordings": []})
-        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-        adapter = MusicBrainzMetadataAdapter(client)
+        client_one = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        client_two = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        adapter_one = MusicBrainzMetadataAdapter(client_one)
+        adapter_two = MusicBrainzMetadataAdapter(client_two)
         try:
-            await adapter.search("one")
-            await adapter.search("two")
+            await asyncio.gather(adapter_one.search("one"), adapter_two.search("two"))
             self.assertEqual(len(times), 2)
-            self.assertGreaterEqual(times[1] - times[0], 0.9)
+            self.assertGreaterEqual(max(times) - min(times), 0.9)
         finally:
-            await client.aclose()
+            await client_one.aclose()
+            await client_two.aclose()
 
 
     async def test_candidate_enrichment_accepts_exact_isrc_without_changing_stream(self):
