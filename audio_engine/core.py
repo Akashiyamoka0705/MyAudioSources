@@ -115,7 +115,7 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match):
                         candidate.declared_sample_rate = resolved.get("sampleRate", candidate.declared_sample_rate)
                         candidate.declared_bit_depth = resolved.get("bitDepth", candidate.declared_bit_depth)
                         extra = resolved.get("evidence")
-                        if isinstance(extra, Mapping): candidate.evidence.update(dict(extra))
+                        if isinstance(extra, Mapping): candidate.evidence["resolverEvidence"] = dict(extra)
                     if candidate.stream_url and probe_candidate:
                         probe = await probe_candidate(candidate)
                         if isinstance(probe, Mapping): candidate.evidence.update(dict(probe))
