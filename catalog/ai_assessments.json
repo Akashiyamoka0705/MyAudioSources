@@ -1,9 +1,44 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T01:08:34+00:00",
+  "generatedAt": "2026-12-19T01:09:36+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
-  "status": "unavailable",
-  "assessments": [],
-  "reason": "provider_service_error"
+  "status": "completed",
+  "assessments": [
+    {
+      "fullName": "aiskendi/pencarimovie-server",
+      "relevance": "uncertain",
+      "risk": "review",
+      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions BitChord, but functions as a general media bridge and downloader rather than a dedicated music source add-on.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "queenofchess089-creator/bitchord-flac-addon",
+      "relevance": "relevant",
+      "risk": "elevated",
+      "summary": "Add-on repository targeting BitChord with manifest evidence present, but lacks a license and tests.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "James-cryto/Add-on-for-bitchord-",
+      "relevance": "relevant",
+      "risk": "elevated",
+      "summary": "Self-hosted add-on for BitChord under development, showing manifest evidence but flagged for credential forwarding to dynamic URL and missing license.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "emperorgosu21-coder/archive-lossless-addon",
+      "relevance": "relevant",
+      "risk": "elevated",
+      "summary": "Internet Archive WAV and FLAC music source for ReChord, exhibiting manifest evidence with elevated risk due to missing license and string-only access restriction check.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "TheJArzelle/octave-rechord-addon",
+      "relevance": "relevant",
+      "risk": "elevated",
+      "summary": "Octave music source add-on for ReChord with manifest evidence, but missing a license and flagged for preview-audio-only signal.",
+      "recommendation": "manual_review"
+    }
+  ]
 }
