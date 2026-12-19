@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T01:29:00+00:00",
+  "generatedAt": "2026-12-19T05:55:37+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
@@ -9,35 +9,35 @@
       "fullName": "aiskendi/pencarimovie-server",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions BitChord support.",
+      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader mentioning BitChord and other media players.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "candraprasetya/cansic",
+      "relevance": "uncertain",
+      "risk": "review",
+      "summary": "Studio web music player and browser extension inspired by BitChord.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "queenofchess089-creator/bitchord-flac-addon",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Add-on for BitChord focused on FLAC streaming sources with missing license and tests.",
+      "summary": "Add-on for BitChord without an explicit license and lacking tests.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "James-cryto/Add-on-for-bitchord-",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Self-hosted add-on under development for BitChord exhibiting critical credential forwarding findings.",
+      "summary": "Developing a self-hosted add-on for BitChord with critical credential forwarding findings and no license.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "emperorgosu21-coder/archive-lossless-addon",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Internet Archive audio source for ReChord with elevated risk due to missing license and static findings.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "TheJArzelle/octave-rechord-addon",
-      "relevance": "relevant",
-      "risk": "elevated",
-      "summary": "Octave music source add-on for ReChord with preview-only signals and missing license.",
+      "summary": "Internet Archive source add-on for ReChord with elevated inspection risk and no license.",
       "recommendation": "manual_review"
     }
   ]

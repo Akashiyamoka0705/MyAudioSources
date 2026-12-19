@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T01:28:59+00:00",
+  "generatedAt": "2026-12-19T05:55:36+00:00",
   "status": "completed",
   "inspectedCount": 7,
   "inspections": [
@@ -11,6 +11,24 @@
       "licenseSpdxId": "MIT",
       "fileCountInspected": 6,
       "repositoryFileCount": 264,
+      "hasTests": true,
+      "hasManifestEvidence": true,
+      "findings": [
+        {
+          "code": "no_static_flags",
+          "severity": "review",
+          "detail": "No configured static indicators were found; this is not a security or compatibility certification."
+        }
+      ],
+      "reviewState": "not_approved"
+    },
+    {
+      "fullName": "candraprasetya/cansic",
+      "inspectionStatus": "completed",
+      "riskLevel": "review",
+      "licenseSpdxId": "GPL-3.0",
+      "fileCountInspected": 6,
+      "repositoryFileCount": 1257,
       "hasTests": true,
       "hasManifestEvidence": true,
       "findings": [
@@ -148,29 +166,6 @@
           "code": "manifest_evidence_not_found",
           "severity": "review",
           "detail": "No manifest file or obvious manifest route reference was found in inspected text."
-        }
-      ],
-      "reviewState": "not_approved"
-    },
-    {
-      "fullName": "TheJArzelle/octave-rechord-addon",
-      "inspectionStatus": "completed",
-      "riskLevel": "elevated",
-      "licenseSpdxId": null,
-      "fileCountInspected": 6,
-      "repositoryFileCount": 12,
-      "hasTests": true,
-      "hasManifestEvidence": true,
-      "findings": [
-        {
-          "code": "license_not_found",
-          "severity": "elevated",
-          "detail": "No repository license identifier or common LICENSE file was found."
-        },
-        {
-          "code": "preview_audio_only_signal",
-          "severity": "review",
-          "detail": "Inspected text indicates preview MP3 playback; do not classify it as full-track or lossless service."
         }
       ],
       "reviewState": "not_approved"
