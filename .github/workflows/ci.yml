@@ -9,6 +9,7 @@ on:
       - "tests/**"
       - "protocol/**"
       - "addon_server/**"
+      - "audio_engine/**"
       - "render.yaml"
       - "docs/RECHORD-GATEWAY.md"
       - ".github/workflows/ci.yml"
@@ -40,7 +41,7 @@ jobs:
       - name: Install gateway runtime and test dependencies
         run: pip install -r addon_server/requirements.txt
       - name: Compile Python scripts, gateway and tests
-        run: python -m py_compile scripts/*.py addon_server/*.py tests/*.py
+        run: python -m py_compile scripts/*.py addon_server/*.py audio_engine/*.py tests/*.py
       - name: Parse GitHub Actions workflow YAML
         run: |
           ruby -e 'require "yaml"; Dir.glob(".github/workflows/*.yml").each { |path| YAML.load_file(path, aliases: true); puts "Validated #{path}" }'
