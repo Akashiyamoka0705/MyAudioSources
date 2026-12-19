@@ -118,7 +118,7 @@ jobs:
               "gateway": "reachable",
               "providerDatabase": status.get("providerDatabase", {}),
               "providers": provider_rows,
-              "probePolicy": "Manifest-only monitoring; no provider searches or Muzo credits consumed."
+              "probePolicy": "The 15-minute monitor is manifest-only. A separate six-hour Serein-only probe performs a fixed search and stream-resolution check; Muzo is excluded."
           }
           Path("provider-health-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
