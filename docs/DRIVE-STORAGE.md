@@ -26,6 +26,14 @@ Cleanup triggers only when account storage usage exceeds 80%, and targets 70%. I
 
 Initial retention: candidates 7 days, discovery reports 14 days, failure reports 14 days, aggregate metrics 60 days. Cleanup is not enabled in production until OAuth and folder isolation have been verified.
 
-## Failure behavior and current boundary
+## Scheduled discovery integration
 
-Drive errors must not clear the in-memory catalog or block gateway search/stream routes. This commit adds the schema, seed database, and storage adapter primitives. It does not yet connect Drive to Render or the daily discovery workflow. OAuth credentials are not configured yet, and no Drive files have been created.
+The daily GitHub Actions discovery workflow runs `scripts/sync_drive_cache.py` after candidate validation. Add the same four values as private GitHub Actions repository secrets (Settings → Secrets and variables → Actions): `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`, and `GOOGLE_DRIVE_FOLDER_ID`. Do not put values in workflow YAML or commit them. With all four secrets absent, Drive sync is skipped and discovery still completes. A partial or invalid configuration is reported without printing credential values; transient Drive errors do not discard the GitHub-hosted candidate catalog.
+
+Each successful sync stores the protected provider database and last-known-good copy, the latest candidate set, a dated candidate snapshot, quality metrics when present, and a compact run report. It stores metadata only—not media, signed stream URLs, OAuth tokens, or private provider endpoint values. The workflow's cleanup check is dry-run only and never deletes files.
+
+Render has matching optional `GOOGLE_DRIVE_*` environment-variable entries in `render.yaml`. Configure those privately in the Render service dashboard only if gateway-side Drive access is wanted.
+
+## Failure behavior and safety boundary
+
+Drive errors never clear the GitHub repository's catalog and do not block the gateway's search/stream routes. Google Drive is a secondary cache; GitHub remains the versioned source of truth. The gateway continues to use its configured provider environment variables for live routing. No provider is promoted based solely on discovery metadata.
