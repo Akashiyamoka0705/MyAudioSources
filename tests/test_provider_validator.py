@@ -5,7 +5,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts.provider_validator import (
-    ValidationError, validate_target, validate_one, fetch_json, assert_public_dns
+    ValidationError, validate_target, validate_one, fetch_json, assert_public_dns,
+    has_required_failures
 )
 
 
@@ -33,6 +34,17 @@ class ProviderValidatorTests(unittest.TestCase):
             {item["allowedHost"] for item in rechord},
             {"serein-alt.gaury.dev", "serein.gaury.dev", "bitchord-addon.kouzu.in"},
         )
+
+    def test_optional_diagnostic_failure_does_not_fail_required_gate(self):
+        targets = [{"required": False}, {"required": True}]
+        results = [{"status": "failed"}, {"status": "passed"}]
+        self.assertFalse(has_required_failures(targets, results))
+        results[1] = {"status": "failed"}
+        self.assertTrue(has_required_failures(targets, results))
+
+    def test_required_flag_must_be_boolean(self):
+        with self.assertRaisesRegex(ValidationError, "required_must_be_boolean"):
+            validate_target(self.target(required="false"))
 
     def test_exact_https_host_allowlist_required(self):
         validate_target(self.target())
