@@ -4,7 +4,7 @@ import unittest
 import httpx
 
 from audio_engine.metadata import (
-    MetadataAdapterError, MusicBrainzMetadataAdapter,
+    MetadataAdapterError, MetadataRecord, MusicBrainzMetadataAdapter, enrich_candidate_metadata,
 )
 
 
@@ -66,6 +66,41 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
             self.assertGreaterEqual(times[1] - times[0], 0.9)
         finally:
             await client.aclose()
+
+
+    async def test_candidate_enrichment_accepts_exact_isrc_without_changing_stream(self):
+        from audio_engine.core import Candidate
+        candidate = Candidate("audius", "Audius", "discovery", "track-1", "Example Song",
+                              "Example Artist", duration_seconds=201, isrc="USAAA2400001",
+                              stream_url="https://media.example/audio.mp3")
+        record = MetadataRecord("musicbrainz", "mb-1", "Example Song", "Example Artist",
+                                duration_seconds=201, isrcs=("USAAA2400001",))
+        evidence = enrich_candidate_metadata(candidate, [record])
+        self.assertEqual(evidence["metadata_status"], "corroborated")
+        self.assertEqual(evidence["metadata_match_type"], "isrc_exact")
+        self.assertEqual(candidate.stream_url, "https://media.example/audio.mp3")
+
+    async def test_candidate_enrichment_flags_conflicting_isrc(self):
+        from audio_engine.core import Candidate
+        candidate = Candidate("audius", "Audius", "discovery", "track-1", "Example Song",
+                              "Example Artist", duration_seconds=201, isrc="USAAA2400001")
+        record = MetadataRecord("musicbrainz", "mb-2", "Example Song", "Example Artist",
+                                duration_seconds=201, isrcs=("USBBB2400002",))
+        evidence = enrich_candidate_metadata(candidate, [record])
+        self.assertEqual(evidence["metadata_status"], "conflict")
+        self.assertEqual(evidence["metadata_conflict"], "isrc_mismatch")
+
+    async def test_candidate_enrichment_requires_close_title_artist_and_duration(self):
+        from audio_engine.core import Candidate
+        candidate = Candidate("audius", "Audius", "discovery", "track-1", "Example Song",
+                              "Example Artist", duration_seconds=201)
+        good = MetadataRecord("musicbrainz", "mb-good", "Example Song", "Example Artist",
+                              duration_seconds=204)
+        wrong_duration = MetadataRecord("musicbrainz", "mb-bad", "Example Song", "Example Artist",
+                                         duration_seconds=230)
+        evidence = enrich_candidate_metadata(candidate, [wrong_duration, good])
+        self.assertEqual(evidence["metadata_status"], "corroborated")
+        self.assertEqual(evidence["metadata_record_id"], "mb-good")
 
     async def test_redirect_is_not_followed(self):
         def handler(request):
