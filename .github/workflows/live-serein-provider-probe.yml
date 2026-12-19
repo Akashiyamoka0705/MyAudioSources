@@ -316,7 +316,7 @@ jobs:
                              and item["searchOutcome"] == "success"), None)
           if successful is None:
               raise SystemExit("Neither Serein priority endpoint returned search results.")
-          if successful["streamOutcome"] != "success" or successful["transportOutcome"] not in {"success", "manifest_only"}:
+          if successful["streamOutcome"] != "success" or successful["transportOutcome"] not in {"success", "manifest_only", "segment_success"}:
               raise SystemExit("The selected Serein endpoint failed stream resolution or transport inspection.")
           PY
       - name: Upload provider-instance outcome artifact
