@@ -38,6 +38,25 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.aclose()
 
+    async def test_search_preserves_artist_credit_join_phrases(self):
+        payload = {"recordings": [{
+            "id": "recording-credit", "title": "Example Song", "length": 201000,
+            "artist-credit": [
+                {"name": "Daft Punk", "joinphrase": " feat. "},
+                {"name": "Pharrell Williams", "joinphrase": " & "},
+                {"name": "Nile Rodgers", "joinphrase": ""},
+            ],
+        }]}
+        client = httpx.AsyncClient(transport=httpx.MockTransport(
+            lambda request: httpx.Response(200, json=payload)))
+        adapter = MusicBrainzMetadataAdapter(client)
+        try:
+            rows = await adapter.search("Example Song")
+            self.assertEqual(rows[0].artist,
+                             "Daft Punk feat. Pharrell Williams & Nile Rodgers")
+        finally:
+            await client.aclose()
+
     async def test_isrc_lookup_validates_input_and_uses_isrc_endpoint(self):
         seen = {}
         def handler(request):
