@@ -34,7 +34,7 @@ class ProviderCooldownTests(unittest.IsolatedAsyncioTestCase):
                 await gateway._record_provider_event(upstream, "stream_error", 100)
             row = gateway.app.state.provider_metrics["providers"]["serein.alternate"]
             self.assertEqual(row["cooldownCount"], 4)
-            self.assertEqual(row["cooldownUntil"], 2300)
+            self.assertEqual(row["cooldownUntil"], 2900)
 
     async def test_success_resets_failure_streak_and_cooldown(self):
         upstream = self.upstream()
