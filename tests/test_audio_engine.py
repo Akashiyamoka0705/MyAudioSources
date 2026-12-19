@@ -71,6 +71,24 @@ class AudioEngineTests(unittest.TestCase):
         self.assertGreaterEqual(slightly_lower_match_flac.evidence["matchScore"], 0.78)
         self.assertGreater(stronger_lossy.evidence["matchScore"], slightly_lower_match_flac.evidence["matchScore"])
         self.assertEqual(ranked[0], slightly_lower_match_flac)
+    def test_range_support_breaks_tie_after_measured_quality(self):
+        request = SearchRequest("Song", title="Song", artist="Artist")
+        range_ok = Candidate("a", "A", "discovery", "1", "Song", "Artist", stream_url="https://a")
+        range_ok.evidence.update({"integrity": "verified_flac", "stream_probe": "range_supported"})
+        range_ignored = Candidate("b", "B", "discovery", "2", "Song", "Artist", stream_url="https://b")
+        range_ignored.evidence.update({"integrity": "verified_flac", "stream_probe": "range_ignored"})
+        ranked = rank_candidates(request, [range_ignored, range_ok])
+        self.assertEqual(ranked[0], range_ok)
+        self.assertEqual(range_ok.evidence["transportEvidence"], "range_supported")
+        self.assertEqual(range_ignored.evidence["transportEvidence"], "range_ignored")
+
+    def test_range_ignored_candidate_remains_eligible_when_media_is_verified(self):
+        item = Candidate("x", "X", "discovery", "1", "Song", "Artist", stream_url="https://x")
+        item.evidence.update({"integrity": "valid_media_container", "stream_probe": "range_ignored"})
+        ranked = rank_candidates(SearchRequest("Song", title="Song", artist="Artist"), [item])
+        self.assertEqual(ranked, [item])
+        self.assertEqual(item.evidence["transportRank"], 1)
+
     def test_no_stream_is_ineligible(self):
         item = Candidate("x", "X", "discovery", "1", "Song")
         item.evidence["integrity"] = "verified_flac"
