@@ -140,6 +140,22 @@ class ProviderValidatorTests(unittest.TestCase):
             {"codec": "flac"},
         )
 
+    def test_first_search_result_is_used_for_stream_validation(self):
+        calls = []
+        def fake_fetch(url):
+            calls.append(url)
+            if url.endswith("/manifest.json"):
+                return {"id":"id","name":"name","version":"1","resources":["search"]}
+            if "/search?" in url:
+                return {"tracks":[{"id":"fresh-track-id","title":"test"}]}
+            if "/stream/" in url:
+                self.assertTrue(url.endswith("/stream/fresh-track-id"))
+                return {"url":"https://cdn.example.net/audio.flac"}
+            raise AssertionError("unexpected endpoint")
+        result = validate_one(self.target(streamTrackId="first_search_result"), fake_fetch)
+        self.assertEqual(result["status"], "passed")
+        self.assertTrue(calls[-1].endswith("/stream/fresh-track-id"))
+
     def test_without_explicit_track_id_is_partial_not_passed(self):
         def fake_fetch(url):
             if url.endswith("/manifest.json"):
