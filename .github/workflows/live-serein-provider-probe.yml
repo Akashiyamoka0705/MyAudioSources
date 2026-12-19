@@ -32,7 +32,7 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
         run: |
           python - <<'PY'
-          import json, os, urllib.parse, urllib.request
+          import json, os, urllib.error, urllib.parse, urllib.request
           from audio_engine.media_probe import probe_media_url
           from audio_engine.media_range_probe import probe_media_range
 
@@ -54,6 +54,7 @@ jobs:
               "q": query,
               "provider": "serein",
           })
+          stage = "gateway_search"
           try:
               result = get_json(search_url)
               tracks = result.get("tracks", [])
@@ -68,6 +69,7 @@ jobs:
                   raise SystemExit(1)
 
               track_id = urllib.parse.quote(track["id"], safe=".")
+              stage = "gateway_stream_resolution"
               stream = get_json(base + "/stream/" + track_id)
               media_url = stream.get("url")
               if not isinstance(media_url, str) or not media_url.startswith("https://"):
@@ -76,7 +78,9 @@ jobs:
 
               # Inspect only a bounded prefix and a small non-zero byte range.
               # Never log the signed media URL or download the full recording.
+              stage = "media_prefix_probe"
               prefix = probe_media_url(media_url)
+              stage = "media_nonzero_range_probe"
               seek = probe_media_range(media_url)
               summary = {
                   "provider": "serein",
@@ -108,7 +112,10 @@ jobs:
                   f.write("> Serein-only probe. Muzo was explicitly excluded. At most 64 KiB plus 16 KiB are inspected. The media URL is not logged. This does not certify ReChord player compatibility or timeline seeking.\n")
           except SystemExit:
               raise
+          except urllib.error.HTTPError as exc:
+              print("::error::Serein live probe failed during " + stage + " (HTTP " + str(exc.code) + ").")
+              raise SystemExit(1)
           except Exception as exc:
-              print("::error::Serein live probe failed (" + type(exc).__name__ + ").")
+              print("::error::Serein live probe failed during " + stage + " (" + type(exc).__name__ + ").")
               raise SystemExit(1)
           PY
