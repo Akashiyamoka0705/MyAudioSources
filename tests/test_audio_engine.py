@@ -27,6 +27,14 @@ class AudioEngineTests(unittest.TestCase):
         lossy = Candidate("b", "B", "discovery", "2", "Song", "Artist", stream_url="https://b")
         lossy.evidence["integrity"] = "verified_lossy"
         self.assertEqual(rank_candidates(req, [lossy, flac])[0], flac)
+    def test_correct_recording_ranks_above_better_codec_on_weak_match(self):
+        request = SearchRequest("Song", title="Song", artist="Artist")
+        exact_lossy = Candidate("a", "A", "discovery", "1", "Song", "Artist", stream_url="https://a")
+        exact_lossy.evidence["integrity"] = "verified_lossy"
+        weak_flac = Candidate("b", "B", "discovery", "2", "Song (Live Remix)", "Other Artist", stream_url="https://b")
+        weak_flac.evidence["integrity"] = "verified_flac"
+        ranked = rank_candidates(request, [weak_flac, exact_lossy], minimum_match=0.5)
+        self.assertEqual(ranked[0], exact_lossy)
     def test_no_stream_is_ineligible(self):
         item = Candidate("x", "X", "discovery", "1", "Song")
         item.evidence["integrity"] = "verified_flac"
