@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-serein-provider-probe
+  group: live-serein-provider-instance-probe
   cancel-in-progress: true
 
 jobs:
