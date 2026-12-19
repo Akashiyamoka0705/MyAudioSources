@@ -409,5 +409,35 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         self.assertGreaterEqual(shared.reservations[1] - shared.reservations[0], 900)
 
 
+    async def test_candidate_enrichment_marks_equally_strong_recordings_ambiguous(self):
+        from audio_engine.metadata import MetadataRecord, enrich_candidate_metadata
+        candidate = Candidate("test", "Test", "discovery", "track-1",
+                              "Example Song", "Example Artist",
+                              duration_seconds=201)
+        records = [
+            MetadataRecord("musicbrainz", "recording-a", "Example Song",
+                           "Example Artist", duration_seconds=201),
+            MetadataRecord("musicbrainz", "recording-b", "Example Song",
+                           "Example Artist", duration_seconds=201),
+        ]
+        evidence = enrich_candidate_metadata(candidate, records)
+        self.assertEqual(evidence["metadata_status"], "ambiguous")
+        self.assertEqual(evidence["metadata_ambiguity"],
+                         "multiple_equally_strong_recordings")
+        self.assertEqual(evidence["metadata_candidate_record_ids"],
+                         ["recording-a", "recording-b"])
+        self.assertNotIn("metadata_record_id", evidence)
+
+    async def test_candidate_enrichment_accepts_single_unambiguous_recording(self):
+        from audio_engine.metadata import MetadataRecord, enrich_candidate_metadata
+        candidate = Candidate("test", "Test", "discovery", "track-1",
+                              "Example Song", "Example Artist",
+                              duration_seconds=201)
+        record = MetadataRecord("musicbrainz", "recording-a", "Example Song",
+                                "Example Artist", duration_seconds=201)
+        evidence = enrich_candidate_metadata(candidate, [record])
+        self.assertEqual(evidence["metadata_status"], "corroborated")
+        self.assertEqual(evidence["metadata_record_id"], "recording-a")
+
 if __name__ == "__main__":
     unittest.main()
