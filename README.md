@@ -21,6 +21,8 @@ The ReChord gateway is deployed and has user-confirmed Muzo search, stream-resol
 - database/provider-database.template.json — initial temporary provider database seed.
 - schemas/provider-database.schema.json — temporary database record contract.
 - audio_engine/core.py — provider-neutral candidate matching, evidence ranking, and staged fallback orchestration.
+- audio_engine/registry.py — explicit registration of reviewed source adapters; no dynamic code loading.
+- audio_engine/media_probe.py — bounded media-byte inspection and FLAC STREAMINFO extraction.
 - docs/AUDIO-SOURCE-ENGINE.md — source discovery, integrity, quality, and fallback architecture.
 - addon_server/drive_store.py — optional Google Drive OAuth/JSON storage adapter.
 - scripts/sync_drive_cache.py — optional scheduled snapshot sync to Google Drive.
