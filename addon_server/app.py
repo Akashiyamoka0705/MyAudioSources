@@ -4,16 +4,23 @@ This service speaks the ReChord/BitChord HTTP add-on protocol and proxies only
 explicitly configured, host-pinned upstream add-ons. It never executes add-on
 code and never downloads audio media.
 """
+import asyncio
 import base64
 import ipaddress
+import json
 import os
 import socket
+import time
 import urllib.parse
+from datetime import datetime, timezone
+from pathlib import Path
 from dataclasses import dataclass
 from typing import Any
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query
+
+from addon_server.drive_store import GoogleDriveStore
 from fastapi.responses import JSONResponse
 
 MAX_JSON_BYTES = 512 * 1024
@@ -25,6 +32,64 @@ ALLOWED_HOSTS = {
 }
 
 app = FastAPI(title="MyAudioSources ReChord Gateway", version="0.1.0")
+DATABASE_REFRESH_SECONDS = 300
+_database_lock = asyncio.Lock()
+
+
+def _drive_is_configured() -> bool:
+    return all(os.environ.get(key, "").strip() for key in (
+        "GOOGLE_DRIVE_CLIENT_ID", "GOOGLE_DRIVE_CLIENT_SECRET",
+        "GOOGLE_DRIVE_REFRESH_TOKEN", "GOOGLE_DRIVE_FOLDER_ID",
+    ))
+
+
+def _read_local_database() -> dict[str, Any]:
+    path = Path(__file__).resolve().parents[1] / "database" / "provider-database.template.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(value, dict) and value.get("schemaVersion") == 1 and isinstance(value.get("providers"), list):
+            return value
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {"schemaVersion": 1, "providers": []}
+
+
+async def _refresh_provider_database(force: bool = False) -> None:
+    now = time.monotonic()
+    if not force and now - getattr(app.state, "database_last_attempt", 0.0) < DATABASE_REFRESH_SECONDS:
+        return
+    async with _database_lock:
+        now = time.monotonic()
+        if not force and now - getattr(app.state, "database_last_attempt", 0.0) < DATABASE_REFRESH_SECONDS:
+            return
+        app.state.database_last_attempt = now
+        if not hasattr(app.state, "provider_database"):
+            app.state.provider_database = _read_local_database()
+            app.state.database_source = "local_seed"
+            app.state.database_loaded_at = datetime.now(timezone.utc).isoformat()
+        if not _drive_is_configured():
+            app.state.database_status = "not_configured"
+            return
+        try:
+            def load_from_drive():
+                store = GoogleDriveStore()
+                value = store.read_json("providers.json", category="database")
+                if value is None:
+                    value = store.read_json("last_known_good.json", category="backup")
+                return value
+            value = await asyncio.to_thread(load_from_drive)
+            if value is not None:
+                if value.get("schemaVersion") != 1 or not isinstance(value.get("providers"), list):
+                    raise ValueError("provider_database_schema_invalid")
+                app.state.provider_database = value
+                app.state.database_source = "google_drive"
+                app.state.database_loaded_at = datetime.now(timezone.utc).isoformat()
+                app.state.database_status = "connected"
+            else:
+                app.state.database_status = "empty_drive_using_local_seed"
+        except Exception:
+            # Never replace a known-good in-memory catalog with an empty/error result.
+            app.state.database_status = "unavailable_using_last_known_good"
 
 
 @dataclass(frozen=True, repr=False)
@@ -127,6 +192,11 @@ def _decode_track_id(value: str) -> tuple[str, str, str]:
         raise HTTPException(status_code=404, detail="Unknown track identifier") from exc
 
 
+@app.on_event("startup")
+async def initialize_provider_database():
+    await _refresh_provider_database(force=True)
+
+
 @app.get("/healthz")
 async def healthz():
     return {"status": "ok", "service": "MyAudioSources ReChord Gateway"}
@@ -152,6 +222,7 @@ async def search(q: str = Query(default="", max_length=200),
     query = q.strip()
     if not query:
         return {"tracks": []}
+    await _refresh_provider_database()
     upstreams = configured_upstreams()
     if not upstreams:
         raise HTTPException(status_code=503, detail="No providers are configured")
@@ -215,6 +286,7 @@ async def stream(track_id: str,
 @app.get("/status")
 async def status():
     """Safe health summary; no private URL paths, query strings or credentials are returned."""
+    await _refresh_provider_database()
     rows = []
     for upstream in configured_upstreams():
         try:
@@ -225,4 +297,14 @@ async def status():
         except (httpx.HTTPError, ValueError, OSError):
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
                          "host": upstream.host, "manifest": "unavailable"})
-    return {"providers": rows}
+    database = getattr(app.state, "provider_database", _read_local_database())
+    return {
+        "providers": rows,
+        "providerDatabase": {
+            "source": getattr(app.state, "database_source", "local_seed"),
+            "status": getattr(app.state, "database_status", "not_checked"),
+            "recordCount": len(database.get("providers", [])),
+            "lastLoadedAt": getattr(app.state, "database_loaded_at", None),
+            "driveConfigured": _drive_is_configured(),
+        },
+    }
