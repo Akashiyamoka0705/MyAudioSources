@@ -86,15 +86,37 @@ jobs:
               print("::error::Gateway has no configured providers to monitor.")
               raise SystemExit(1)
 
+          # The gateway may intentionally skip the alternate Serein manifest
+          # when the primary is healthy (including when both env vars resolve
+          # to the same private URL). Treat that as healthy for availability
+          # monitoring, but only while the primary manifest is explicitly OK.
+          primary_serein_ok = any(
+              item.get("provider") == "serein"
+              and item.get("instance") == "primary"
+              and item.get("manifest") == "ok"
+              for item in providers
+          )
+
+          def manifest_available(item):
+              state = item.get("manifest")
+              if state == "ok":
+                  return True
+              return (
+                  item.get("provider") == "serein"
+                  and item.get("instance") == "alternate"
+                  and state == "skipped_primary_healthy"
+                  and primary_serein_ok
+              )
+
           unavailable_required = [
               item for item in providers
               if (item.get("provider"), item.get("instance")) in required_instances
-              and item.get("manifest") != "ok"
+              and not manifest_available(item)
           ]
           unavailable_optional = [
               item for item in providers
               if (item.get("provider"), item.get("instance")) not in required_instances
-              and item.get("manifest") != "ok"
+              and not manifest_available(item)
           ]
 
           if unavailable_optional:
