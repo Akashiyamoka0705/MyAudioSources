@@ -64,10 +64,18 @@ def _norm(value: str) -> str:
 
 def match_score(request: SearchRequest, candidate: Candidate):
     reasons = []
-    if request.isrc and candidate.isrc and request.isrc == candidate.isrc:
-        return 1.0, {"identity": "isrc_exact", "reasons": ["isrc_exact"]}
     wanted_title, got_title = _norm(request.title or request.query), _norm(candidate.title)
     wanted_artist, got_artist = _norm(request.artist), _norm(candidate.artist)
+    if request.isrc and candidate.isrc and request.isrc.upper() == candidate.isrc.upper():
+        title_score = SequenceMatcher(None, wanted_title, got_title).ratio() if wanted_title and got_title else 1.0
+        artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio() if wanted_artist and got_artist else 1.0
+        duration_delta = abs(request.duration_seconds - candidate.duration_seconds) if request.duration_seconds and candidate.duration_seconds else 0
+        if title_score < 0.55 or artist_score < 0.45 or duration_delta > 30:
+            return 0.0, {"identity": "isrc_metadata_conflict", "titleScore": round(title_score, 3),
+                         "artistScore": round(artist_score, 3), "durationDelta": round(duration_delta, 3),
+                         "reasons": ["isrc_metadata_conflict"]}
+        return 1.0, {"identity": "isrc_exact", "titleScore": round(title_score, 3),
+                     "artistScore": round(artist_score, 3), "reasons": ["isrc_exact"]}
     title_score = SequenceMatcher(None, wanted_title, got_title).ratio() if wanted_title and got_title else 0.0
     artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio() if wanted_artist and got_artist else (0.5 if not wanted_artist else 0.0)
     score = title_score * 0.72 + artist_score * 0.28
@@ -95,9 +103,12 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
     for item in candidates:
         score, match = match_score(request, item)
         quality_rank, quality_label = evidence_quality(item)
+        metadata = item.evidence.get("metadata_enrichment", {})
+        metadata_conflict = isinstance(metadata, Mapping) and metadata.get("metadata_status") == "conflict"
         item.evidence.update({"match": match, "matchScore": round(score, 3), "qualityRank": quality_rank,
-                              "qualityEvidence": quality_label,
-                              "eligible": bool(item.stream_url and score >= minimum_match and quality_rank >= 1)})
+                              "qualityEvidence": quality_label, "metadataConflict": bool(metadata_conflict),
+                              "eligible": bool(item.stream_url and score >= minimum_match and quality_rank >= 1
+                                               and not metadata_conflict)})
         if item.evidence["eligible"]: eligible.append(item)
     return sorted(eligible, key=lambda x: (-float(x.evidence["matchScore"]), -int(x.evidence["qualityRank"]),
                                           -int(x.duration_seconds is not None), x.source_id, x.track_id))
