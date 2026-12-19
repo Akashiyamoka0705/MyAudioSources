@@ -35,7 +35,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, time, urllib.error, urllib.parse, urllib.request
-          from audio_engine.media_probe import probe_media_url, is_stream_manifest_content_type
+          from audio_engine.media_probe import probe_media_url, is_stream_manifest_content_type, probe_dash_manifest_segments
           from audio_engine.media_range_probe import probe_media_range
 
           base = os.environ["GATEWAY_BASE_URL"].rstrip("/")
@@ -85,7 +85,7 @@ jobs:
                   item.get("providerInstance") == "serein.primary"
                   and item.get("searchOutcome") == "success"
                   and item.get("streamOutcome") == "success"
-                  and item.get("transportOutcome") == "success"
+                  and item.get("transportOutcome") in {"success", "segment_success"}
                   for item in outcomes
               ):
                   outcomes.append({
@@ -127,7 +127,7 @@ jobs:
                   "mediaIntegrity": None,
                   "mediaContentType": None,
           "manifestStructure": None,
-          "manifestStructureStatus": None,
+          "manifestStructureStatus": None,\n                  "dashSegmentProbeStatus": None,\n                  "dashSegmentProbe": None,
                   "prefixHttpStatus": None,
                   "bytesInspected": 0,
                   "prefixRangeStatus": None,
@@ -184,9 +184,26 @@ jobs:
                   # Never log the signed media URL or download the full recording.
                   prefix = probe_media_url(media_url)
                   manifest_only = is_stream_manifest_content_type(prefix.get("content_type"))
+                  dash_segments = None
+                  dash_segment_status = "not_applicable"
+                  if manifest_only and prefix.get("content_type", "").lower() == "application/dash+xml":
+                      try:
+                          dash_segments = probe_dash_manifest_segments(media_url)
+                          dash_segment_status = "success"
+                      except Exception as segment_exc:
+                          # Keep the manifest result distinct from segment delivery.
+                          # Exception messages may contain provider-controlled data;
+                          # report only the exception class.
+                          dash_segment_status = "error_" + type(segment_exc).__name__
                   seek = None if manifest_only else probe_media_range(media_url)
+                  transport_outcome = (
+                      "segment_success" if dash_segment_status == "success"
+                      else ("manifest_only" if manifest_only else "success")
+                  )
                   row.update({
-                      "transportOutcome": "manifest_only" if manifest_only else "success",
+                      "transportOutcome": transport_outcome,
+                      "dashSegmentProbeStatus": dash_segment_status,
+                      "dashSegmentProbe": dash_segments,
                       "detectedCodec": prefix.get("detected_codec"),
                       "detectedContainer": prefix.get("detected_container"),
                       "mediaIntegrity": prefix.get("integrity"),
@@ -253,7 +270,7 @@ jobs:
               "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
-              "note": "Serein is probed main-first; the alternate is contacted only if the main probe is not healthy. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately and does not certify audio-segment delivery. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
+              "note": "Serein is probed main-first; the alternate is contacted only if the main probe is not healthy. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
