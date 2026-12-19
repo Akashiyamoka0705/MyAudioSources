@@ -277,6 +277,25 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         await cached.lookup_isrc("USAAA2400001")
         self.assertEqual([call[0] for call in adapter.calls], ["search", "isrc"])
 
+    async def test_candidate_enrichment_records_exact_release_edition_match(self):
+        from audio_engine.core import Candidate
+        from audio_engine.metadata import MetadataRelease
+        candidate = Candidate("audius", "Audius", "discovery", "track-1",
+                              "Example Song", "Example Artist",
+                              album="Example Album (Deluxe)", duration_seconds=201,
+                              isrc="USAAA2400001")
+        record = MetadataRecord(
+            "musicbrainz", "mb-1", "Example Song", "Example Artist",
+            duration_seconds=201, isrcs=("USAAA2400001",),
+            releases=(MetadataRelease("release-1", "Example Album (Deluxe)",
+                                      release_group_id="group-1"),),
+        )
+        evidence = enrich_candidate_metadata(candidate, [record])
+        self.assertEqual(evidence["metadata_status"], "corroborated")
+        self.assertTrue(evidence["metadata_release_match"])
+        self.assertEqual(evidence["metadata_matching_release_ids"], ["release-1"])
+        self.assertEqual(evidence["metadata_matching_release_group_ids"], ["group-1"])
+
 
 if __name__ == "__main__":
     unittest.main()
