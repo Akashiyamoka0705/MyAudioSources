@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T05:55:37+00:00",
+  "generatedAt": "2026-12-19T08:09:10+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
@@ -9,35 +9,28 @@
       "fullName": "aiskendi/pencarimovie-server",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader mentioning BitChord and other media players.",
+      "summary": "Acts as a self-hosted Telegram MTProto stream bridge and local file downloader rather than a dedicated music search and stream resolution provider for ReChord or BitChord.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "candraprasetya/cansic",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "Studio web music player and browser extension inspired by BitChord.",
+      "summary": "Described as a studio web music player and browser extension inspired by BitChord, making it a standalone player rather than an add-on source.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "queenofchess089-creator/bitchord-flac-addon",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Add-on for BitChord without an explicit license and lacking tests.",
+      "summary": "Targeted add-on for BitChord with manifest evidence present, but lacks a valid software license and tests.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "James-cryto/Add-on-for-bitchord-",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Developing a self-hosted add-on for BitChord with critical credential forwarding findings and no license.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "emperorgosu21-coder/archive-lossless-addon",
-      "relevance": "relevant",
-      "risk": "elevated",
-      "summary": "Internet Archive source add-on for ReChord with elevated inspection risk and no license.",
+      "summary": "A self-hosted add-on under development for BitChord featuring manifest evidence, but flagged with critical inspection findings regarding dynamic URL credential forwarding and missing license.",
       "recommendation": "manual_review"
     }
   ]

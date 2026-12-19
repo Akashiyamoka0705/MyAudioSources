@@ -31,15 +31,15 @@
       "description": "Made for listening, not logging in. Levyra is an open-source music player for Android and Windows, bringing music discovery, synced lyrics, radio and beautiful artwork together. No ads, no tracking, just music ♫",
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
-      "stars": 4149,
-      "pushedAt": "2026-12-19T05:21:46Z",
+      "stars": 4150,
+      "pushedAt": "2026-12-19T07:59:51Z",
       "matchedQueries": [
         "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -54,14 +54,14 @@
       "licenseSpdxId": "MIT",
       "defaultBranch": "master",
       "stars": 637,
-      "pushedAt": "2026-12-19T04:26:18Z",
+      "pushedAt": "2026-12-19T08:06:51Z",
       "matchedQueries": [
         "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -76,7 +76,7 @@
       "licenseSpdxId": "MIT",
       "defaultBranch": "main",
       "stars": 261,
-      "pushedAt": "2026-12-19T03:41:57Z",
+      "pushedAt": "2026-12-19T07:16:31Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme",
         "BitChord music source in:name,description,readme"
@@ -84,7 +84,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "eligible",
       "clientTargets": [
         "bitchord"
@@ -108,7 +108,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -130,7 +130,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -145,14 +145,14 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
       "stars": 109,
-      "pushedAt": "2026-12-18T22:30:06Z",
+      "pushedAt": "2026-12-19T07:58:33Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -169,7 +169,7 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
       "stars": 100,
-      "pushedAt": "2026-12-19T03:40:01Z",
+      "pushedAt": "2026-12-19T08:04:33Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme",
         "BitChord music source in:name,description,readme"
@@ -177,7 +177,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -199,7 +199,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -221,7 +221,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -259,7 +259,7 @@
       "description": "An auto-generated, continuously updated index of every GitHub or GitLab repository that publishes a Morphe (.mpp) patch bundle.",
       "licenseSpdxId": null,
       "defaultBranch": "main",
-      "stars": 55,
+      "stars": 56,
       "pushedAt": "2026-12-19T04:42:03Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme",
@@ -268,7 +268,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -282,7 +282,7 @@
       "description": "An all-in-one toolbox for Android",
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
-      "stars": 39,
+      "stars": 41,
       "pushedAt": "2026-12-19T01:11:18Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme"
@@ -290,7 +290,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -312,7 +312,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -378,7 +378,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -403,7 +403,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -471,7 +471,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -515,7 +515,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -537,7 +537,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -561,7 +561,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -600,7 +600,7 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "refactor",
       "stars": 11,
-      "pushedAt": "2026-12-19T04:19:48Z",
+      "pushedAt": "2026-12-19T08:06:35Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme",
         "BitChord music source in:name,description,readme"
@@ -608,7 +608,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -678,7 +678,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "rechord"
@@ -702,7 +702,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -717,14 +717,14 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
       "stars": 7,
-      "pushedAt": "2026-12-19T05:13:14Z",
+      "pushedAt": "2026-12-19T08:00:49Z",
       "matchedQueries": [
         "ReChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -746,7 +746,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -790,7 +790,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -813,7 +813,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -835,7 +835,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -850,14 +850,14 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
       "stars": 4,
-      "pushedAt": "2026-12-19T04:10:35Z",
+      "pushedAt": "2026-12-19T07:07:50Z",
       "matchedQueries": [
         "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -879,7 +879,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -945,7 +945,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -967,7 +967,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "rechord"
@@ -991,7 +991,52 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0
+    },
+    {
+      "fullName": "zblehbleh/Meth",
+      "repositoryUrl": "https://github.com/zblehbleh/Meth",
+      "description": "Music experience that hooks",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 2,
+      "pushedAt": "2026-12-19T07:52:03Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0
+    },
+    {
+      "fullName": "offorodo/teleflac-addon",
+      "repositoryUrl": "https://github.com/offorodo/teleflac-addon",
+      "description": "",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 2,
+      "pushedAt": "2026-12-19T07:32:29Z",
+      "matchedQueries": [
+        "BitChord addon in:name,description,readme",
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1014,30 +1059,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "offorodo/teleflac-addon",
-      "repositoryUrl": "https://github.com/offorodo/teleflac-addon",
-      "description": "",
-      "licenseSpdxId": "MIT",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-19T04:29:11Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1059,7 +1081,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1103,7 +1125,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:28:49+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1147,7 +1169,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1169,29 +1191,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "zblehbleh/Meth",
-      "repositoryUrl": "https://github.com/zblehbleh/Meth",
-      "description": "Music experience that hooks",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 1,
-      "pushedAt": "2026-12-19T05:09:49Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1230,13 +1230,12 @@
       "stars": 1,
       "pushedAt": "2026-12-19T02:34:07Z",
       "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
+        "BitChord addon in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1258,7 +1257,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -1370,7 +1369,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1392,7 +1391,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1414,7 +1413,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1429,7 +1428,7 @@
       "licenseSpdxId": null,
       "defaultBranch": "main",
       "stars": 0,
-      "pushedAt": "2026-12-19T05:53:56Z",
+      "pushedAt": "2026-12-19T08:09:00Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme",
         "ReChord addon in:name,description,readme"
@@ -1437,7 +1436,51 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0
+    },
+    {
+      "fullName": "susil0311/Sonora-music",
+      "repositoryUrl": "https://github.com/susil0311/Sonora-music",
+      "description": "",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "fets",
+      "stars": 0,
+      "pushedAt": "2026-12-19T08:03:45Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0
+    },
+    {
+      "fullName": "muhib-karim/sitara",
+      "repositoryUrl": "https://github.com/muhib-karim/sitara",
+      "description": "Sitara v8.1.0 — Open-source 8-surface music studio with signed F-Droid-clean Android APK, SLSA provenance, bundled mpv/ffmpeg Desktop audio, Rust C-ABI/JNI/SIMD128 WASM, AutoEQ, SponsorBlock & 6-script karaoke.",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T07:58:28Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1452,14 +1495,202 @@
       "licenseSpdxId": "NOASSERTION",
       "defaultBranch": "main",
       "stars": 0,
-      "pushedAt": "2026-12-19T05:48:58Z",
+      "pushedAt": "2026-12-19T07:57:09Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [
+        "bitchord"
+      ],
+      "filterReasons": [
+        "Target client is mentioned, but no explicit add-on/provider signal was found."
+      ],
+      "filterScore": 2
+    },
+    {
+      "fullName": "Aberuu/bitchord-dsk",
+      "repositoryUrl": "https://github.com/Aberuu/bitchord-dsk",
+      "description": "",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T07:42:16Z",
+      "matchedQueries": [
+        "BitChord addon in:name,description,readme",
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [
+        "bitchord"
+      ],
+      "filterReasons": [
+        "Target client is mentioned, but no explicit add-on/provider signal was found."
+      ],
+      "filterScore": 2
+    },
+    {
+      "fullName": "SamuelBempah/Samusic",
+      "repositoryUrl": "https://github.com/SamuelBempah/Samusic",
+      "description": "",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T07:28:09Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0
+    },
+    {
+      "fullName": "anandkaithwas/Aurix.studio",
+      "repositoryUrl": "https://github.com/anandkaithwas/Aurix.studio",
+      "description": "",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T07:20:40Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0
+    },
+    {
+      "fullName": "MinusPrjkt/BitChord",
+      "repositoryUrl": "https://github.com/MinusPrjkt/BitChord",
+      "description": "",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T07:15:54Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [
+        "bitchord"
+      ],
+      "filterReasons": [
+        "Target client is mentioned, but no explicit add-on/provider signal was found."
+      ],
+      "filterScore": 2
+    },
+    {
+      "fullName": "GraveEaterMadison/GraveEaterMadison",
+      "repositoryUrl": "https://github.com/GraveEaterMadison/GraveEaterMadison",
+      "description": "Config files for my GitHub profile.",
+      "licenseSpdxId": null,
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T07:03:05Z",
+      "matchedQueries": [
+        "BitChord addon in:name,description,readme",
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0
+    },
+    {
+      "fullName": "Geven2442/BitChordPlus",
+      "repositoryUrl": "https://github.com/Geven2442/BitChordPlus",
+      "description": "BitChordPlus",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T07:01:37Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0
+    },
+    {
+      "fullName": "Chips07/ReChord",
+      "repositoryUrl": "https://github.com/Chips07/ReChord",
+      "description": "ReChord — open-source music player for Android, iOS, macOS and Windows (community fork of BitChord)",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T06:49:06Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme",
+        "ReChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [
+        "rechord",
+        "bitchord"
+      ],
+      "filterReasons": [
+        "Looks like a client/player/firmware project rather than an add-on."
+      ],
+      "filterScore": 1
+    },
+    {
+      "fullName": "Lenoxlkz/metrolist-bridge",
+      "repositoryUrl": "https://github.com/Lenoxlkz/metrolist-bridge",
+      "description": "Rust hybrid server: Metrolist (Protobuf) + BitChord (REST/WS JSON) on a single port",
+      "licenseSpdxId": null,
+      "defaultBranch": "main",
+      "stars": 0,
+      "pushedAt": "2026-12-19T06:48:03Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -1476,14 +1707,14 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "m0-bootstrap",
       "stars": 0,
-      "pushedAt": "2026-12-19T05:42:21Z",
+      "pushedAt": "2026-12-19T06:23:24Z",
       "matchedQueries": [
         "ReChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "rechord"
@@ -1508,7 +1739,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1517,67 +1748,20 @@
       "filterScore": 0
     },
     {
-      "fullName": "muhib-karim/sitara",
-      "repositoryUrl": "https://github.com/muhib-karim/sitara",
-      "description": "Sitara v8.0.0 — Open-source 8-surface music studio for iOS/iPadOS, Android, Android TV, Desktop & Big-Picture TV, WebGL2 PWA & Smart TV Web powered by Rust C-ABI/JNI/SIMD128 WASM, AutoEQ, SponsorBlock & 6-script karaoke.",
+      "fullName": "howeudhx/loerka-music-v2",
+      "repositoryUrl": "https://github.com/howeudhx/loerka-music-v2",
+      "description": "Loerka Music (BitChord) beta builds",
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
       "stars": 0,
-      "pushedAt": "2026-12-19T05:40:31Z",
+      "pushedAt": "2026-12-19T05:23:13Z",
       "matchedQueries": [
         "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Chips07/ReChord",
-      "repositoryUrl": "https://github.com/Chips07/ReChord",
-      "description": "ReChord — open-source music player for Android, iOS, macOS and Windows (community fork of BitChord)",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-19T05:38:10Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "rechord",
-        "bitchord"
-      ],
-      "filterReasons": [
-        "Looks like a client/player/firmware project rather than an add-on."
-      ],
-      "filterScore": 1
-    },
-    {
-      "fullName": "Lenoxlkz/metrolist-bridge",
-      "repositoryUrl": "https://github.com/Lenoxlkz/metrolist-bridge",
-      "description": "Rust hybrid server: Metrolist (Protobuf) + BitChord (REST/WS JSON) on a single port",
-      "licenseSpdxId": null,
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-19T04:35:44Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "firstDiscoveredAt": "2026-12-19T08:09:04+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -1601,29 +1785,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Geven2442/BitChordPlus",
-      "repositoryUrl": "https://github.com/Geven2442/BitChordPlus",
-      "description": "BitChordPlus",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-19T04:00:41Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1645,7 +1807,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "eligible",
       "clientTargets": [
         "bitchord"
@@ -1669,7 +1831,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1700,53 +1862,6 @@
       "filterScore": 0
     },
     {
-      "fullName": "GraveEaterMadison/GraveEaterMadison",
-      "repositoryUrl": "https://github.com/GraveEaterMadison/GraveEaterMadison",
-      "description": "Config files for my GitHub profile.",
-      "licenseSpdxId": null,
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-19T01:38:03Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Aberuu/bitchord-dsk",
-      "repositoryUrl": "https://github.com/Aberuu/bitchord-dsk",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-19T01:02:47Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "bitchord"
-      ],
-      "filterReasons": [
-        "Target client is mentioned, but no explicit add-on/provider signal was found."
-      ],
-      "filterScore": 2
-    },
-    {
       "fullName": "queenofchess089-creator/bitchord-flac-addon",
       "repositoryUrl": "https://github.com/queenofchess089-creator/bitchord-flac-addon",
       "description": "",
@@ -1760,7 +1875,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "eligible",
       "clientTargets": [
         "bitchord"
@@ -1806,7 +1921,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1875,7 +1990,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -1987,7 +2102,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -2009,7 +2124,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
@@ -2031,7 +2146,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
+      "lastDiscoveredAt": "2026-12-19T08:09:04+00:00",
       "triageEligibility": "eligible",
       "clientTargets": [
         "rechord"
@@ -2146,126 +2261,6 @@
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
       "lastDiscoveredAt": "2026-12-18T20:55:59+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "rechord"
-      ],
-      "filterReasons": [
-        "Target client is mentioned, but no explicit add-on/provider signal was found."
-      ],
-      "filterScore": 2
-    },
-    {
-      "fullName": "Argonstone-dev/LuvioNext",
-      "repositoryUrl": "https://github.com/Argonstone-dev/LuvioNext",
-      "description": "WIP",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-18T07:56:41Z",
-      "matchedQueries": [
-        "ReChord addon in:name,description,readme",
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "emperorgosu21-coder/archive-lossless-addon",
-      "repositoryUrl": "https://github.com/emperorgosu21-coder/archive-lossless-addon",
-      "description": "Free Internet Archive WAV and FLAC source for ReChord",
-      "licenseSpdxId": null,
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-18T06:55:32Z",
-      "matchedQueries": [
-        "ReChord addon in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "eligible",
-      "clientTargets": [
-        "rechord"
-      ],
-      "filterReasons": [
-        "Explicit target-client mention and add-on/provider signal found in repository name/description."
-      ],
-      "filterScore": 9
-    },
-    {
-      "fullName": "mhiey31-lang/-Miela-Lossless-",
-      "repositoryUrl": "https://github.com/mhiey31-lang/-Miela-Lossless-",
-      "description": "Miela Lossless – Custom ReChord music addon",
-      "licenseSpdxId": null,
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-18T03:49:36Z",
-      "matchedQueries": [
-        "ReChord addon in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "eligible",
-      "clientTargets": [
-        "rechord"
-      ],
-      "filterReasons": [
-        "Explicit target-client mention and add-on/provider signal found in repository name/description."
-      ],
-      "filterScore": 9
-    },
-    {
-      "fullName": "Sea8611/ReChord-iOS",
-      "repositoryUrl": "https://github.com/Sea8611/ReChord-iOS",
-      "description": "ReChord for iOS: SwiftUI music player with account login, YouTube Music and Spotify streaming backend",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-18T01:26:24Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "rechord"
-      ],
-      "filterReasons": [
-        "Looks like a client/player/firmware project rather than an add-on."
-      ],
-      "filterScore": 1
-    },
-    {
-      "fullName": "ChaseEE-cyber/rechord-open-flac",
-      "repositoryUrl": "https://github.com/ChaseEE-cyber/rechord-open-flac",
-      "description": "",
-      "licenseSpdxId": null,
-      "defaultBranch": "main",
-      "stars": 0,
-      "pushedAt": "2026-12-17T19:59:46Z",
-      "matchedQueries": [
-        "ReChord addon in:name,description,readme",
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "rechord"
