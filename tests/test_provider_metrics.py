@@ -25,7 +25,7 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row["searchEmpty"], 1)
         self.assertEqual(row["streamAttempts"], 1)
         self.assertEqual(row["streamErrors"], 1)
-        self.assertEqual(row["avgResponseMs"], 133.3)
+        self.assertEqual(row["avgSearchResponseMs"], 100.0)
         self.assertNotIn("query", row)
         self.assertNotIn("track", row)
         self.assertNotIn("url", row)
