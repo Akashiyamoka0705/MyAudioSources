@@ -296,6 +296,57 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evidence["metadata_matching_release_ids"], ["release-1"])
         self.assertEqual(evidence["metadata_matching_release_group_ids"], ["group-1"])
 
+    async def test_metadata_cache_coalesces_concurrent_identical_lookups(self):
+        from audio_engine.metadata import CachedMetadataEnricher
+        class Adapter:
+            source_id = "musicbrainz"
+            def __init__(self):
+                self.calls = 0
+            async def search(self, query, *, limit=10):
+                self.calls += 1
+                await asyncio.sleep(0.02)
+                return [MetadataRecord("musicbrainz", "mb-1", "Example Song")]
+        adapter = Adapter()
+        cached = CachedMetadataEnricher(adapter)
+        results = await asyncio.gather(*[
+            cached.search('recording:"Example Song"') for _ in range(8)
+        ])
+        self.assertEqual(adapter.calls, 1)
+        self.assertTrue(all(result == results[0] for result in results))
+
+    async def test_release_mismatch_is_reported_but_not_treated_as_recording_conflict(self):
+        from audio_engine.core import Candidate
+        from audio_engine.metadata import MetadataRelease
+        candidate = Candidate("source", "Source", "discovery", "track-1",
+                              "Example Song", "Example Artist",
+                              album="Different Compilation", duration_seconds=201,
+                              isrc="USAAA2400001")
+        record = MetadataRecord(
+            "musicbrainz", "mb-1", "Example Song", "Example Artist",
+            duration_seconds=201, isrcs=("USAAA2400001",),
+            releases=(MetadataRelease("release-1", "Original Album",
+                                      date="2020", country="GB",
+                                      release_group_id="group-1",
+                                      media_formats=("CD",)),),
+        )
+        evidence = enrich_candidate_metadata(candidate, [record])
+        self.assertEqual(evidence["metadata_status"], "corroborated")
+        self.assertEqual(evidence["metadata_release_match_status"],
+                         "not_listed_by_metadata_source")
+        self.assertEqual(evidence["metadata_matching_release_details"], [])
+
+    async def test_release_data_absence_is_not_reported_as_release_mismatch(self):
+        from audio_engine.core import Candidate
+        candidate = Candidate("source", "Source", "discovery", "track-1",
+                              "Example Song", "Example Artist",
+                              album="Example Album", duration_seconds=201,
+                              isrc="USAAA2400001")
+        record = MetadataRecord("musicbrainz", "mb-1", "Example Song", "Example Artist",
+                                duration_seconds=201, isrcs=("USAAA2400001",))
+        evidence = enrich_candidate_metadata(candidate, [record])
+        self.assertEqual(evidence["metadata_release_match_status"],
+                         "release_data_unavailable")
+
 
 if __name__ == "__main__":
     unittest.main()
