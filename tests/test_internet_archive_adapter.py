@@ -24,6 +24,21 @@ class InternetArchiveAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[0]["artist"], "Example Artist")
         await client.aclose()
 
+    async def test_search_ranks_title_and_artist_relevance(self):
+        def handler(request):
+            return httpx.Response(200, json={"response": {"docs": [
+                {"identifier": "unrelated", "title": "Music for Public Spaces", "creator": "Various"},
+                {"identifier": "target", "title": "Example Song", "creator": "Example Artist"},
+            ]}})
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        adapter = InternetArchiveSourceAdapter(client)
+        rows = await adapter.search(SearchRequest(
+            query="Example Song", title="Example Song", artist="Example Artist"
+        ))
+        self.assertEqual(rows[0]["id"], "target")
+        self.assertEqual(rows[1]["id"], "unrelated")
+        await client.aclose()
+
     async def test_resolve_prefers_original_flac_and_requires_allowlisted_rights(self):
         def handler(request):
             return httpx.Response(200, json={
