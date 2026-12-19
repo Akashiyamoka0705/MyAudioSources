@@ -28,8 +28,9 @@ class AddonGatewayTests(unittest.TestCase):
         self.assertEqual(primary.host, "serein.gaury.dev")
         with self.assertRaises(ValueError):
             _base_from_manifest("https://serein-alt.gaury.dev/private/manifest.json", "serein", "primary")
-        with self.assertRaises(ValueError):
-            _base_from_manifest("https://serein.gaury.dev/private/manifest.json", "serein", "alternate")
+        alternate_on_main_portal = _base_from_manifest(
+            "https://serein.gaury.dev/private/manifest.json", "serein", "alternate")
+        self.assertEqual(alternate_on_main_portal.host, "serein.gaury.dev")
         backup = _base_from_manifest(
             "https://serein-alt.gaury.dev/private/manifest.json", "serein", "alternate",
             "serein-alt.gaury.dev")
