@@ -187,11 +187,6 @@ jobs:
               return snapshot
 
           provider_status_snapshot = build_provider_status_snapshot(status)
-          for item in []:
-              if item.get("provider") != "serein":
-                  continue
-              key = "serein." + str(item.get("instance", ""))
-              metric = status.get("providerMetrics", {}).get(key, {})
           post_status = get_json(base + "/status")
           provider_status_snapshot_after = build_provider_status_snapshot(post_status)
 
