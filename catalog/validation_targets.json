@@ -7,7 +7,8 @@
       "manifestUrlEnv": "SEREIN_ADDON_URL",
       "allowedHost": "serein.gaury.dev",
       "searchQuery": "Yellow Coldplay",
-      "streamTrackId": "first_search_result"
+      "streamTrackId": "first_search_result",
+      "required": false
     },
     {
       "candidate": "Serein alternate portal private instance",
@@ -38,7 +39,8 @@
       "manifestUrlEnv": "SEREIN_ADDON_URL",
       "allowedHost": "serein.gaury.dev",
       "searchQuery": "Yellow Coldplay",
-      "streamTrackId": "first_search_result"
+      "streamTrackId": "first_search_result",
+      "required": false
     },
     {
       "candidate": "Serein alternate portal private instance",
