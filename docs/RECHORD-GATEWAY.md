@@ -91,15 +91,17 @@ The `.github/workflows/daily-provider-health-report.yml` workflow runs daily at
 00:00 UTC (08:00 Philippines time) and can be started manually. It publishes a
 Markdown summary in the Actions run and uploads JSON/Markdown report artifacts
 with 30-day retention. The report includes the previous 24 hours of completed
-manifest-monitor run outcomes plus a current provider/cooldown/catalog snapshot
-and the gateway's available cumulative search/stream counters.
+manifest-monitor and Serein-only live-probe outcomes plus a current
+provider/cooldown/catalog snapshot and the gateway's available cumulative
+search/stream counters.
 
-The 24-hour success rate is specifically the success rate of manifest-monitor
-workflow runs, not search or playback uptime. Search/stream counters are the
-gateway's cumulative metrics, not a 24-hour event history. The daily report
-does not issue provider searches, does not consume Muzo search credits, and
-does not include queries, track metadata, signed URLs, private endpoint paths,
-or credentials.
+The manifest success rate measures manifest-monitor runs only. The separate
+live Serein success rate measures the fixed-query search and stream-resolution
+probe; it excludes Muzo and does not prove downloaded audio integrity or
+uninterrupted playback. Search/stream counters are the gateway's cumulative
+metrics, not a 24-hour event history. The daily report itself does not issue
+provider searches and does not consume Muzo search credits. Reports do not
+include queries, track metadata, signed URLs, private endpoint paths, or credentials.
 
 
 ## Live Serein probe
