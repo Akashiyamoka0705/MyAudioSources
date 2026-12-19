@@ -1,6 +1,6 @@
 # MyAudioSources
 
-A curated, machine-validated provider catalog for ReChord and BitChord.
+A source-agnostic audio discovery and delivery engine for ReChord and BitChord. It searches modular source adapters, evaluates recording identity and measured audio evidence, then falls back to curated providers only when broad discovery has no suitable verified match.
 
 ## Project status
 
@@ -20,7 +20,7 @@ The ReChord gateway is deployed and has user-confirmed Muzo search, stream-resol
 - catalog/providers.json — published provider catalog.
 - database/provider-database.template.json — initial temporary provider database seed.
 - schemas/provider-database.schema.json — temporary database record contract.
-- addon_server/drive_store.py — optional Google Drive OAuth/JSON storage adapter.
+- audio_engine/core.py — provider-neutral candidate matching, evidence ranking, and staged fallback orchestration.\n- docs/AUDIO-SOURCE-ENGINE.md — source discovery, integrity, quality, and fallback architecture.\n- addon_server/drive_store.py — optional Google Drive OAuth/JSON storage adapter.
 - scripts/sync_drive_cache.py — optional scheduled snapshot sync to Google Drive.
 - docs/DRIVE-STORAGE.md — Drive setup, retention and safety policy.
 - schemas/provider.schema.json — published provider record contract.
@@ -51,6 +51,6 @@ Add GEMINI_API_KEY as a GitHub Actions repository secret. The scheduled discover
 
 Automation may discover candidates and propose metadata updates. It does not run third-party provider code, access user credentials, or certify playback or lossless quality. Generated changes must pass deterministic validation before publication.
 
-## ReChord gateway
+## Audio source engine foundation\n\nThe initial provider-neutral engine is in place. It defines a modular adapter contract, compares candidates using ISRC/title/artist/duration, and ranks only candidates with a stream URL plus measured transport or media evidence. Resolver-declared quality labels are kept separate from measured evidence. Live source adapters and the bounded media-byte verifier are the next implementation stages; this foundation is not yet wired into production playback.\n\n## ReChord gateway
 
 A ReChord-compatible HTTP gateway is implemented in addon_server/. It exposes /manifest.json, /search, and /stream/{id}, with provider-isolated track IDs. Deployment instructions are in docs/RECHORD-GATEWAY.md.
