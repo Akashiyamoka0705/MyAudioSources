@@ -240,10 +240,10 @@ def _base_from_manifest(raw: str, provider: str, instance: str,
                         configured_host: str | None = None) -> Upstream:
     parsed = urllib.parse.urlsplit(raw.strip())
     allowed = ALLOWED_HOSTS[provider]
-    if provider == "serein" and instance == "alternate" and configured_host:
-        # Only the two known Serein portal domains may be selected for this
-        # explicitly configured instance. Never trust an arbitrary env hostname.
-        configured_host = configured_host.strip().lower()
+    if provider == "serein" and instance == "alternate":
+        # The second Serein instance must explicitly pin one of the two known
+        # portal hosts. Never infer it or trust an arbitrary env hostname.
+        configured_host = (configured_host or "").strip().lower()
         if configured_host not in ALLOWED_HOSTS[provider]:
             raise ValueError("upstream_manifest_url_rejected")
         allowed = {configured_host}
