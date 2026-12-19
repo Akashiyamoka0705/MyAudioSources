@@ -347,6 +347,45 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evidence["metadata_release_match_status"],
                          "release_data_unavailable")
 
+    async def test_distributed_gate_retries_using_atomic_shared_reservation(self):
+        from audio_engine.metadata import DistributedMusicBrainzRequestGate
+        class FakeRedis:
+            def __init__(self):
+                self.calls = 0
+            async def eval(self, script, numkeys, key, interval_ms):
+                self.calls += 1
+                return 0 if self.calls == 1 else 0
+        redis = FakeRedis()
+        gate = DistributedMusicBrainzRequestGate(redis)
+        await gate.wait_turn()
+        self.assertEqual(redis.calls, 1)
+
+    async def test_distributed_gate_fails_closed_when_redis_unavailable(self):
+        from audio_engine.metadata import DistributedMusicBrainzRequestGate
+        class BrokenRedis:
+            async def eval(self, *args):
+                raise OSError("redis unavailable")
+        gate = DistributedMusicBrainzRequestGate(BrokenRedis())
+        with self.assertRaisesRegex(MetadataAdapterError,
+                                    "musicbrainz_shared_rate_limiter_unavailable"):
+            await gate.wait_turn()
+
+    async def test_musicbrainz_adapter_uses_injected_distributed_gate_before_request(self):
+        calls = []
+        class Gate:
+            async def wait_turn(self):
+                calls.append("gate")
+        def handler(request):
+            calls.append("http")
+            return httpx.Response(200, json={"recordings": []})
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        adapter = MusicBrainzMetadataAdapter(client, rate_limiter=Gate())
+        try:
+            await adapter.search("test")
+            self.assertEqual(calls, ["gate", "http"])
+        finally:
+            await client.aclose()
+
 
 if __name__ == "__main__":
     unittest.main()
