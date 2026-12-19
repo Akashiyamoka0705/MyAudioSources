@@ -135,7 +135,7 @@ jobs:
                   })
               except urllib.error.HTTPError as exc:
                   row["responseStatus"] = int(exc.code)
-                  row["searchOutcome"] = "upstream_http_error" if row["searchOutcome"] == "not_attempted" else row["searchOutcome"]
+                  row["searchOutcome"] = "gateway_http_error" if row["searchOutcome"] == "not_attempted" else row["searchOutcome"]
                   if row["searchOutcome"] == "success":
                       row["streamOutcome"] = "http_error"
                   outcomes.append(row)
