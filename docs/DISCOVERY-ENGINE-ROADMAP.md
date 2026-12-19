@@ -68,7 +68,7 @@ The engine enforces identity confidence as a hard eligibility gate (default matc
 7. [x] Add sanitized per-source diagnostics for search, resolution, media probing, and candidate rejection; keep Audius and Internet Archive outside the production registry until qualified.
 8. Reassess Jamendo eligibility and API terms before creating an adapter.
 9. [x] Qualify Internet Archive's bounded public-item transport and non-zero Range behavior; keep it last-resort and unregistered.
-10. [ ] Improve provider search relevance and verify candidate identity against title, artist, duration, ISRC, and release/version metadata.
+10. [x] Improve provider search relevance and enforce title, artist, duration, ISRC, and explicit recording-version identity checks.
 11. [x] Complete real ReChord playback and seeking qualification for the tested Serein alternate stream before considering any production fallback-order change.
 
 ### Diagnostics milestone
@@ -88,6 +88,10 @@ Manual workflow #50457938736 completed successfully using the query "public doma
 The scheduled Serein-only live probe now exercises gateway search, namespaced stream resolution, a bounded media-prefix inspection (up to 64 KiB), and a non-zero Range request (up to 16 KiB at a 1 MiB offset). Run #50458935878 passed on 2026-12-19. The report does not expose the resolved media URL and explicitly excludes Muzo. This qualifies the tested Serein endpoint and bounded transport path only; it does not prove sustained playback, ReChord decoding, audible correctness, or timeline seeking in the actual app.
 
 The adapter now orders returned search rows by title and artist similarity before spending the limited resolution/probe budget. This is a recall-preserving ordering aid, not an identity decision; the engine's existing identity threshold and metadata contradiction checks remain mandatory.
+
+### Explicit recording-version identity gate
+
+The core matcher now extracts conservative, explicit version markers (including live, remix, remaster, acoustic, instrumental, demo, radio edit, extended, sped-up/slowed, mono/stereo, and clean/explicit variants) from both the requested title and candidate title. If the marker sets differ, the candidate is rejected with the sanitized `version_mismatch` identity reason before fuzzy scoring or exact-ISRC acceptance. This prevents a close-title live/remix/remaster candidate from winning solely because its artist/title similarity or media quality is high. Matching version markers continue through the existing title/artist/duration checks. Regression coverage includes studio-versus-live rejection, matching live-version acceptance, and a version mismatch not being overridden by an exact ISRC. Catalog validation run #50459672350 passed on 2026-12-19.
 
 ### Real ReChord playback and seeking qualification
 
