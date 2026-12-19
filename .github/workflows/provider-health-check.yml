@@ -17,16 +17,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check gateway and configured provider manifests
+      - name: Check out provider requirements
+        uses: actions/checkout@v4
+
+      - name: Check gateway and required provider manifests
         env:
           GATEWAY_STATUS_URL: https://myaudiosources-rechord.onrender.com/status
         run: |
           python - <<'PY'
           import json, os, sys, urllib.request
 
+          with open("catalog/validation_targets.json", encoding="utf-8") as handle:
+              config = json.load(handle)
+
+          # A provider instance is required if any client target for that
+          # instance is required. Missing "required" means required.
+          env_to_instance = {
+              "SEREIN_ADDON_URL": ("serein", "primary"),
+              "SEREIN_ALT_ADDON_URL": ("serein", "alternate"),
+              "MUZO_ADDON_URL": ("muzo", "primary"),
+          }
+          required_instances = set()
+          for target in config.get("targets", []):
+              env_name = target.get("manifestUrlEnv")
+              instance = env_to_instance.get(env_name)
+              if instance and target.get("required", True):
+                  required_instances.add(instance)
+
           request = urllib.request.Request(
               os.environ["GATEWAY_STATUS_URL"],
-              headers={"Accept": "application/json", "User-Agent": "MyAudioSources-HealthMonitor/1.0"},
+              headers={"Accept": "application/json", "User-Agent": "MyAudioSources-HealthMonitor/1.1"},
           )
           try:
               with urllib.request.urlopen(request, timeout=45) as response:
@@ -48,6 +68,7 @@ jobs:
                       "provider": item.get("provider"),
                       "instance": item.get("instance"),
                       "manifest": item.get("manifest"),
+                      "required": (item.get("provider"), item.get("instance")) in required_instances,
                       "health": health.get(item.get("provider") + "." + item.get("instance"), {}).get("state"),
                       "cooldownRemainingSeconds": health.get(item.get("provider") + "." + item.get("instance"), {}).get("cooldownRemainingSeconds", 0),
                   }
@@ -61,17 +82,31 @@ jobs:
               print("::error::Gateway has no configured providers to monitor.")
               raise SystemExit(1)
 
-          unavailable = [
+          unavailable_required = [
               item for item in providers
-              if item.get("manifest") != "ok"
+              if (item.get("provider"), item.get("instance")) in required_instances
+              and item.get("manifest") != "ok"
           ]
-          if unavailable:
+          unavailable_optional = [
+              item for item in providers
+              if (item.get("provider"), item.get("instance")) not in required_instances
+              and item.get("manifest") != "ok"
+          ]
+
+          if unavailable_optional:
               names = ", ".join(
                   str(item.get("provider")) + "." + str(item.get("instance"))
-                  for item in unavailable
+                  for item in unavailable_optional
               )
-              print("::error::Provider manifest check failed for: " + names)
+              print("::warning::Optional provider manifests unavailable: " + names)
+
+          if unavailable_required:
+              names = ", ".join(
+                  str(item.get("provider")) + "." + str(item.get("instance"))
+                  for item in unavailable_required
+              )
+              print("::error::Required provider manifest check failed for: " + names)
               raise SystemExit(1)
 
-          print("All configured provider manifests are reachable. This check does not test search or playback.")
+          print("All required provider manifests are reachable. Optional unavailable instances are warnings. This check does not test search or playback.")
           PY
