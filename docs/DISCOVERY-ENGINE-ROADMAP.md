@@ -107,6 +107,10 @@ This is a successful real-app compatibility test for this specific Serein altern
 
 The shared manual reports now make a second bounded request at a non-zero offset (1 MiB, at most 16 KiB). A valid 206 response must begin at the requested offset and its Content-Range must agree with the received body. A server returning 200 is marked as ignoring Range; 416 is recorded as unsatisfiable (which can simply mean the resource is shorter than the chosen offset). This is transport-level seek evidence only and does not prove ReChord player compatibility or accurate timeline seeking.
 
+### Recording identity diagnostics for covers and alternate takes
+
+MusicBrainz enrichment now records the strongest title/artist evidence when no recording can be corroborated and classifies common rejection causes separately: artist-credit mismatch (which can indicate a cover/remake), explicit version mismatch, duration mismatch, or title mismatch. The label is intentionally diagnostic rather than a definitive cover detector; title and artist metadata alone cannot prove that two performances are the same recording. Corroborated records also retain MusicBrainz recording disambiguation text for review. Regression tests ensure a same-title recording by a different artist and a materially different-duration alternate take are not merged. Album/release mismatch remains informational so a correct recording on a compilation or reissue is not rejected solely because its album differs.
+
 ### Ambiguous metadata identity gate
 
 MusicBrainz enrichment can return multiple equally strong recording IDs when provider metadata omits edition/version distinctions. Such a result is now explicitly ineligible for selection, even when its media probe and fuzzy title/artist score otherwise pass. Per-source diagnostics record `metadata_ambiguous` separately from a metadata contradiction. A unique corroborated recording remains eligible; metadata lookup failures remain non-fatal. This closes the gap between the roadmap rule that ambiguous candidates remain unresolved and the ranking implementation.
