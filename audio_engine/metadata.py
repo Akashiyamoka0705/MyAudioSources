@@ -7,6 +7,8 @@ from __future__ import annotations
 import asyncio
 import re
 import time
+import threading
+import weakref
 from dataclasses import dataclass
 from typing import Any, Mapping, Protocol, Sequence
 from urllib.parse import quote
@@ -15,6 +17,36 @@ import httpx
 
 
 MAX_RESPONSE_BYTES = 1_000_000
+
+
+class _AsyncRequestGate:
+    """Serialize requests across adapter instances in the current process."""
+
+    def __init__(self, interval: float):
+        self.interval = interval
+        self.lock = asyncio.Lock()
+        self.last_request_at = 0.0
+
+    async def wait_turn(self) -> None:
+        async with self.lock:
+            wait = self.interval - (time.monotonic() - self.last_request_at)
+            if wait > 0:
+                await asyncio.sleep(wait)
+            self.last_request_at = time.monotonic()
+
+
+_GATE_MAP_LOCK = threading.Lock()
+_GATE_BY_LOOP: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
+
+
+def _musicbrainz_request_gate() -> _AsyncRequestGate:
+    loop = asyncio.get_running_loop()
+    with _GATE_MAP_LOCK:
+        gate = _GATE_BY_LOOP.get(loop)
+        if gate is None:
+            gate = _AsyncRequestGate(1.0)
+            _GATE_BY_LOOP[loop] = gate
+        return gate
 MAX_RESULTS = 20
 ISRC_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$")
 
@@ -62,26 +94,20 @@ class MusicBrainzMetadataAdapter:
             timeout=httpx.Timeout(8.0), follow_redirects=False, trust_env=False,
         )
         self._owns_client = client is None
-        self._lock = asyncio.Lock()
-        self._last_request_at = 0.0
 
     async def aclose(self):
         if self._owns_client:
             await self._client.aclose()
 
     async def _get_json(self, path: str, params: Mapping[str, str]) -> Mapping[str, Any]:
-        async with self._lock:
-            wait = 1.0 - (time.monotonic() - self._last_request_at)
-            if wait > 0:
-                await asyncio.sleep(wait)
-            self._last_request_at = time.monotonic()
-            try:
-                response = await self._client.get(
-                    f"{self.BASE_URL}/{path}", params=params,
-                    headers={"User-Agent": self._user_agent, "Accept": "application/json"},
-                )
-            except httpx.HTTPError as exc:
-                raise MetadataAdapterError("musicbrainz_request_failed") from exc
+        await _musicbrainz_request_gate().wait_turn()
+        try:
+            response = await self._client.get(
+                f"{self.BASE_URL}/{path}", params=params,
+                headers={"User-Agent": self._user_agent, "Accept": "application/json"},
+            )
+        except httpx.HTTPError as exc:
+            raise MetadataAdapterError("musicbrainz_request_failed") from exc
         if response.status_code != 200:
             raise MetadataAdapterError(f"musicbrainz_http_{response.status_code}")
         if len(response.content) > MAX_RESPONSE_BYTES:
