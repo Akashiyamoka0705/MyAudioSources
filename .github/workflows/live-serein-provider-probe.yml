@@ -33,7 +33,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, urllib.error, urllib.parse, urllib.request
-          from audio_engine.media_probe import probe_media_url
+          from audio_engine.media_probe import probe_media_url, is_stream_manifest_content_type
           from audio_engine.media_range_probe import probe_media_range
 
           base = os.environ["GATEWAY_BASE_URL"].rstrip("/")
@@ -172,22 +172,24 @@ jobs:
                   # Inspect only a bounded prefix and a small non-zero byte range.
                   # Never log the signed media URL or download the full recording.
                   prefix = probe_media_url(media_url)
-                  seek = probe_media_range(media_url)
+                  manifest_only = is_stream_manifest_content_type(prefix.get("content_type"))
+                  seek = None if manifest_only else probe_media_range(media_url)
                   row.update({
-                      "transportOutcome": "success",
+                      "transportOutcome": "manifest_only" if manifest_only else "success",
                       "detectedCodec": prefix.get("detected_codec"),
                       "detectedContainer": prefix.get("detected_container"),
                       "mediaIntegrity": prefix.get("integrity"),
                       "mediaContentType": prefix.get("content_type"),
+                      "manifestOnly": manifest_only,
                       "prefixHttpStatus": prefix.get("http_status"),
                       "bytesInspected": prefix.get("bytes_inspected"),
                       "prefixRangeStatus": prefix.get("stream_probe"),
-                      "nonzeroRangeStatus": seek.get("status"),
-                      "nonzeroRangeHttpStatus": seek.get("http_status"),
-                      "nonzeroRangeStart": seek.get("range_start"),
-                      "nonzeroRangeEnd": seek.get("range_end"),
-                      "nonzeroRangeTotalBytes": seek.get("total_bytes"),
-                      "nonzeroRangeReason": seek.get("reason"),
+                      "nonzeroRangeStatus": seek.get("status") if seek else "not_applicable_manifest",
+                      "nonzeroRangeHttpStatus": seek.get("http_status") if seek else None,
+                      "nonzeroRangeStart": seek.get("range_start") if seek else None,
+                      "nonzeroRangeEnd": seek.get("range_end") if seek else None,
+                      "nonzeroRangeTotalBytes": seek.get("total_bytes") if seek else None,
+                      "nonzeroRangeReason": seek.get("reason") if seek else "stream_url_is_manifest",
                   })
                   outcomes.append(row)
               except urllib.error.HTTPError as exc:
@@ -238,7 +240,7 @@ jobs:
               "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
-              "note": "Serein is probed main-first; the alternate is contacted only if the main probe is not healthy. Muzo is excluded to avoid spending provider search credits. Bounded transport checks do not prove ReChord playback or timeline seeking."
+              "note": "Serein is probed main-first; the alternate is contacted only if the main probe is not healthy. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately and does not certify audio-segment delivery. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
@@ -271,8 +273,8 @@ jobs:
                              and item["searchOutcome"] == "success"), None)
           if successful is None:
               raise SystemExit("Neither Serein priority endpoint returned search results.")
-          if successful["streamOutcome"] != "success" or successful["transportOutcome"] != "success":
-              raise SystemExit("The selected Serein endpoint failed stream or bounded transport checks.")
+          if successful["streamOutcome"] != "success" or successful["transportOutcome"] not in {"success", "manifest_only"}:
+              raise SystemExit("The selected Serein endpoint failed stream resolution or transport inspection.")
           PY
       - name: Upload provider-instance outcome artifact
         if: always()
