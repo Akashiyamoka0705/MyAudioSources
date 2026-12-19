@@ -26,11 +26,12 @@ class ProviderValidatorTests(unittest.TestCase):
         self.assertIn(("Serein", "bitchord"), pairs)
         self.assertIn(("Muzo", "bitchord"), pairs)
         rechord = [item for item in targets if item["client"] == "rechord"]
-        self.assertEqual(len(rechord), 2)
-        self.assertTrue(all(item.get("streamTrackId") for item in rechord))
+        self.assertEqual(len(rechord), 3)
+        self.assertTrue(all(item.get("streamTrackId") for item in rechord
+                            if "alternate" not in item["candidate"].lower()))
         self.assertEqual(
             {item["allowedHost"] for item in rechord},
-            {"serein-alt.gaury.dev", "bitchord-addon.kouzu.in"},
+            {"serein-alt.gaury.dev", "serein.gaury.dev", "bitchord-addon.kouzu.in"},
         )
 
     def test_exact_https_host_allowlist_required(self):
@@ -54,6 +55,13 @@ class ProviderValidatorTests(unittest.TestCase):
               "https://evil.example/addon/private-token/manifest.json"}):
             with self.assertRaisesRegex(ValidationError, "host_or_path_policy"):
                 resolve_target_base(target)
+        alternate = self.target(baseUrl=None, manifestUrlEnv="SEREIN_ALT_ADDON_URL",
+                                allowedHost="serein.gaury.dev")
+        with patch.dict("os.environ", {"SEREIN_ALT_ADDON_URL":
+              "https://serein.gaury.dev/alternate/private-token/manifest.json"}):
+            base, host = resolve_target_base(alternate)
+        self.assertEqual(base, "https://serein.gaury.dev/alternate/private-token")
+        self.assertEqual(host, "serein.gaury.dev")
 
     def test_missing_secret_is_skipped_without_leaking_url(self):
         target = self.target(baseUrl=None, manifestUrlEnv="SEREIN_ADDON_URL",
