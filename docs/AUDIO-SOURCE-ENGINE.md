@@ -12,7 +12,7 @@ MyAudioSources is a source-agnostic audio discovery and delivery engine, not a f
 A stage advances only when it has no candidate meeting both the identity threshold and minimum streaming-evidence threshold. Identity confidence is the eligibility gate; among identity-qualified candidates, measured media evidence is the next ranking factor. Provider-declared codec, quality, sample rate, bit depth, file extension, and marketing labels are claims—not measurements.
 
 ## Candidate identity
-Use ISRC equality when both sides provide it. Otherwise compare normalized title and artist, with duration as a disambiguation signal. Never select solely by similar title. Ambiguous matches should remain unresolved.
+When both sides provide valid ISRCs, reject a direct mismatch; an exact ISRC is strong evidence but still check for severe title, artist, duration, or version contradictions. Otherwise compare normalized title and artist, with duration as a disambiguation signal. Never select solely by similar title. Ambiguous matches should remain unresolved.
 
 ## Integrity and quality evidence
 - verified_flac: FLAC container and STREAMINFO read from actual media bytes.
