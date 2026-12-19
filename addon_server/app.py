@@ -8,6 +8,10 @@ import asyncio
 import base64
 import ipaddress
 import json
+import http.client
+import ssl
+import urllib.error
+import urllib.request
 import os
 import socket
 import time
@@ -272,34 +276,96 @@ def configured_upstreams() -> list[Upstream]:
     return result
 
 
-def _assert_public_dns(host: str) -> None:
-    records = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
-    addresses = {item[4][0] for item in records}
-    if not addresses:
-        raise ValueError("dns_no_addresses")
-    for address in addresses:
-        if not ipaddress.ip_address(address.split("%", 1)[0]).is_global:
-            raise ValueError("non_public_dns_address_refused")
+def _resolve_public_sockaddrs(host: str, port: int):
+    """Resolve, validate, and return the exact socket addresses used to connect."""
+    try:
+        records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise ValueError("upstream_dns_failed") from exc
+    if not records:
+        raise ValueError("upstream_dns_no_addresses")
+    for family, _socktype, _proto, _canonname, sockaddr in records:
+        address = sockaddr[0].split("%", 1)[0]
+        try:
+            if not ipaddress.ip_address(address).is_global:
+                raise ValueError("non_public_dns_address_refused")
+        except ValueError as exc:
+            if str(exc) == "non_public_dns_address_refused":
+                raise
+            raise ValueError("upstream_dns_invalid_address") from exc
+    return records
+
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """Connect to a validated IP while preserving origin-host TLS SNI and checks."""
+    def connect(self):
+        records = _resolve_public_sockaddrs(self.host, self.port)
+        last_error = None
+        for family, socktype, proto, _canonname, sockaddr in records:
+            sock = socket.socket(family, socktype, proto)
+            sock.settimeout(self.timeout)
+            try:
+                # Use the exact sockaddr just validated; do not trigger another DNS lookup.
+                sock.connect(sockaddr)
+                self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+                return
+            except OSError as exc:
+                last_error = exc
+                sock.close()
+        raise ValueError("upstream_connect_failed") from last_error
+
+
+class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_PinnedHTTPSConnection, req)
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _get_json_sync(url: str, params: dict[str, str] | None = None) -> dict[str, Any]:
+    if params:
+        url += ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
+    request = urllib.request.Request(
+        url, headers={"Accept": "application/json", "User-Agent": USER_AGENT}
+    )
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}),
+        _PinnedHTTPSHandler(context=ssl.create_default_context()),
+        _NoRedirects(),
+    )
+    try:
+        with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+            if response.status != 200:
+                raise ValueError(f"upstream_http_{response.status}")
+            body = response.read(MAX_JSON_BYTES + 1)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (301, 302, 303, 307, 308):
+            raise ValueError("upstream_redirect_refused") from exc
+        raise ValueError(f"upstream_http_{exc.code}") from exc
+    except (urllib.error.URLError, OSError) as exc:
+        raise ValueError("upstream_request_failed") from exc
+    if len(body) > MAX_JSON_BYTES:
+        raise ValueError("upstream_response_too_large")
+    try:
+        payload = json.loads(body)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("upstream_json_invalid") from exc
+    if not isinstance(payload, dict):
+        raise ValueError("upstream_json_root_invalid")
+    return payload
 
 
 async def _get_json(upstream: Upstream, path: str, params: dict[str, str] | None = None) -> dict[str, Any]:
     if not path.startswith("/") or path.startswith("//") or "?" in path or "#" in path:
         raise ValueError("invalid_upstream_path")
-    _assert_public_dns(upstream.host)
     url = upstream.base_url + path
-    headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
-    async with httpx.AsyncClient(timeout=TIMEOUT_SECONDS, follow_redirects=False) as client:
-        response = await client.get(url, params=params, headers=headers)
-    if response.is_redirect:
-        raise ValueError("upstream_redirect_refused")
-    if response.status_code != 200:
-        raise ValueError(f"upstream_http_{response.status_code}")
-    if len(response.content) > MAX_JSON_BYTES:
-        raise ValueError("upstream_response_too_large")
-    payload = response.json()
-    if not isinstance(payload, dict):
-        raise ValueError("upstream_json_root_invalid")
-    return payload
+    return await asyncio.wait_for(
+        asyncio.to_thread(_get_json_sync, url, params),
+        timeout=TIMEOUT_SECONDS + 1.0,
+    )
 
 
 def _encode_track_id(provider: str, instance: str, raw_id: str) -> str:
