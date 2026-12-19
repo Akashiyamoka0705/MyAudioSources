@@ -1,0 +1,65 @@
+import unittest
+from unittest.mock import AsyncMock, patch
+
+from addon_server import app as gateway
+
+
+class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        gateway.app.state.provider_metrics_loaded = True
+        gateway.app.state.provider_metrics = {"schemaVersion": 1, "providers": {}}
+        gateway.app.state.metrics_pending = 0
+
+    async def test_records_aggregate_search_and_stream_outcomes(self):
+        upstream = gateway._base_from_manifest(
+            "https://serein-alt.gaury.dev/private/serein/manifest.json",
+            "serein", "alternate", "serein-alt.gaury.dev",
+        )
+        await gateway._record_provider_event(upstream, "search_success", 120)
+        await gateway._record_provider_event(upstream, "search_empty", 80)
+        await gateway._record_provider_event(upstream, "stream_error", 200)
+
+        row = gateway.app.state.provider_metrics["providers"]["serein.alternate"]
+        self.assertEqual(row["searchAttempts"], 2)
+        self.assertEqual(row["searchSuccesses"], 1)
+        self.assertEqual(row["searchEmpty"], 1)
+        self.assertEqual(row["streamAttempts"], 1)
+        self.assertEqual(row["streamErrors"], 1)
+        self.assertEqual(row["avgResponseMs"], 133.3)
+        self.assertNotIn("query", row)
+        self.assertNotIn("track", row)
+        self.assertNotIn("url", row)
+
+    def test_ranking_requires_five_search_samples_and_keeps_muzo_last(self):
+        serein = gateway._base_from_manifest(
+            "https://serein-alt.gaury.dev/private/serein/manifest.json",
+            "serein", "alternate", "serein-alt.gaury.dev",
+        )
+        alternate = gateway._base_from_manifest(
+            "https://serein-alt.gaury.dev/alternate/manifest.json",
+            "serein", "alternate", "serein-alt.gaury.dev",
+        )
+        muzo = gateway._base_from_manifest(
+            "https://bitchord-addon.kouzu.in/private/muzo/manifest.json",
+            "muzo", "primary",
+        )
+        items = [serein, alternate, muzo]
+        gateway.app.state.provider_metrics["providers"] = {
+            "serein.alternate": {"searchAttempts": 4, "searchSuccesses": 0},
+            "muzo.primary": {"searchAttempts": 20, "searchSuccesses": 20},
+        }
+        self.assertEqual(gateway._ranked_upstreams(items), items)
+
+        gateway.app.state.provider_metrics["providers"]["serein.alternate"] = {
+            "searchAttempts": 10, "searchSuccesses": 1, "avgResponseMs": 900,
+        }
+        gateway.app.state.provider_metrics["providers"]["serein.primary"] = {
+            "searchAttempts": 10, "searchSuccesses": 9, "avgResponseMs": 150,
+        }
+        ranked = gateway._ranked_upstreams(items)
+        self.assertEqual(ranked[-1].provider, "muzo")
+        self.assertEqual(ranked[0].instance, "alternate")
+
+
+if __name__ == "__main__":
+    unittest.main()
