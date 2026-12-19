@@ -1,30 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T09:34:49+00:00",
+  "generatedAt": "2026-12-19T09:47:41+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
-  "status": "completed",
-  "assessments": [
-    {
-      "fullName": "aiskendi/pencarimovie-server",
-      "relevance": "uncertain",
-      "risk": "review",
-      "summary": "Acts as a Telegram MTProto stream bridge and file downloader that mentions BitChord, but it primarily functions as a media bridge rather than a dedicated music search and stream resolution add-on.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "candraprasetya/cansic",
-      "relevance": "uncertain",
-      "risk": "review",
-      "summary": "Described as a studio web music player and browser extension inspired by BitChord, making it a standalone player rather than a source add-on.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "queenofchess089-creator/bitchord-flac-addon",
-      "relevance": "relevant",
-      "risk": "elevated",
-      "summary": "Targeted explicitly as a BitChord add-on with manifest evidence, but lacks a visible license and tests, resulting in an elevated risk level.",
-      "recommendation": "manual_review"
-    }
-  ]
+  "status": "unavailable",
+  "assessments": [],
+  "reason": "provider_service_error"
 }
