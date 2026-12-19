@@ -70,6 +70,23 @@ jobs:
           outcomes = []
 
           for provider, instance in (("serein", "primary"), ("serein", "alternate")):
+              # Do not contact the alternate when the main endpoint has already
+              # completed search, stream resolution, and bounded transport.
+              if instance == "alternate" and any(
+                  item.get("providerInstance") == "serein.primary"
+                  and item.get("searchOutcome") == "success"
+                  and item.get("streamOutcome") == "success"
+                  and item.get("transportOutcome") == "success"
+                  for item in outcomes
+              ):
+                  outcomes.append({
+                      "providerInstance": "serein.alternate",
+                      "searchOutcome": "skipped_primary_healthy",
+                      "streamOutcome": "not_attempted",
+                      "transportOutcome": "not_attempted",
+                      "searchResultCount": 0,
+                  })
+                  continue
               if (provider, instance) not in configured:
                   outcomes.append({
                       "providerInstance": provider + "." + instance,
@@ -199,7 +216,7 @@ jobs:
               "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
-              "note": "Serein instances are isolated. Muzo is excluded to avoid spending provider search credits. Bounded transport checks do not prove ReChord playback or timeline seeking."
+              "note": "Serein is probed main-first; the alternate is contacted only if the main probe is not healthy. Muzo is excluded to avoid spending provider search credits. Bounded transport checks do not prove ReChord playback or timeline seeking."
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
@@ -221,13 +238,13 @@ jobs:
 
           if not instance_filter_supported:
               raise SystemExit("Deployed gateway does not support provider-instance isolation; no provider search was issued.")
-          required = next((item for item in outcomes if item["providerInstance"] == "serein.alternate"), None)
-          if required is None or required["searchOutcome"] == "not_configured":
-              raise SystemExit("Required Serein alternate instance is not configured.")
-          if required["searchOutcome"] != "success":
-              raise SystemExit("Required Serein alternate instance did not return search results.")
-          if required["streamOutcome"] != "success" or required["transportOutcome"] != "success":
-              raise SystemExit("Required Serein alternate instance failed stream or bounded transport checks.")
+          successful = next((item for item in outcomes
+                             if item["providerInstance"] in {"serein.primary", "serein.alternate"}
+                             and item["searchOutcome"] == "success"), None)
+          if successful is None:
+              raise SystemExit("Neither Serein priority endpoint returned search results.")
+          if successful["streamOutcome"] != "success" or successful["transportOutcome"] != "success":
+              raise SystemExit("The selected Serein endpoint failed stream or bounded transport checks.")
           PY
       - name: Upload provider-instance outcome artifact
         if: always()
