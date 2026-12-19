@@ -153,7 +153,7 @@
     "provider_client_qualified": false,
     "playback_controls_verified": true,
     "search_reliability_verified": false,
-    "reason": "All five tracks passed the reported seek and queue-transition checks without buffering, but per-track 60-second stability was not explicitly confirmed and intermittent search recovery remains unexplained."
+    "reason": "Five-track playback controls are user-confirmed and buffering was not observed. Search reliability remains open because Serein alternate has intermittent upstream search errors; Serein primary is unavailable but is configured as optional. The scheduled health-check false failure has been corrected to respect required/optional targets."
   },
   "user_confirmed_controls": {
     "tracks_tested": 5,
@@ -170,6 +170,55 @@
     "retry_result": "results_returned",
     "classification": "intermittent_search_or_source_state_issue",
     "root_cause": "unknown",
-    "note": "No request/response logs or per-provider metrics were supplied for the failed search; do not attribute it to a specific provider or component yet."
+    "note": "No request/response logs or per-provider metrics were supplied for the failed search; do not attribute it to a specific provider or component yet.",
+    "status_snapshot": {
+      "observed_at": "2026-12-19T10:55:34Z",
+      "serein_alternate": {
+        "search_attempts": 8,
+        "search_successes": 6,
+        "search_errors": 2,
+        "search_empty": 0,
+        "stream_attempts": 6,
+        "stream_successes": 6,
+        "stream_errors": 0,
+        "average_search_response_ms": 6335.5,
+        "average_stream_response_ms": 2953,
+        "consecutive_failures": 1,
+        "manifest": "ok"
+      },
+      "serein_primary": {
+        "search_attempts": 4,
+        "search_successes": 0,
+        "search_errors": 4,
+        "search_empty": 0,
+        "stream_attempts": 0,
+        "manifest": "unavailable"
+      },
+      "muzo_primary": {
+        "search_attempts": 1,
+        "search_successes": 1,
+        "search_errors": 0,
+        "stream_attempts": 1,
+        "stream_successes": 1,
+        "stream_errors": 0,
+        "average_search_response_ms": 1739,
+        "average_stream_response_ms": 756.3,
+        "manifest": "ok"
+      },
+      "provider_database": {
+        "source": "google_drive",
+        "status": "connected",
+        "record_count": 4
+      }
+    },
+    "interpretation": "The failed first search aligns with recorded Serein upstream search errors rather than empty search responses. Serein alternate has six successful searches and streams but two search errors; Serein primary has four errors and an unavailable manifest. Muzo is healthy in this limited sample. Exact failed request/provider correlation is not available, so the client source-toggle recovery cannot be attributed conclusively."
+  },
+  "automated_health_check": {
+    "workflow_run_id": 50519980331,
+    "workflow_run_number": 25,
+    "conclusion": "failure",
+    "reason": "The scheduled check failed because it treated every configured manifest as mandatory and failed on serein.primary, although the validation catalog marks both Serein primary targets as optional. The gateway itself was reachable; Serein alternate and Muzo manifests were reachable.",
+    "remediation_commit": "3681af24fa73cee441f7f55a693508ec0aa33b5a",
+    "remediation": "Scheduled health check now derives required provider instances from catalog/validation_targets.json; unavailable optional instances produce warnings instead of failing the job."
   }
 }
