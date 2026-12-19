@@ -1,0 +1,186 @@
+{
+  "report_type": "manual_rechord_playback_qualification",
+  "schema_version": 1,
+  "status": "not_run",
+  "test_date_local": "",
+  "client": {
+    "name": "ReChord",
+    "version": "1.30.0"
+  },
+  "device": {
+    "model": "realme RMX3851",
+    "android_version": "Android 16"
+  },
+  "provider_instance": "serein-alternate",
+  "network_type": "",
+  "notes": "Do not enter private URLs, tokens, account identifiers, or signed media URLs.",
+  "tracks": [
+    {
+      "track_label": "baseline",
+      "title": "Get Lucky (feat. Pharrell Williams and Nile Rodgers)",
+      "artist": "Daft Punk; Pharrell Williams; Nile Rodgers",
+      "album": "Random Access Memories",
+      "version_or_edition": "",
+      "declared_metadata": {
+        "codec": "",
+        "container": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "bitrate_bps": null
+      },
+      "playback_reported": {
+        "codec": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "channels": null,
+        "bitrate_bps": null
+      },
+      "time_to_first_audio_ms": null,
+      "played_seconds": null,
+      "search_match": "not_run",
+      "continuous_playback": "not_run",
+      "seek_forward": "not_run",
+      "seek_backward": "not_run",
+      "next_track": "not_run",
+      "previous_track": "not_run",
+      "retry_result": "not_run",
+      "errors": [],
+      "redacted_log_reference": ""
+    },
+    {
+      "track_label": "short-track",
+      "title": "",
+      "artist": "",
+      "album": "",
+      "version_or_edition": "",
+      "declared_metadata": {
+        "codec": "",
+        "container": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "bitrate_bps": null
+      },
+      "playback_reported": {
+        "codec": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "channels": null,
+        "bitrate_bps": null
+      },
+      "time_to_first_audio_ms": null,
+      "played_seconds": null,
+      "search_match": "not_run",
+      "continuous_playback": "not_run",
+      "seek_forward": "not_run",
+      "seek_backward": "not_run",
+      "next_track": "not_run",
+      "previous_track": "not_run",
+      "retry_result": "not_run",
+      "errors": [],
+      "redacted_log_reference": ""
+    },
+    {
+      "track_label": "long-track",
+      "title": "",
+      "artist": "",
+      "album": "",
+      "version_or_edition": "",
+      "declared_metadata": {
+        "codec": "",
+        "container": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "bitrate_bps": null
+      },
+      "playback_reported": {
+        "codec": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "channels": null,
+        "bitrate_bps": null
+      },
+      "time_to_first_audio_ms": null,
+      "played_seconds": null,
+      "search_match": "not_run",
+      "continuous_playback": "not_run",
+      "seek_forward": "not_run",
+      "seek_backward": "not_run",
+      "next_track": "not_run",
+      "previous_track": "not_run",
+      "retry_result": "not_run",
+      "errors": [],
+      "redacted_log_reference": ""
+    },
+    {
+      "track_label": "format-variation-1",
+      "title": "",
+      "artist": "",
+      "album": "",
+      "version_or_edition": "",
+      "declared_metadata": {
+        "codec": "",
+        "container": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "bitrate_bps": null
+      },
+      "playback_reported": {
+        "codec": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "channels": null,
+        "bitrate_bps": null
+      },
+      "time_to_first_audio_ms": null,
+      "played_seconds": null,
+      "search_match": "not_run",
+      "continuous_playback": "not_run",
+      "seek_forward": "not_run",
+      "seek_backward": "not_run",
+      "next_track": "not_run",
+      "previous_track": "not_run",
+      "retry_result": "not_run",
+      "errors": [],
+      "redacted_log_reference": ""
+    },
+    {
+      "track_label": "format-variation-2",
+      "title": "",
+      "artist": "",
+      "album": "",
+      "version_or_edition": "",
+      "declared_metadata": {
+        "codec": "",
+        "container": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "bitrate_bps": null
+      },
+      "playback_reported": {
+        "codec": "",
+        "sample_rate_hz": null,
+        "bit_depth": null,
+        "channels": null,
+        "bitrate_bps": null
+      },
+      "time_to_first_audio_ms": null,
+      "played_seconds": null,
+      "search_match": "not_run",
+      "continuous_playback": "not_run",
+      "seek_forward": "not_run",
+      "seek_backward": "not_run",
+      "next_track": "not_run",
+      "previous_track": "not_run",
+      "retry_result": "not_run",
+      "errors": [],
+      "redacted_log_reference": ""
+    }
+  ],
+  "overall": {
+    "tracks_passed": 0,
+    "tracks_failed": 0,
+    "tracks_not_run": 5,
+    "qualification": "not_qualified",
+    "blockers": []
+  }
+}
