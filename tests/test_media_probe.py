@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 from audio_engine.media_probe import (
     MediaProbeError, inspect_media_prefix, inspect_dash_manifest_structure, is_stream_manifest_content_type,
-    _validate_public_https, _validate_content_range, _PinnedHTTPSConnection,
+    _validate_public_https, _validate_content_range, _PinnedHTTPSConnection, resolve_dash_probe_urls,
 )
 
 class MediaProbeTests(unittest.TestCase):
@@ -42,6 +42,34 @@ class MediaProbeTests(unittest.TestCase):
         self.assertEqual(result["adaptation_set_count"], 1)
         self.assertNotIn("media", result)
         self.assertNotIn("initialization", result)
+    def test_dash_segment_template_resolves_first_init_and_media_urls(self):
+        xml = b"""<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static">
+          <BaseURL>audio/</BaseURL>
+          <Period><AdaptationSet mimeType="audio/flac">
+          <SegmentTemplate initialization="init-$RepresentationID$.m4s" media="chunk-$Number%05d$.m4s" startNumber="7">
+            <SegmentTimeline><S t="0" d="96000" r="2"/></SegmentTimeline>
+          </SegmentTemplate>
+          <Representation id="flac" bandwidth="900000"/>
+          </AdaptationSet></Period></MPD>"""
+        with patch("audio_engine.media_probe._validate_public_https", return_value="cdn.example"):
+            result = resolve_dash_probe_urls(xml, "https://cdn.example/path/manifest.mpd")
+        self.assertEqual(result["initialization_url"], "https://cdn.example/path/audio/init-flac.m4s")
+        self.assertEqual(result["media_url"], "https://cdn.example/path/audio/chunk-00007.m4s")
+
+    def test_dash_segment_resolution_rejects_ambiguous_audio_and_unsafe_base(self):
+        xml = b"""<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static">
+          <Period><AdaptationSet mimeType="audio/flac"><BaseURL>https://127.0.0.1/</BaseURL>
+          <SegmentTemplate initialization="init.m4s" media="seg-$Number$.m4s"/>
+          <Representation id="a"/></AdaptationSet></Period></MPD>"""
+        with self.assertRaises(MediaProbeError):
+            resolve_dash_probe_urls(xml, "https://cdn.example/manifest.mpd")
+
+    def test_dash_segment_resolution_rejects_dynamic_and_unknown_template_tokens(self):
+        dynamic = b'<MPD type="dynamic"/>'
+        with patch("audio_engine.media_probe._validate_public_https", return_value="cdn.example"):
+            with self.assertRaises(MediaProbeError):
+                resolve_dash_probe_urls(dynamic, "https://cdn.example/manifest.mpd")
+
     def test_dash_manifest_rejects_entities_and_non_mpd_roots(self):
         for xml in (b'<!DOCTYPE MPD [<!ENTITY x "x">]><MPD/>', b'<not-mpd/>'):
             with self.subTest(xml=xml), self.assertRaises(MediaProbeError):
