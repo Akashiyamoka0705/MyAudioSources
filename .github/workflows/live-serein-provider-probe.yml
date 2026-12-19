@@ -119,7 +119,11 @@ jobs:
                   "prefixRangeStatus": None,
                   "nonzeroRangeStatus": None,
               }
-              cooldown = int(health.get(key, {}).get("cooldownRemainingSeconds", 0) or 0)
+              # Refresh health before each instance. A failed primary probe can
+              # change cooldown state, but must not suppress an eligible alternate.
+              current_status = get_json(base + "/status")
+              current_health = current_status.get("providerHealth", {})
+              cooldown = int(current_health.get(key, {}).get("cooldownRemainingSeconds", 0) or 0)
               if cooldown > 0:
                   row["searchOutcome"] = "skipped_cooldown"
                   row["cooldownRemainingSeconds"] = cooldown
@@ -200,6 +204,7 @@ jobs:
                       "searchErrors": metric.get("searchErrors", 0),
                       "lastOutcome": metric.get("lastOutcome"),
                       "lastFailure": metric.get("lastFailure"),
+                      "lastErrorCode": metric.get("lastErrorCode"),
                   }
               return snapshot
 
