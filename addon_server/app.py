@@ -32,7 +32,7 @@ TIMEOUT_SECONDS = 8.0
 USER_AGENT = "MyAudioSources-Gateway/0.1"
 ALLOWED_HOSTS = {
     "muzo": {"bitchord-addon.kouzu.in"},
-    "serein": {"serein-alt.gaury.dev"},
+    "serein": {"serein-alt.gaury.dev", "serein.gaury.dev"},
 }
 
 app = FastAPI(title="MyAudioSources ReChord Gateway", version="0.1.0")
@@ -241,9 +241,12 @@ def _base_from_manifest(raw: str, provider: str, instance: str,
     parsed = urllib.parse.urlsplit(raw.strip())
     allowed = ALLOWED_HOSTS[provider]
     if provider == "serein" and instance == "alternate" and configured_host:
-        # The alternate host is explicitly pinned by the deployer after discovery
-        # and endpoint validation; it is never learned from an upstream redirect.
-        allowed = {configured_host.strip().lower()}
+        # Only the two known Serein portal domains may be selected for this
+        # explicitly configured instance. Never trust an arbitrary env hostname.
+        configured_host = configured_host.strip().lower()
+        if configured_host not in ALLOWED_HOSTS[provider]:
+            raise ValueError("upstream_manifest_url_rejected")
+        allowed = {configured_host}
     if (parsed.scheme != "https" or not parsed.hostname or parsed.username
             or parsed.password or parsed.query or parsed.fragment
             or parsed.port not in (None, 443)
