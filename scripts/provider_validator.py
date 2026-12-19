@@ -44,6 +44,8 @@ def validate_target(target):
         raise ValidationError("missing_required_target_field")
     if target["client"] not in CLIENTS:
         raise ValidationError("unsupported_client")
+    if not isinstance(target.get("required", True), bool):
+        raise ValidationError("required_must_be_boolean")
     env_name = target.get("manifestUrlEnv")
     if env_name is not None:
         if not isinstance(env_name, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]{1,63}", env_name):
@@ -233,6 +235,12 @@ def validate_one(target, fetcher=fetch_json):
     return result
 
 
+def has_required_failures(targets, results):
+    """Optional diagnostics remain visible but do not fail the production gate."""
+    return any(target.get("required", True) and result.get("status") == "failed"
+               for target, result in zip(targets, results))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="contact only explicitly allowlisted targets")
@@ -259,7 +267,7 @@ def main():
     passed = sum(r["status"] == "passed" for r in results)
     skipped = sum(r["status"] == "skipped" for r in results)
     print(f"Validation report written: {len(results)} target(s), {passed} fully passed, {skipped} skipped (secret not configured). No add-on code executed.")
-    if any(r["status"] == "failed" for r in results):
+    if has_required_failures(targets, results):
         return 1
     return 0
 
