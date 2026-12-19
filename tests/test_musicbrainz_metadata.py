@@ -102,6 +102,63 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(evidence["metadata_status"], "corroborated")
         self.assertEqual(evidence["metadata_record_id"], "mb-good")
 
+
+    async def test_find_best_audio_uses_metadata_conflict_as_identity_gate(self):
+        from audio_engine.core import SearchRequest, find_best_audio
+
+        class Source:
+            source_id = "test-source"
+            source_name = "Test Source"
+            tier = "discovery"
+            async def search(self, request):
+                return [{"id": "t1", "title": "Example Song", "artist": "Example Artist",
+                         "duration": 201, "isrc": "USAAA2400001"}]
+            async def resolve(self, candidate):
+                return {"url": "https://media.example/audio.mp3"}
+
+        class Metadata:
+            source_id = "musicbrainz"
+            async def lookup_isrc(self, isrc, limit=10):
+                return [MetadataRecord("musicbrainz", "mb-conflict", "Completely Different",
+                                       "Unrelated Artist", duration_seconds=201,
+                                       isrcs=(isrc,))]
+
+        result = await find_best_audio(
+            SearchRequest("Example Song", title="Example Song", artist="Example Artist",
+                          duration_seconds=201, isrc="USAAA2400001"),
+            [Source()], [], [], probe_candidate=lambda candidate: asyncio.sleep(
+                0, result={"stream_probe": "range_supported"}), metadata_enricher=Metadata()
+        )
+        self.assertEqual(result["status"], "no_verified_match")
+
+    async def test_metadata_enrichment_failure_does_not_break_source_search(self):
+        from audio_engine.core import SearchRequest, find_best_audio
+
+        class Source:
+            source_id = "test-source"
+            source_name = "Test Source"
+            tier = "discovery"
+            async def search(self, request):
+                return [{"id": "t1", "title": "Example Song", "artist": "Example Artist",
+                         "duration": 201}]
+            async def resolve(self, candidate):
+                return {"url": "https://media.example/audio.mp3"}
+
+        class Metadata:
+            source_id = "musicbrainz"
+            async def search(self, query, limit=10):
+                raise RuntimeError("temporarily unavailable")
+
+        result = await find_best_audio(
+            SearchRequest("Example Song", title="Example Song", artist="Example Artist",
+                          duration_seconds=201),
+            [Source()], [], [], probe_candidate=lambda candidate: asyncio.sleep(
+                0, result={"stream_probe": "range_supported"}), metadata_enricher=Metadata()
+        )
+        self.assertEqual(result["status"], "match_found")
+        self.assertEqual(result["selected"].evidence["metadata_enrichment"]["metadata_status"],
+                         "unavailable")
+
     async def test_redirect_is_not_followed(self):
         def handler(request):
             return httpx.Response(302, headers={"Location": "https://example.com"})
