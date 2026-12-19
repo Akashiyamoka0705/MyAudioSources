@@ -62,10 +62,27 @@ def _norm(value: str) -> str:
     value = unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", " ", value).strip()
 
+_VERSION_TERMS = (
+    "radio edit", "sped up", "re recorded", "re-recorded", "a cappella",
+    "acapella", "extended", "instrumental", "orchestral", "acoustic",
+    "karaoke", "remaster", "remix", "slowed", "explicit", "clean",
+    "demo", "live", "mono", "stereo",
+)
+
+def _version_markers(value: str) -> tuple[str, ...]:
+    normalized = _norm(value)
+    return tuple(sorted(term for term in _VERSION_TERMS
+                        if re.search(r"\\b" + re.escape(term) + r"\\b", normalized)))
+
 def match_score(request: SearchRequest, candidate: Candidate):
     reasons = []
     wanted_title, got_title = _norm(request.title or request.query), _norm(candidate.title)
     wanted_artist, got_artist = _norm(request.artist), _norm(candidate.artist)
+    wanted_versions = _version_markers(request.title or request.query)
+    candidate_versions = _version_markers(candidate.title)
+    if wanted_versions != candidate_versions:
+        return 0.0, {"identity": "version_mismatch", "requestedVersions": list(wanted_versions),
+                     "candidateVersions": list(candidate_versions), "reasons": ["version_mismatch"]}
     valid_isrc = lambda value: bool(re.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", str(value or "").upper()))
     if valid_isrc(request.isrc) and valid_isrc(candidate.isrc) and request.isrc.upper() != candidate.isrc.upper():
         return 0.0, {"identity": "isrc_mismatch", "reasons": ["isrc_mismatch"]}
