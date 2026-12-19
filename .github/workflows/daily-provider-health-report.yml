@@ -62,6 +62,21 @@ jobs:
           failed = sum(item.get("conclusion") == "failure" for item in runs)
           availability = round(successful * 100 / len(runs), 2) if runs else None
 
+          live_workflow_url = (
+              api + "/repos/" + repo +
+              "/actions/workflows/live-serein-provider-probe.yml/runs?per_page=100&created=%3E%3D" +
+              since.strftime("%Y-%m-%dT%H:%M:%SZ")
+          )
+          live_payload = get_json(live_workflow_url, authenticated=True)
+          live_runs = [
+              item for item in live_payload.get("workflow_runs", [])
+              if item.get("status") == "completed"
+              and datetime.fromisoformat(item["created_at"].replace("Z", "+00:00")) >= since
+          ]
+          live_successful = sum(item.get("conclusion") == "success" for item in live_runs)
+          live_failed = sum(item.get("conclusion") == "failure" for item in live_runs)
+          live_availability = round(live_successful * 100 / len(live_runs), 2) if live_runs else None
+
           providers = status.get("providers", [])
           health = status.get("providerHealth", {})
           metrics = status.get("providerMetrics", {})
@@ -93,6 +108,13 @@ jobs:
                   "successRatePercent": availability,
                   "note": "Workflow-run success measures gateway/provider manifest checks only; it does not measure search or playback availability."
               },
+              "liveSereinProbeRuns": {
+                  "completed": len(live_runs),
+                  "successful": live_successful,
+                  "failed": live_failed,
+                  "successRatePercent": live_availability,
+                  "note": "Serein-only fixed-query search and stream-resolution checks; Muzo is excluded. This does not download audio bytes or prove uninterrupted playback."
+              },
               "gateway": "reachable",
               "providerDatabase": status.get("providerDatabase", {}),
               "providers": provider_rows,
@@ -108,8 +130,10 @@ jobs:
               "- Gateway: reachable",
               "- Manifest monitor runs: " + str(len(runs)) + " completed; " + str(successful) + " passed; " + str(failed) + " failed",
               "- Manifest probe success rate: " + (str(availability) + "%" if availability is not None else "No completed runs yet"),
+              "- Live Serein probes: " + str(len(live_runs)) + " completed; " + str(live_successful) + " passed; " + str(live_failed) + " failed",
+              "- Live Serein search + stream-resolution success rate: " + (str(live_availability) + "%" if live_availability is not None else "No completed runs yet"),
               "",
-              "> This rate reflects scheduled manifest checks only, not search or playback success. The report itself does not issue provider searches.",
+              "> Manifest and live Serein probe rates are separate. The Serein probe excludes Muzo and resolves a stream URL but does not download audio bytes or prove uninterrupted playback. The daily report itself does not issue provider searches.",
               "",
               "## Provider snapshot",
               "",
