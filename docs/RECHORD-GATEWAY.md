@@ -77,3 +77,26 @@ performance metrics and clear a cooldown. Any configured provider whose
 manifest is unavailable causes the scheduled workflow to fail visibly in
 GitHub Actions. The workflow prints provider names and status only, never
 private manifest paths, tokens, or credentials.
+
+
+## Outage notifications and daily reports
+
+GitHub Actions marks the 15-minute provider monitor as failed when the gateway
+or a configured provider manifest is unavailable. GitHub can notify the repository
+owner about failed workflow runs according to the account's notification settings;
+enable Actions failure notifications in GitHub notification preferences to receive
+those alerts. No third-party webhook or additional secret is required.
+
+The `.github/workflows/daily-provider-health-report.yml` workflow runs daily at
+00:00 UTC (08:00 Philippines time) and can be started manually. It publishes a
+Markdown summary in the Actions run and uploads JSON/Markdown report artifacts
+with 30-day retention. The report includes the previous 24 hours of completed
+manifest-monitor run outcomes plus a current provider/cooldown/catalog snapshot
+and the gateway's available cumulative search/stream counters.
+
+The 24-hour success rate is specifically the success rate of manifest-monitor
+workflow runs, not search or playback uptime. Search/stream counters are the
+gateway's cumulative metrics, not a 24-hour event history. The daily report
+does not issue provider searches, does not consume Muzo search credits, and
+does not include queries, track metadata, signed URLs, private endpoint paths,
+or credentials.
