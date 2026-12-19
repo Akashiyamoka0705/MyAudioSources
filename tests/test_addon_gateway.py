@@ -139,6 +139,31 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(get_json.await_count, 2)
         self.assertEqual(record.await_count, 2)
 
+    async def test_instance_filter_probes_only_selected_serein_instance(self):
+        from unittest.mock import AsyncMock
+        from addon_server import app as gateway
+
+        primary = _base_from_manifest(
+            "https://serein.gaury.dev/user-a/manifest.json", "serein", "primary")
+        alternate = _base_from_manifest(
+            "https://serein-alt.gaury.dev/user-b/manifest.json", "serein", "alternate",
+            "serein-alt.gaury.dev")
+        with (
+            patch.object(gateway, "_refresh_provider_database", new=AsyncMock()),
+            patch.object(gateway, "_ensure_metrics_loaded", new=AsyncMock()),
+            patch.object(gateway, "configured_upstreams", return_value=[primary, alternate]),
+            patch.object(gateway, "_is_provider_cooling_down", return_value=False),
+            patch.object(gateway, "_record_provider_event", new=AsyncMock()),
+            patch.object(gateway, "_get_json", new=AsyncMock(return_value={
+                "tracks": [{"id": "alternate-track", "title": "Test Track"}],
+            })) as get_json,
+        ):
+            result = await gateway.search(q="Test Track", provider="serein", instance="alternate")
+        self.assertEqual(_decode_track_id(result["tracks"][0]["id"]),
+                         ("serein", "alternate", "alternate-track"))
+        get_json.assert_awaited_once()
+        self.assertIn("/user-b/search", get_json.await_args.args[1])
+
     async def test_first_serein_instance_with_results_prevents_extra_request(self):
         from unittest.mock import AsyncMock
         from addon_server import app as gateway
