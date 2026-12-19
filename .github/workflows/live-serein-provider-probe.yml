@@ -118,6 +118,11 @@ jobs:
                   "bytesInspected": 0,
                   "prefixRangeStatus": None,
                   "nonzeroRangeStatus": None,
+                  "nonzeroRangeHttpStatus": None,
+                  "nonzeroRangeStart": None,
+                  "nonzeroRangeEnd": None,
+                  "nonzeroRangeTotalBytes": None,
+                  "nonzeroRangeReason": None,
               }
               # Refresh health before each instance. A failed primary probe can
               # change cooldown state, but must not suppress an eligible alternate.
@@ -172,6 +177,11 @@ jobs:
                       "bytesInspected": prefix.get("bytes_inspected"),
                       "prefixRangeStatus": prefix.get("stream_probe"),
                       "nonzeroRangeStatus": seek.get("status"),
+                      "nonzeroRangeHttpStatus": seek.get("http_status"),
+                      "nonzeroRangeStart": seek.get("range_start"),
+                      "nonzeroRangeEnd": seek.get("range_end"),
+                      "nonzeroRangeTotalBytes": seek.get("total_bytes"),
+                      "nonzeroRangeReason": seek.get("reason"),
                   })
                   outcomes.append(row)
               except urllib.error.HTTPError as exc:
