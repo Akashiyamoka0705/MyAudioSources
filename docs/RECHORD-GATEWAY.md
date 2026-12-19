@@ -115,3 +115,16 @@ resolver returns an HTTPS media URL. It never logs that URL, downloads audio byt
 claims to verify playback/audio integrity. Search results and stream metadata are summarized
 without track titles or identifiers. The ordinary ReChord search behavior remains unchanged
 when the optional provider filter is omitted.
+
+
+## Manual Muzo diagnostic
+
+The `.github/workflows/manual-muzo-provider-diagnostic.yml` workflow is
+manual-only: it has no schedule and no push trigger. Starting it from the
+GitHub Actions tab performs one fixed Muzo-only search and one stream-resolution
+request through the gateway. The explicit `provider=muzo` filter prevents
+Serein fallback. This intentionally uses Muzo search credits, so run it only
+when a diagnostic is needed. The workflow records result count and basic stream
+metadata, but never logs signed media URLs, track titles, identifiers, or
+credentials. It does not download audio bytes and therefore does not prove
+uninterrupted playback or audio-file integrity.
