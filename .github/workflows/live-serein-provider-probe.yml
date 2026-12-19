@@ -140,7 +140,7 @@ jobs:
               }
               # Refresh health before each instance. A failed primary probe can
               # change cooldown state, but must not suppress an eligible alternate.
-              current_status = get_json(base + "/status")
+              current_status = get_json(base + "/status", retries=2)
               current_health = current_status.get("providerHealth", {})
               cooldown = int(current_health.get(key, {}).get("cooldownRemainingSeconds", 0) or 0)
               if cooldown > 0:
@@ -241,7 +241,7 @@ jobs:
               return snapshot
 
           provider_status_snapshot = build_provider_status_snapshot(status)
-          post_status = get_json(base + "/status")
+          post_status = get_json(base + "/status", retries=2)
           provider_status_snapshot_after = build_provider_status_snapshot(post_status)
 
           result = {
