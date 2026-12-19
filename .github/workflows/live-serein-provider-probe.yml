@@ -21,13 +21,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Probe Serein search and stream resolution only
+      - name: Check out bounded media probe
+        uses: actions/checkout@v4
+      - name: Probe Serein search, stream resolution, and bounded media transport
         env:
           GATEWAY_BASE_URL: https://myaudiosources-rechord.onrender.com
           PROBE_QUERY: Daft Punk Get Lucky
+          PYTHONPATH: ${{ github.workspace }}
         run: |
           python - <<'PY'
-          import json, os, sys, urllib.parse, urllib.request
+          import json, os, urllib.parse, urllib.request
+          from audio_engine.media_probe import probe_media_url
+          from audio_engine.media_range_probe import probe_media_range
 
           base = os.environ["GATEWAY_BASE_URL"].rstrip("/")
           query = os.environ["PROBE_QUERY"]
@@ -67,27 +72,38 @@ jobs:
                   print("::error::Serein stream resolution returned no HTTPS media URL.")
                   raise SystemExit(1)
 
+              # Inspect only a bounded prefix and a small non-zero byte range.
+              # Never log the signed media URL or download the full recording.
+              prefix = probe_media_url(media_url)
+              seek = probe_media_range(media_url)
               summary = {
                   "provider": "serein",
-                  "probe": "search_and_stream_resolution",
+                  "probe": "search_stream_resolution_and_bounded_transport",
                   "search": "passed",
                   "searchResultCount": len(tracks),
                   "streamResolution": "passed",
-                  "codec": stream.get("codec"),
-                  "container": stream.get("container"),
-                  "quality": stream.get("quality"),
+                  "prefixProbe": "passed",
+                  "detectedCodec": prefix.get("detected_codec"),
+                  "detectedContainer": prefix.get("detected_container"),
+                  "bytesInspected": prefix.get("bytes_inspected"),
+                  "prefixRangeStatus": prefix.get("stream_probe"),
+                  "nonzeroRangeStatus": seek.get("status"),
+                  "nonzeroRangeBytesInspected": seek.get("bytes_inspected"),
+                  "declaredCodec": stream.get("codec"),
+                  "declaredContainer": stream.get("container"),
+                  "declaredQuality": stream.get("quality"),
                   "mediaUrlExposed": False,
-                  "note": "This resolves provider playback metadata; it does not download or inspect audio bytes."
+                  "note": "Bounded byte probes only; not ReChord playback, timeline-seek, full-file integrity, or lossless certification."
               }
               print(json.dumps(summary, separators=(",", ":")))
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
                   f.write("# Live Serein provider probe\n\n")
-                  f.write("- Search: passed\n- Stream resolution: passed\n")
+                  f.write("- Search: passed\n- Stream resolution: passed\n- Bounded prefix probe: passed\n")
                   f.write("- Results: " + str(len(tracks)) + "\n")
-                  f.write("- Codec/container/quality: " + " / ".join(
-                      str(stream.get(key) or "unknown") for key in ("codec", "container", "quality")
-                  ) + "\n\n")
-                  f.write("> Serein-only probe. Muzo was explicitly excluded. The media URL is not logged, and audio bytes are not downloaded.\n")
+                  f.write("- Detected codec/container: " + str(prefix.get("detected_codec") or prefix.get("detected_container") or "unknown") + "\n")
+                  f.write("- Prefix Range: " + str(prefix.get("stream_probe")) + "\n")
+                  f.write("- Non-zero Range: " + str(seek.get("status")) + "\n\n")
+                  f.write("> Serein-only probe. Muzo was explicitly excluded. At most 64 KiB plus 16 KiB are inspected. The media URL is not logged. This does not certify ReChord player compatibility or timeline seeking.\n")
           except SystemExit:
               raise
           except Exception as exc:
