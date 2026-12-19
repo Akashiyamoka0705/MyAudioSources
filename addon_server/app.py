@@ -244,7 +244,7 @@ def _base_from_manifest(raw: str, provider: str, instance: str,
         # The second Serein instance must explicitly pin one of the two known
         # portal hosts. Never infer it or trust an arbitrary env hostname.
         configured_host = (configured_host or "").strip().lower()
-        if configured_host not in ALLOWED_HOSTS[provider]:
+        if configured_host != "serein-alt.gaury.dev":
             raise ValueError("upstream_manifest_url_rejected")
         allowed = {configured_host}
     if (parsed.scheme != "https" or not parsed.hostname or parsed.username
