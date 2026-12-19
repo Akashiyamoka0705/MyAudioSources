@@ -349,7 +349,7 @@ async def search(q: str = Query(default="", max_length=200),
                  artist: str = Query(default="", max_length=200),
                  quality: str = Query(default="", max_length=80),
                  atmos: str = Query(default="", max_length=40),
-                 provider: str = Query(default="", max_length=20)):
+                 provider: str = ""):
     query = q.strip()
     if provider and provider not in {"serein", "muzo"}:
         raise HTTPException(status_code=400, detail="Unsupported provider filter")
