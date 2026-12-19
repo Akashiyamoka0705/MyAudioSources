@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import socket
+import ssl
+import http.client
 import urllib.error
 import re
 import urllib.parse
@@ -15,19 +17,53 @@ USER_AGENT = "MyAudioSources-MediaProbe/0.1"
 class MediaProbeError(ValueError):
     pass
 
+def _resolve_public_sockaddrs(host: str, port: int):
+    """Resolve and validate addresses that will be used directly for connect()."""
+    try:
+        records = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise MediaProbeError("media_dns_failed") from exc
+    if not records:
+        raise MediaProbeError("media_dns_failed")
+    for row in records:
+        address = row[4][0].split("%", 1)[0]
+        try:
+            if not ipaddress.ip_address(address).is_global:
+                raise MediaProbeError("media_host_not_public")
+        except ValueError as exc:
+            raise MediaProbeError("media_dns_invalid_address") from exc
+    return records
+
 def _validate_public_https(url: str) -> str:
     parsed = urllib.parse.urlsplit(url)
     if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
             or parsed.port not in (None, 443) or parsed.fragment):
         raise MediaProbeError("unsafe_media_url")
-    try:
-        records = socket.getaddrinfo(parsed.hostname, 443, type=socket.SOCK_STREAM)
-        addresses = {row[4][0].split("%", 1)[0] for row in records}
-    except OSError as exc:
-        raise MediaProbeError("media_dns_failed") from exc
-    if not addresses or any(not ipaddress.ip_address(value).is_global for value in addresses):
-        raise MediaProbeError("media_host_not_public")
+    _resolve_public_sockaddrs(parsed.hostname, 443)
     return parsed.hostname.lower()
+
+class _PinnedHTTPSConnection(http.client.HTTPSConnection):
+    """Connect to a just-validated IP while retaining hostname TLS verification/SNI."""
+    def connect(self):
+        records = _resolve_public_sockaddrs(self.host, self.port)
+        last_error = None
+        for family, socktype, proto, _canonname, sockaddr in records:
+            sock = socket.socket(family, socktype, proto)
+            sock.settimeout(self.timeout)
+            try:
+                # Connect to the exact sockaddr whose IP was checked above. No
+                # second DNS lookup is performed by the socket connection.
+                sock.connect(sockaddr)
+                self.sock = self._context.wrap_socket(sock, server_hostname=self.host)
+                return
+            except OSError as exc:
+                last_error = exc
+                sock.close()
+        raise MediaProbeError("media_connect_failed") from last_error
+
+class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_PinnedHTTPSConnection, req)
 
 def _validate_content_range(content_range: str, body_length: int) -> bool:
     """Validate a zero-based Content-Range response against the bounded body."""
@@ -84,7 +120,9 @@ def probe_media_url(url: str) -> dict:
     _validate_public_https(url)
     request = Request(url, headers={"Range": f"bytes=0-{MAX_PREFIX_BYTES - 1}",
                                     "Accept": "*/*", "User-Agent": USER_AGENT})
-    opener = build_opener(_SafeRedirects())
+    opener = build_opener(urllib.request.ProxyHandler({}),
+                          _PinnedHTTPSHandler(context=ssl.create_default_context()),
+                          _SafeRedirects())
     try:
         response = opener.open(request, timeout=TIMEOUT_SECONDS)
     except urllib.error.HTTPError as exc:
