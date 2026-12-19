@@ -51,10 +51,10 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(gateway._ranked_upstreams(items), items)
 
         gateway.app.state.provider_metrics["providers"]["serein.primary"] = {
-            "searchAttempts": 10, "searchSuccesses": 1, "avgResponseMs": 900,
+            "searchAttempts": 10, "searchSuccesses": 1, "avgSearchResponseMs": 900,
         }
         gateway.app.state.provider_metrics["providers"]["serein.alternate"] = {
-            "searchAttempts": 10, "searchSuccesses": 9, "avgResponseMs": 150,
+            "searchAttempts": 10, "searchSuccesses": 9, "avgSearchResponseMs": 150,
         }
         ranked = gateway._ranked_upstreams(items)
         self.assertEqual(ranked[-1].provider, "muzo")
