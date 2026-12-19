@@ -89,6 +89,18 @@ class _SafeRedirects(HTTPRedirectHandler):
         _validate_public_https(newurl)
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
+def is_stream_manifest_content_type(content_type: str | None) -> bool:
+    """Identify streaming manifests that must not be counted as audio bytes."""
+    normalized = (content_type or "").split(";", 1)[0].strip().lower()
+    return normalized in {
+        "application/dash+xml",
+        "application/vnd.apple.mpegurl",
+        "application/x-mpegurl",
+        "audio/mpegurl",
+        "audio/x-mpegurl",
+    }
+
+
 def inspect_media_prefix(data: bytes) -> dict:
     if data.startswith(b"fLaC") and len(data) >= 42:
         header = data[4:8]
