@@ -2,10 +2,26 @@ import unittest
 from audio_engine.core import Candidate, SearchRequest, match_score, rank_candidates
 
 class AudioEngineTests(unittest.TestCase):
-    def test_isrc_exact_match_is_strongest(self):
+    def test_isrc_exact_match_requires_metadata_consistency(self):
         req = SearchRequest("Song", title="Song", artist="Artist", isrc="USAAA1234567")
-        item = Candidate("x", "X", "discovery", "1", "Different", isrc="USAAA1234567")
+        item = Candidate("x", "X", "discovery", "1", "Song", "Artist", isrc="USAAA1234567")
         self.assertEqual(match_score(req, item)[0], 1.0)
+
+    def test_isrc_match_with_contradictory_title_is_rejected(self):
+        req = SearchRequest("Song", title="Song", artist="Artist", isrc="USAAA1234567")
+        item = Candidate("x", "X", "discovery", "1", "Different Recording", "Other Artist",
+                         isrc="USAAA1234567")
+        score, evidence = match_score(req, item)
+        self.assertEqual(score, 0.0)
+        self.assertEqual(evidence["identity"], "isrc_metadata_conflict")
+
+    def test_metadata_conflict_makes_candidate_ineligible(self):
+        req = SearchRequest("Song", title="Song", artist="Artist")
+        item = Candidate("x", "X", "discovery", "1", "Song", "Artist",
+                         stream_url="https://cdn.example/a")
+        item.evidence["stream_probe"] = "range_supported"
+        item.evidence["metadata_enrichment"] = {"metadata_status": "conflict"}
+        self.assertEqual(rank_candidates(req, [item]), [])
     def test_duration_mismatch_reduces_score(self):
         req = SearchRequest("Song", title="Song", artist="Artist", duration_seconds=200)
         good = Candidate("x", "X", "discovery", "1", "Song", "Artist", duration_seconds=201)
