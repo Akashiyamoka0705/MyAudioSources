@@ -129,10 +129,11 @@ def _base_from_manifest(raw: str, provider: str, instance: str,
 def configured_upstreams() -> list[Upstream]:
     """Read private manifest URLs from runtime environment; never return them in API output."""
     result = []
+    # Try Serein before Muzo so the credit-limited Muzo source remains a fallback.
     for provider, instance, env_name in (
-        ("muzo", "primary", "MUZO_ADDON_URL"),
         ("serein", "primary", "SEREIN_ADDON_URL"),
         ("serein", "alternate", "SEREIN_ALT_ADDON_URL"),
+        ("muzo", "primary", "MUZO_ADDON_URL"),
     ):
         raw = os.environ.get(env_name, "").strip()
         if not raw:
@@ -250,6 +251,10 @@ async def search(q: str = Query(default="", max_length=200),
                 # Force playback through our namespaced /stream route.
                 item.pop("streamURL", None)
                 tracks.append(item)
+            # First provider with usable results wins; later providers are fallbacks.
+            # This avoids spending Muzo search credits when an earlier source works.
+            if tracks:
+                break
         except (httpx.HTTPError, ValueError, OSError, KeyError):
             failures += 1
             continue
