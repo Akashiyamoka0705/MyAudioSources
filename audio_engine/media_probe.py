@@ -4,6 +4,7 @@ import asyncio
 import ipaddress
 import socket
 import urllib.error
+import re
 import urllib.parse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -54,7 +55,7 @@ def inspect_media_prefix(data: bytes) -> dict:
         return {"integrity": "valid_media_container", "detected_codec": "flac",
                 "codec_details": "streaminfo_missing_or_incomplete"}
     if data.startswith(b"ID3") or (len(data) >= 2 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0):
-        return {"integrity": "verified_lossy", "detected_codec": "mp3"}
+        return {"integrity": "valid_media_container", "detected_codec": "mp3"}
     if data.startswith(b"OggS"):
         return {"integrity": "valid_media_container", "detected_container": "ogg"}
     if len(data) >= 12 and data[4:8] == b"ftyp":
@@ -63,7 +64,7 @@ def inspect_media_prefix(data: bytes) -> dict:
     if data.startswith(b"RIFF") and data[8:12] == b"WAVE":
         return {"integrity": "valid_media_container", "detected_container": "wav"}
     if len(data) >= 2 and data[0] == 0xFF and (data[1] & 0xF6) == 0xF0:
-        return {"integrity": "verified_lossy", "detected_codec": "aac"}
+        return {"integrity": "valid_media_container", "detected_codec": "aac"}
     return {"integrity": "unknown", "detected_codec": None}
 
 def probe_media_url(url: str) -> dict:
@@ -84,13 +85,24 @@ def probe_media_url(url: str) -> dict:
         body = response.read(MAX_PREFIX_BYTES)
         if not body:
             raise MediaProbeError("empty_media_response")
+        range_supported = False
+        content_range = ""
+        if status == 206:
+            content_range = response.headers.get("Content-Range", "")
+            match = re.fullmatch(r"bytes (0)-(\\d+)/(\\d+|\\*)", content_range.strip())
+            if not match:
+                raise MediaProbeError("invalid_content_range")
+            end = int(match.group(2))
+            if end >= MAX_PREFIX_BYTES or len(body) != end + 1:
+                raise MediaProbeError("content_range_body_mismatch")
+            range_supported = True
         result = inspect_media_prefix(body)
         result.update({"http_status": status, "bytes_inspected": len(body),
-                       "stream_probe": "range_supported" if status == 206 else "range_ignored",
-                       "range_supported": status == 206,
+                       "stream_probe": "range_supported" if range_supported else "range_ignored",
+                       "range_supported": range_supported,
                        "content_type": response.headers.get("Content-Type", "").split(";", 1)[0][:100]})
         if status == 206:
-            result["content_range"] = response.headers.get("Content-Range", "")[:120]
+            result["content_range"] = content_range[:120]
         return result
 
 async def probe_media_url_async(url: str) -> dict:
