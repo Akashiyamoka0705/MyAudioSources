@@ -43,18 +43,37 @@ class SmokeReportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(report["resolve_failures"], 1)
         self.assertNotIn("signed stream URL", str(report))
 
-    async def test_probe_report_omits_stream_url_and_records_bounded_evidence(self):
+    async def test_probe_report_omits_stream_url_and_records_seek_evidence(self):
         adapter = FakeSmokeAdapter(rows=[{"id": "1", "title": "Song", "artist": "Artist"}])
         with patch("scripts.smoke_report.probe_media_url_async", new=AsyncMock(return_value={
             "integrity": "verified_lossy", "bytes_inspected": 65536,
             "stream_probe": "range_supported", "http_status": 206,
+        })), patch("scripts.smoke_report.probe_media_range_async", new=AsyncMock(return_value={
+            "status": "range_supported", "http_status": 206, "range_start": 1048576,
+            "range_end": 1064959, "bytes_inspected": 16384, "total_bytes": 9000000,
         })):
             report, code = await run_smoke_report(adapter, "Song", "fake")
         self.assertEqual(code, 0)
-        self.assertEqual(report["status"], "probe_complete")
+        self.assertEqual(report["schema_version"], 2)
         self.assertEqual(report["results"][0]["probe"]["bytes_inspected"], 65536)
+        self.assertEqual(report["seek_supported_count"], 1)
+        self.assertEqual(report["results"][0]["seek_probe"]["range_start"], 1048576)
         self.assertNotIn("cdn.example", str(report))
         self.assertNotIn("token=secret", str(report))
+
+    async def test_seek_probe_failure_does_not_erase_successful_stream_probe(self):
+        adapter = FakeSmokeAdapter(rows=[{"id": "1", "title": "Song", "artist": "Artist"}])
+        with patch("scripts.smoke_report.probe_media_url_async", new=AsyncMock(return_value={
+            "integrity": "valid_media_container", "bytes_inspected": 65536,
+            "stream_probe": "range_supported", "http_status": 206,
+        })), patch("scripts.smoke_report.probe_media_range_async", new=AsyncMock(
+            side_effect=TimeoutError("private signed URL"))):
+            report, code = await run_smoke_report(adapter, "Song", "fake")
+        self.assertEqual(code, 0)
+        self.assertTrue(report["results"][0]["stream_reachable"])
+        self.assertEqual(report["seek_probe_failures"], 1)
+        self.assertEqual(report["results"][0]["seek_probe"]["status"], "probe_error")
+        self.assertNotIn("private signed URL", str(report))
 
 
 if __name__ == "__main__":
