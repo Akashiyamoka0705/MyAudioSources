@@ -51,14 +51,26 @@ class AudioEngineTests(unittest.TestCase):
         lossy = Candidate("b", "B", "discovery", "2", "Song", "Artist", stream_url="https://b")
         lossy.evidence["integrity"] = "verified_lossy"
         self.assertEqual(rank_candidates(req, [lossy, flac])[0], flac)
-    def test_correct_recording_ranks_above_better_codec_on_weak_match(self):
+    def test_identity_gate_rejects_weak_match_before_quality_ranking(self):
         request = SearchRequest("Song", title="Song", artist="Artist")
         exact_lossy = Candidate("a", "A", "discovery", "1", "Song", "Artist", stream_url="https://a")
         exact_lossy.evidence["integrity"] = "verified_lossy"
         weak_flac = Candidate("b", "B", "discovery", "2", "Song (Live Remix)", "Other Artist", stream_url="https://b")
         weak_flac.evidence["integrity"] = "verified_flac"
-        ranked = rank_candidates(request, [weak_flac, exact_lossy], minimum_match=0.5)
-        self.assertEqual(ranked[0], exact_lossy)
+        ranked = rank_candidates(request, [weak_flac, exact_lossy])
+        self.assertEqual(ranked, [exact_lossy])
+
+    def test_measured_quality_ranks_first_after_identity_gate(self):
+        request = SearchRequest("Song", title="Song", artist="Artist")
+        stronger_lossy = Candidate("a", "A", "discovery", "1", "Song", "Artist", stream_url="https://a")
+        stronger_lossy.evidence["integrity"] = "verified_lossy"
+        slightly_lower_match_flac = Candidate("b", "B", "discovery", "2", "Song", "Artist X", stream_url="https://b")
+        slightly_lower_match_flac.evidence["integrity"] = "verified_flac"
+        ranked = rank_candidates(request, [stronger_lossy, slightly_lower_match_flac])
+        self.assertGreaterEqual(stronger_lossy.evidence["matchScore"], 0.78)
+        self.assertGreaterEqual(slightly_lower_match_flac.evidence["matchScore"], 0.78)
+        self.assertGreater(stronger_lossy.evidence["matchScore"], slightly_lower_match_flac.evidence["matchScore"])
+        self.assertEqual(ranked[0], slightly_lower_match_flac)
     def test_no_stream_is_ineligible(self):
         item = Candidate("x", "X", "discovery", "1", "Song")
         item.evidence["integrity"] = "verified_flac"
