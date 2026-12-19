@@ -66,6 +66,9 @@ def match_score(request: SearchRequest, candidate: Candidate):
     reasons = []
     wanted_title, got_title = _norm(request.title or request.query), _norm(candidate.title)
     wanted_artist, got_artist = _norm(request.artist), _norm(candidate.artist)
+    valid_isrc = lambda value: bool(re.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", str(value or "").upper()))
+    if valid_isrc(request.isrc) and valid_isrc(candidate.isrc) and request.isrc.upper() != candidate.isrc.upper():
+        return 0.0, {"identity": "isrc_mismatch", "reasons": ["isrc_mismatch"]}
     if request.isrc and candidate.isrc and request.isrc.upper() == candidate.isrc.upper():
         title_score = SequenceMatcher(None, wanted_title, got_title).ratio() if wanted_title and got_title else 1.0
         artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio() if wanted_artist and got_artist else 1.0
