@@ -25,6 +25,7 @@ jobs:
         run: pip install -r addon_server/requirements.txt
       - name: Search Audius and probe public stream bytes
         env:
+          PYTHONPATH: ${{ github.workspace }}
           AUDIUS_API_KEY: ${{ secrets.AUDIUS_API_KEY }}
           AUDIUS_QUERY: ${{ inputs.query }}
         run: |
