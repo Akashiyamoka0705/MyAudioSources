@@ -34,6 +34,8 @@ ALLOWED_HOSTS = {
 app = FastAPI(title="MyAudioSources ReChord Gateway", version="0.1.0")
 DATABASE_REFRESH_SECONDS = 300
 METRICS_FLUSH_EVERY = 10
+PROVIDER_FAILURE_THRESHOLD = 3
+PROVIDER_COOLDOWN_SECONDS = (60, 300, 900)
 _metrics_lock = asyncio.Lock()
 _database_lock = asyncio.Lock()
 
@@ -73,7 +75,8 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
             "searchAttempts": 0, "searchSuccesses": 0, "searchEmpty": 0,
             "searchErrors": 0, "streamAttempts": 0, "streamSuccesses": 0,
             "streamErrors": 0, "avgSearchResponseMs": None, "avgStreamResponseMs": None, "lastOutcome": None,
-            "lastChecked": None,
+            "lastChecked": None, "consecutiveFailures": 0, "totalFailureStreaks": 0,
+            "cooldownUntil": None, "cooldownCount": 0, "lastFailure": None,
         })
         if event.startswith("search_"):
             row["searchAttempts"] += 1
@@ -94,8 +97,24 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
         previous = row[latency_key]
         row[latency_key] = round(float(elapsed_ms) if previous is None else
                                  ((float(previous) * (sample_count - 1) + float(elapsed_ms)) / sample_count), 1)
+        now_epoch = time.time()
         row["lastOutcome"] = event
         row["lastChecked"] = datetime.now(timezone.utc).isoformat()
+        if event in {"search_error", "stream_error"}:
+            streak = int(row.get("consecutiveFailures", 0)) + 1
+            row["consecutiveFailures"] = streak
+            row["lastFailure"] = event
+            if streak == 1:
+                row["totalFailureStreaks"] = int(row.get("totalFailureStreaks", 0)) + 1
+            if streak >= PROVIDER_FAILURE_THRESHOLD:
+                tier = min(streak - PROVIDER_FAILURE_THRESHOLD, len(PROVIDER_COOLDOWN_SECONDS) - 1)
+                duration = PROVIDER_COOLDOWN_SECONDS[tier]
+                row["cooldownUntil"] = max(float(row.get("cooldownUntil") or 0), now_epoch + duration)
+                row["cooldownCount"] = int(row.get("cooldownCount", 0)) + 1
+        elif event in {"search_success", "stream_success"}:
+            row["consecutiveFailures"] = 0
+            row["cooldownUntil"] = None
+            row["lastFailure"] = None
         app.state.metrics_pending = getattr(app.state, "metrics_pending", 0) + 1
         should_flush = app.state.metrics_pending >= METRICS_FLUSH_EVERY
     if should_flush and _drive_is_configured():
@@ -110,6 +129,12 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
             await asyncio.to_thread(save)
         except Exception:
             app.state.metrics_pending = max(getattr(app.state, "metrics_pending", 0), METRICS_FLUSH_EVERY)
+
+
+def _is_provider_cooling_down(upstream: "Upstream", now: float | None = None) -> bool:
+    row = getattr(app.state, "provider_metrics", {}).get("providers", {}).get(_metric_key(upstream), {})
+    until = row.get("cooldownUntil")
+    return bool(until and float(until) > (time.time() if now is None else now))
 
 
 def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
@@ -328,6 +353,8 @@ async def search(q: str = Query(default="", max_length=200),
     tracks: list[dict[str, Any]] = []
     failures = 0
     for upstream in upstreams:
+        if _is_provider_cooling_down(upstream):
+            continue
         params = {"q": query}
         for key, value in (("title", title), ("artist", artist), ("quality", quality), ("atmos", atmos)):
             if value:
@@ -413,6 +440,13 @@ async def status():
     database = getattr(app.state, "provider_database", _read_local_database())
     return {
         "providers": rows,
+        "providerHealth": {
+            _metric_key(upstream): {
+                "state": "cooldown" if _is_provider_cooling_down(upstream) else
+                         ("degraded" if int(getattr(app.state, "provider_metrics", {}).get("providers", {}).get(_metric_key(upstream), {}).get("consecutiveFailures", 0)) else "available"),
+                "cooldownRemainingSeconds": max(0, int(float(getattr(app.state, "provider_metrics", {}).get("providers", {}).get(_metric_key(upstream), {}).get("cooldownUntil") or 0) - time.time())),
+            } for upstream in configured_upstreams()
+        },
         "providerMetrics": {
             key: {
                 "searchAttempts": int(value.get("searchAttempts", 0)),
@@ -426,6 +460,11 @@ async def status():
                 "avgStreamResponseMs": value.get("avgStreamResponseMs"),
                 "lastOutcome": value.get("lastOutcome"),
                 "lastChecked": value.get("lastChecked"),
+                "consecutiveFailures": int(value.get("consecutiveFailures", 0)),
+                "cooldownUntil": value.get("cooldownUntil"),
+                "cooldownRemainingSeconds": max(0, int(float(value.get("cooldownUntil") or 0) - time.time())),
+                "cooldownCount": int(value.get("cooldownCount", 0)),
+                "lastFailure": value.get("lastFailure"),
             } for key, value in getattr(app.state, "provider_metrics", {}).get("providers", {}).items()
         },
         "providerDatabase": {
