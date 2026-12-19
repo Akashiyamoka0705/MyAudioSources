@@ -171,6 +171,42 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["selected"].evidence["metadata_enrichment"]["metadata_status"],
                          "unavailable")
 
+
+    async def test_metadata_budget_targets_top_ranked_candidates_not_provider_order(self):
+        from audio_engine.core import SearchRequest, find_best_audio
+        metadata_queries = []
+
+        class Source:
+            source_id = "test-source"
+            source_name = "Test Source"
+            tier = "discovery"
+            async def search(self, request):
+                rows = [{"id": f"lower-{i}", "title": "Example Song",
+                         "artist": f"Example Artist Version {i}", "duration": 201}
+                        for i in range(5)]
+                rows.append({"id": "best", "title": "Example Song",
+                             "artist": "Example Artist", "duration": 201})
+                return rows
+            async def resolve(self, candidate):
+                return {"url": "https://media.example/audio.mp3"}
+
+        class Metadata:
+            source_id = "musicbrainz"
+            async def search(self, query, limit=10):
+                metadata_queries.append(query)
+                return []
+
+        result = await find_best_audio(
+            SearchRequest("Example Song", title="Example Song", artist="Example Artist",
+                          duration_seconds=201),
+            [Source()], [], [], probe_candidate=lambda candidate: asyncio.sleep(
+                0, result={"stream_probe": "range_supported"}), metadata_enricher=Metadata()
+        )
+        self.assertEqual(result["status"], "match_found")
+        self.assertTrue(any('artist:"Example Artist"' in query for query in metadata_queries))
+        self.assertLessEqual(len(metadata_queries), 5)
+        self.assertEqual(result["selected"].track_id, "best")
+
     async def test_redirect_is_not_followed(self):
         def handler(request):
             return httpx.Response(302, headers={"Location": "https://example.com"})
