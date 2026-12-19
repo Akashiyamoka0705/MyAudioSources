@@ -3,10 +3,12 @@ from .core import Candidate, SearchRequest, find_best_audio, match_score, rank_c
 from .media_probe import MediaProbeError, inspect_media_prefix, probe_media_url, probe_media_url_async
 from .registry import RegistryError, SourceRegistry
 from .http_json_adapter import HTTPJSONAdapterConfig, HTTPJSONAdapterError, HTTPJSONSourceAdapter
+from .audius import AudiusAdapterError, AudiusSourceAdapter
 
 __all__ = [
     "Candidate", "SearchRequest", "find_best_audio", "match_score", "rank_candidates",
     "MediaProbeError", "inspect_media_prefix", "probe_media_url", "probe_media_url_async",
     "RegistryError", "SourceRegistry",
     "HTTPJSONAdapterConfig", "HTTPJSONAdapterError", "HTTPJSONSourceAdapter",
+    "AudiusAdapterError", "AudiusSourceAdapter",
 ]
