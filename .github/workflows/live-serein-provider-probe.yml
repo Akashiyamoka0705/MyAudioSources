@@ -174,13 +174,12 @@ jobs:
               f.write("\n> Muzo is excluded to avoid spending search credits. A search result or bounded byte probe does not certify ReChord playback, timeline seeking, full-file integrity, or lossless provenance.\n")
 
           required = next((item for item in outcomes if item["providerInstance"] == "serein.alternate"), None)
-          if required and required["searchOutcome"] not in ("success",):
+          if required is None or required["searchOutcome"] == "not_configured":
+              raise SystemExit("Required Serein alternate instance is not configured.")
+          if required["searchOutcome"] != "success":
               raise SystemExit("Required Serein alternate instance did not return search results.")
-          if required and (required["streamOutcome"] != "success" or required["transportOutcome"] != "success"):
+          if required["streamOutcome"] != "success" or required["transportOutcome"] != "success":
               raise SystemExit("Required Serein alternate instance failed stream or bounded transport checks.")
-          if not any(item["providerInstance"].startswith("serein.") and item["searchOutcome"] != "not_configured"
-                     for item in outcomes):
-              raise SystemExit("No configured Serein instance was available to probe.")
           PY
       - name: Upload provider-instance outcome artifact
         if: always()
