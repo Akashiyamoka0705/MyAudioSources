@@ -68,6 +68,38 @@ jobs:
           fi
       - name: Install optional Drive sync dependencies
         run: pip install -r addon_server/requirements.txt
+      - name: Verify deployed ReChord gateway storage status
+        env:
+          GATEWAY_STATUS_URL: https://myaudiosources-rechord.onrender.com/status
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request
+          url = os.environ["GATEWAY_STATUS_URL"]
+          last_error = None
+          for attempt in range(5):
+              try:
+                  request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "MyAudioSources-HealthCheck/1.0"})
+                  with urllib.request.urlopen(request, timeout=20) as response:
+                      payload = json.loads(response.read(256 * 1024))
+                  db = payload.get("providerDatabase", {})
+                  print(json.dumps({
+                      "gateway": "reachable",
+                      "databaseSource": db.get("source"),
+                      "databaseStatus": db.get("status"),
+                      "providerRecordCount": db.get("recordCount"),
+                      "driveConfigured": db.get("driveConfigured"),
+                      "providers": [
+                          {"provider": p.get("provider"), "instance": p.get("instance"), "manifest": p.get("manifest")}
+                          for p in payload.get("providers", [])
+                      ],
+                  }, separators=(",", ":")))
+                  break
+              except Exception as exc:
+                  last_error = type(exc).__name__
+                  if attempt == 4:
+                      raise SystemExit(f"Gateway status check failed ({last_error}); no credentials were logged.")
+                  time.sleep(8)
+          PY
       - name: Sync temporary database and discovery cache to Google Drive
         env:
           GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
