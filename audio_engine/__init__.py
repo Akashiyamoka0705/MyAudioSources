@@ -5,7 +5,7 @@ from .registry import RegistryError, SourceRegistry
 from .http_json_adapter import HTTPJSONAdapterConfig, HTTPJSONAdapterError, HTTPJSONSourceAdapter
 from .audius import AudiusAdapterError, AudiusSourceAdapter
 from .internet_archive import InternetArchiveError, InternetArchiveSourceAdapter
-from .metadata import MetadataAdapterError, MetadataRecord, MusicBrainzMetadataAdapter, enrich_candidate_metadata
+from .metadata import (CachedMetadataEnricher, MetadataAdapterError, MetadataRecord, MetadataRelease, MusicBrainzMetadataAdapter, enrich_candidate_metadata)
 
 __all__ = [
     "Candidate", "SearchRequest", "find_best_audio", "match_score", "rank_candidates",
@@ -14,5 +14,6 @@ __all__ = [
     "HTTPJSONAdapterConfig", "HTTPJSONAdapterError", "HTTPJSONSourceAdapter",
     "AudiusAdapterError", "AudiusSourceAdapter",
     "InternetArchiveError", "InternetArchiveSourceAdapter",
-    "MetadataAdapterError", "MetadataRecord", "MusicBrainzMetadataAdapter", "enrich_candidate_metadata",
+    "MetadataAdapterError", "MetadataRecord", "MetadataRelease", "MusicBrainzMetadataAdapter",
+    "CachedMetadataEnricher", "enrich_candidate_metadata",
 ]
