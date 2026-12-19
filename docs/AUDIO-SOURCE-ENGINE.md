@@ -47,3 +47,12 @@ This generic adapter is intentionally not a universal scraper. APIs with unusual
 `audio_engine/audius.py` implements a dedicated connector for Audius' documented REST API. It searches `GET /v1/tracks/search`, maps track/artist/duration/ISRC metadata, excludes tracks explicitly marked stream-gated or unlisted, and resolves public tracks through the documented `GET /v1/tracks/{track_id}/stream` endpoint. An optional `AUDIUS_API_KEY` environment variable is supported for API rate limits; read-only endpoints are documented as usable without credentials.
 
 Audius' public stream endpoint is documented as MP3. It is a discovery/standard-stream source, not a lossless source. The adapter's codec label is declared metadata only; the engine still needs a successful bounded media probe. The adapter does not sign gated requests, perform OAuth on a user's behalf, or bypass access controls. A manual smoke test is available with `python scripts/audius_smoke_test.py --query "artist or track"`; it prints metadata and bounded probe results, never signed URLs. The adapter is not registered in production or the ReChord gateway yet.
+
+
+## Internet Archive last-resort adapter
+
+`audio_engine/internet_archive.py` uses the public Advanced Search API for audio items and the public Item Metadata Read API for file inspection. It selects only an accessible original audio file, prefers an original FLAC when available, and builds the canonical `https://archive.org/download/{identifier}/{filename}` URL. The common bounded media probe still has to verify the actual returned bytes.
+
+Rights and access are conservative gates: restricted/private items are rejected, and automatic playback is limited to metadata explicitly identifying a small allowlist of public-domain, CC0, CC BY, or CC BY-SA licenses. Unknown rights and noncommercial-only licenses are rejected. Metadata is uploader-supplied and is not a legal guarantee; callers remain responsible for respecting item terms and applicable law. The adapter does not use account cookies, bypass borrow/checkout controls, or download full files.
+
+The adapter is classified as `last_resort` and is not registered in production. A manual smoke workflow is available at `.github/workflows/manual-internet-archive-smoke-test.yml`; it searches and probes at most five candidates, reads no more than the media probe's bounded prefix, and uploads a sanitized short-lived report. A passing smoke test demonstrates API/file reachability and basic media signatures only—not sustained playback, complete integrity, or production readiness.
