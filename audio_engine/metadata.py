@@ -171,3 +171,66 @@ class MusicBrainzMetadataAdapter:
                 if mapped:
                     output.append(mapped)
         return tuple(output)
+
+
+def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord]) -> Mapping[str, Any]:
+    """Attach corroborating metadata evidence without changing playback fields.
+
+    ISRC equality is preferred. Without a shared ISRC, only near-exact title
+    and artist matches with a plausible duration are accepted. Conflicting
+    ISRCs are surfaced as a warning rather than silently merged.
+    """
+    from difflib import SequenceMatcher
+    import unicodedata
+
+    def norm(value: str) -> str:
+        text = unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode().lower()
+        return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
+    candidate_isrc = str(getattr(candidate, "isrc", "") or "").upper()
+    candidate_title = norm(getattr(candidate, "title", ""))
+    candidate_artist = norm(getattr(candidate, "artist", ""))
+    candidate_duration = getattr(candidate, "duration_seconds", None)
+    accepted = []
+    isrc_conflict = False
+
+    for record in records:
+        record_isrcs = tuple(value.upper() for value in record.isrcs)
+        if candidate_isrc and record_isrcs:
+            if candidate_isrc in record_isrcs:
+                accepted.append((1.0, "isrc_exact", record))
+                continue
+            same_title = SequenceMatcher(None, candidate_title, norm(record.title)).ratio() >= 0.96
+            same_artist = SequenceMatcher(None, candidate_artist, norm(record.artist)).ratio() >= 0.92
+            if same_title and same_artist:
+                isrc_conflict = True
+            continue
+
+        title_score = SequenceMatcher(None, candidate_title, norm(record.title)).ratio()
+        artist_score = SequenceMatcher(None, candidate_artist, norm(record.artist)).ratio()
+        if title_score < 0.96 or artist_score < 0.92:
+            continue
+        if candidate_duration is not None and record.duration_seconds is not None:
+            if abs(float(candidate_duration) - float(record.duration_seconds)) > 5:
+                continue
+        accepted.append((title_score * 0.7 + artist_score * 0.3, "title_artist_duration", record))
+
+    evidence: dict[str, Any] = {"metadata_source": "musicbrainz"}
+    if accepted:
+        accepted.sort(key=lambda item: (-item[0], item[2].record_id))
+        score, match_type, record = accepted[0]
+        evidence.update({
+            "metadata_status": "corroborated",
+            "metadata_match_type": match_type,
+            "metadata_match_score": round(score, 3),
+            "metadata_record_id": record.record_id,
+            "metadata_isrcs": list(record.isrcs),
+        })
+    elif isrc_conflict:
+        evidence.update({"metadata_status": "conflict", "metadata_conflict": "isrc_mismatch"})
+    else:
+        evidence.update({"metadata_status": "no_match"})
+    current = getattr(candidate, "evidence", None)
+    if isinstance(current, dict):
+        current["metadata_enrichment"] = evidence
+    return evidence
