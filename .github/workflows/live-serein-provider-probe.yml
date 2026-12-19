@@ -254,8 +254,8 @@ jobs:
           print("LIVE_PROVIDER_PROBE_RESULT=" + json.dumps(result, separators=(",", ":")))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("# Live Serein provider-instance probe\n\n")
-              f.write("| Provider instance | Search | Results | Stream | Transport | Media type | DASH structure | Non-zero range |\\n")
-              f.write("|---|---|---:|---|---|---|---|---|\\n")
+              f.write("| Provider instance | Search | Results | Stream | Transport | Media type | DASH structure | Non-zero range |\n")
+              f.write("|---|---|---:|---|---|---|---|---|\n")
               for item in outcomes:
                   media_type = item.get("mediaContentType") or item.get("detectedCodec") or item.get("detectedContainer") or "unknown"
                   structure = item.get("manifestStructure") or {}
@@ -270,7 +270,7 @@ jobs:
                   range_detail = item.get("nonzeroRangeStatus", "not tested")
                   if item.get("nonzeroRangeStart") is not None:
                       range_detail += " @ byte " + str(item["nonzeroRangeStart"])
-                  f.write("| {providerInstance} | {searchOutcome} | {searchResultCount} | {streamOutcome} | {transportOutcome} | {mediaType} | {manifestDetail} | {rangeDetail} |\\n".format(
+                  f.write("| {providerInstance} | {searchOutcome} | {searchResultCount} | {streamOutcome} | {transportOutcome} | {mediaType} | {manifestDetail} | {rangeDetail} |\n".format(
                       providerInstance=item["providerInstance"],
                       searchOutcome=item["searchOutcome"],
                       searchResultCount=item.get("searchResultCount", 0),
