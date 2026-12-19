@@ -72,6 +72,54 @@ class InternetArchiveAdapterTests(unittest.IsolatedAsyncioTestCase):
                 "last_resort", "item_12345", "Song"))
         await client.aclose()
 
+    async def test_free_form_public_domain_text_is_not_a_license(self):
+        def handler(request):
+            return httpx.Response(200, json={
+                "metadata": {"mediatype": "audio", "rights": "This recording is public domain"},
+                "files": [{"name": "song.mp3", "source": "original", "size": "1000"}],
+            })
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        adapter = InternetArchiveSourceAdapter(client)
+        with self.assertRaisesRegex(InternetArchiveError, "license_not_allowlisted"):
+            await adapter.resolve(Candidate("internet-archive", "Internet Archive",
+                "last_resort", "item_12345", "Song"))
+        await client.aclose()
+
+    async def test_noncommercial_and_sharealike_licenses_are_not_allowlisted(self):
+        for license_url in (
+            "https://creativecommons.org/licenses/by-nc/4.0/",
+            "https://creativecommons.org/licenses/by-sa/4.0/",
+        ):
+            def handler(request, license_url=license_url):
+                return httpx.Response(200, json={
+                    "metadata": {"mediatype": "audio", "licenseurl": license_url},
+                    "files": [{"name": "song.mp3", "source": "original", "size": "1000"}],
+                })
+            client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+            adapter = InternetArchiveSourceAdapter(client)
+            with self.assertRaisesRegex(InternetArchiveError, "license_not_allowlisted"):
+                await adapter.resolve(Candidate("internet-archive", "Internet Archive",
+                    "last_resort", "item_12345", "Song"))
+            await client.aclose()
+
+    async def test_license_url_substring_or_untrusted_host_is_not_accepted(self):
+        for license_url in (
+            "https://evil.example/creativecommons.org/licenses/by/4.0/",
+            "http://creativecommons.org/licenses/by/4.0/",
+            "https://creativecommons.org.evil.example/licenses/by/4.0/",
+        ):
+            def handler(request, license_url=license_url):
+                return httpx.Response(200, json={
+                    "metadata": {"mediatype": "audio", "licenseurl": license_url},
+                    "files": [{"name": "song.mp3", "source": "original", "size": "1000"}],
+                })
+            client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+            adapter = InternetArchiveSourceAdapter(client)
+            with self.assertRaisesRegex(InternetArchiveError, "license_not_allowlisted"):
+                await adapter.resolve(Candidate("internet-archive", "Internet Archive",
+                    "last_resort", "item_12345", "Song"))
+            await client.aclose()
+
     async def test_restricted_item_is_rejected(self):
         def handler(request):
             return httpx.Response(200, json={
