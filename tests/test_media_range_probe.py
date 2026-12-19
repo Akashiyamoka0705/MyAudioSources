@@ -48,6 +48,37 @@ class RangeProbeTests(unittest.TestCase):
 
     @patch("audio_engine.media_range_probe._validate_public_https")
     @patch("audio_engine.media_range_probe.build_opener")
+    def test_416_beyond_eof_retries_at_nonzero_midpoint(self, build_opener, validate):
+        error = __import__("urllib.error", fromlist=["HTTPError"]).HTTPError(
+            "https://cdn.example/audio", 416, "Range Not Satisfiable",
+            {"Content-Range": "bytes */900000"}, None)
+        retry_start = 450000
+        retry_end = retry_start + 16383
+        response = self._response(
+            206, {"Content-Range": f"bytes {retry_start}-{retry_end}/900000"},
+            b"x" * 16384)
+        build_opener.return_value.open.side_effect = [error, response]
+        result = probe_media_range("https://cdn.example/audio")
+        self.assertEqual(result["status"], "range_supported")
+        self.assertEqual(result["range_start"], retry_start)
+        self.assertEqual(result["total_bytes"], 900000)
+        self.assertEqual(build_opener.return_value.open.call_count, 2)
+        validate.assert_called_once()
+
+    @patch("audio_engine.media_range_probe._validate_public_https")
+    @patch("audio_engine.media_range_probe.build_opener")
+    def test_416_reports_resource_length_when_offset_is_beyond_eof(self, build_opener, validate):
+        error = __import__("urllib.error", fromlist=["HTTPError"]).HTTPError(
+            "https://cdn.example/audio", 416, "Range Not Satisfiable",
+            {"Content-Range": "bytes */500000"}, None)
+        build_opener.return_value.open.side_effect = error
+        result = probe_media_range("https://cdn.example/audio")
+        self.assertEqual(result["status"], "range_supported")
+        self.assertEqual(result["range_start"], 250000)
+        self.assertEqual(result["total_bytes"], 500000)
+
+    @patch("audio_engine.media_range_probe._validate_public_https")
+    @patch("audio_engine.media_range_probe.build_opener")
     def test_wrong_offset_is_rejected(self, build_opener, validate):
         response = self._response(206, {"Content-Range": "bytes 0-16383/9000000"}, b"x" * 16384)
         build_opener.return_value.open.return_value = response
