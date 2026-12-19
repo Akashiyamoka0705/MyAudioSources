@@ -69,7 +69,7 @@ The engine enforces identity confidence as a hard eligibility gate (default matc
 8. Reassess Jamendo eligibility and API terms before creating an adapter.
 9. [x] Qualify Internet Archive's bounded public-item transport and non-zero Range behavior; keep it last-resort and unregistered.
 10. [ ] Improve provider search relevance and verify candidate identity against title, artist, duration, ISRC, and release/version metadata.
-11. Add real ReChord playback and seeking qualification before any production fallback-order change.
+11. [x] Complete real ReChord playback and seeking qualification for the tested Serein alternate stream before considering any production fallback-order change.
 
 ### Diagnostics milestone
 
@@ -88,6 +88,12 @@ Manual workflow #50457938736 completed successfully using the query "public doma
 The scheduled Serein-only live probe now exercises gateway search, namespaced stream resolution, a bounded media-prefix inspection (up to 64 KiB), and a non-zero Range request (up to 16 KiB at a 1 MiB offset). Run #50458935878 passed on 2026-12-19. The report does not expose the resolved media URL and explicitly excludes Muzo. This qualifies the tested Serein endpoint and bounded transport path only; it does not prove sustained playback, ReChord decoding, audible correctness, or timeline seeking in the actual app.
 
 The adapter now orders returned search rows by title and artist similarity before spending the limited resolution/probe budget. This is a recall-preserving ordering aid, not an identity decision; the engine's existing identity threshold and metadata contradiction checks remain mandatory.
+
+### Real ReChord playback and seeking qualification
+
+On 2026-12-19, the user confirmed a real-device ReChord test of Daft Punk — "Get Lucky" using the Serein alternate route on ReChord 1.30.0 / Android 16. Playback continued for more than one minute, and forward seek, backward seek, and subsequent/previous-track transitions responded successfully. The supplied log confirms that the first progressive-source attempt failed container sniffing, after which ReChord reopened the same source as DASH (application/dash+xml); Android's FLAC decoder then initialized successfully and first audio arrived 375 ms after track selection. ReChord reported FLAC, 44.1 kHz, 16-bit, stereo, approximately 944 kbps.
+
+This is a successful real-app compatibility test for this specific Serein alternate stream and device/app combination. The initial container-detection warning is recoverable in this test, but should remain visible in diagnostics; do not suppress it or assume every Serein item follows the same path. This single-track test does not establish every catalog item's identity, complete-file integrity, universal device compatibility, or blanket lossless provenance. Keep the existing production provider order unchanged pending broader identity and source qualification.
 
 ### Non-zero byte-range qualification
 
