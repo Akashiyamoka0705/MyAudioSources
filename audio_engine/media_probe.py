@@ -296,7 +296,7 @@ def probe_dash_segment_url(url: str, max_bytes: int = 8192) -> dict:
             header = response.headers.get("Content-Range", "")
             if not header:
                 raise MediaProbeError("dash_segment_content_range_missing")
-            match = re.fullmatch(r"bytes 0-(\\d+)/(\\d+|\\*)", header.strip())
+            match = re.fullmatch(r"bytes 0-(\d+)/(\d+|\*)", header.strip())
             if not match:
                 raise MediaProbeError("dash_segment_content_range_malformed_" + re.sub(r"[^0-9A-Za-z*/= -]", "", header)[:48].replace(" ", "_"))
             if int(match.group(1)) + 1 != len(body):
