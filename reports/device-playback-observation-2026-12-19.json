@@ -219,6 +219,52 @@
     "conclusion": "failure",
     "reason": "The scheduled check failed because it treated every configured manifest as mandatory and failed on serein.primary, although the validation catalog marks both Serein primary targets as optional. The gateway itself was reachable; Serein alternate and Muzo manifests were reachable.",
     "remediation_commit": "3681af24fa73cee441f7f55a693508ec0aa33b5a",
-    "remediation": "Scheduled health check now derives required provider instances from catalog/validation_targets.json; unavailable optional instances produce warnings instead of failing the job."
+    "remediation": "Scheduled health check now derives required provider instances from catalog/validation_targets.json; unavailable optional instances produce warnings instead of failing the job.",
+    "validation_after_remediation": {
+      "verified_at_utc": "2026-12-19T18:09:41Z",
+      "workflow_run_id": 50521649799,
+      "workflow_run_number": 26,
+      "workflow_run_url": "https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50521649799",
+      "conclusion": "success",
+      "probe_type": "gateway_status_and_provider_manifests_only",
+      "observed_gateway": "reachable",
+      "provider_database": {
+        "source": "google_drive",
+        "status": "connected",
+        "record_count": 4
+      },
+      "providers": [
+        {
+          "provider": "serein.alternate",
+          "manifest": "ok",
+          "required": true,
+          "health": "degraded",
+          "cooldown_remaining_seconds": 0
+        },
+        {
+          "provider": "serein.primary",
+          "manifest": "unavailable",
+          "required": false,
+          "health": "degraded",
+          "cooldown_remaining_seconds": 0
+        },
+        {
+          "provider": "muzo.primary",
+          "manifest": "ok",
+          "required": true,
+          "health": "available",
+          "cooldown_remaining_seconds": 0
+        }
+      ],
+      "interpretation": "The corrected scheduled health check passed. The optional Serein primary outage is now a warning rather than a workflow failure. Required Serein alternate and Muzo manifests are reachable. This run does not test search or playback."
+    },
+    "ci_validation": {
+      "workflow_run_id": 50521649719,
+      "workflow_run_number": 255,
+      "workflow_run_url": "https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50521649719",
+      "conclusion": "success",
+      "verified_at_utc": "2026-12-19T18:09:48Z",
+      "checks": "Python compilation, workflow YAML parsing, unit tests, quality report generation, provider validator configuration, and catalog validation all passed."
+    }
   }
 }
