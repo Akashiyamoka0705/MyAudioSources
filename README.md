@@ -22,6 +22,8 @@ The ReChord gateway is deployed and has user-confirmed Muzo search, stream-resol
 - schemas/provider-database.schema.json — temporary database record contract.
 - audio_engine/core.py — provider-neutral candidate matching, evidence ranking, and staged fallback orchestration.
 - audio_engine/registry.py — explicit registration of reviewed source adapters; no dynamic code loading.
+- audio_engine/http_json_adapter.py — reusable, host-pinned JSON API adapter for reviewed connectors.
+- schemas/http-json-source-adapter.schema.json — trusted configuration contract for compatible JSON APIs.
 - audio_engine/media_probe.py — bounded media-byte inspection and FLAC STREAMINFO extraction.
 - docs/AUDIO-SOURCE-ENGINE.md — source discovery, integrity, quality, and fallback architecture.
 - addon_server/drive_store.py — optional Google Drive OAuth/JSON storage adapter.
