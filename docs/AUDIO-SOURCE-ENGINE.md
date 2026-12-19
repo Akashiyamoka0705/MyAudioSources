@@ -9,7 +9,7 @@ MyAudioSources is a source-agnostic audio discovery and delivery engine, not a f
 3. Curated adapters (currently Serein and Muzo) are queried only when discovery has no suitable verified match.
 4. Last-resort adapters may include YouTube Music and, only if a legitimate full-track playback route exists, Spotify.
 
-A stage advances only when it has no candidate meeting both the identity threshold and minimum streaming-evidence threshold. Identity confidence is the eligibility gate; among identity-qualified candidates, measured media evidence is the next ranking factor. Provider-declared codec, quality, sample rate, bit depth, file extension, and marketing labels are claims—not measurements.
+A stage advances only when it has no candidate meeting both the identity threshold and minimum streaming-evidence threshold. Identity confidence is a hard eligibility gate (default match score 0.78, with contradictory valid ISRCs and metadata conflicts rejected). Among identity-qualified candidates, measured media evidence ranks first, then identity score, duration availability, and stable source identifiers. Provider-declared codec, quality, sample rate, bit depth, file extension, and marketing labels are claims—not measurements.
 
 ## Candidate identity
 When both sides provide valid ISRCs, reject a direct mismatch; an exact ISRC is strong evidence but still check for severe title, artist, duration, or version contradictions. Otherwise compare normalized title and artist, with duration as a disambiguation signal. Never select solely by similar title. Ambiguous matches should remain unresolved.
