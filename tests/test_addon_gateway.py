@@ -107,7 +107,7 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
         from addon_server import app as gateway
 
         primary = _base_from_manifest(
-            "https://serein-alt.gaury.dev/user-a/manifest.json", "serein", "primary")
+            "https://serein.gaury.dev/user-a/manifest.json", "serein", "primary")
         alternate = _base_from_manifest(
             "https://serein-alt.gaury.dev/user-b/manifest.json", "serein", "alternate",
             "serein-alt.gaury.dev")
@@ -134,7 +134,7 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
         from addon_server import app as gateway
 
         primary = _base_from_manifest(
-            "https://serein-alt.gaury.dev/user-a/manifest.json", "serein", "primary")
+            "https://serein.gaury.dev/user-a/manifest.json", "serein", "primary")
         alternate = _base_from_manifest(
             "https://serein-alt.gaury.dev/user-b/manifest.json", "serein", "alternate",
             "serein-alt.gaury.dev")
