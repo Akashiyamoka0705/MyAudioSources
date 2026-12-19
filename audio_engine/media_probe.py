@@ -236,7 +236,7 @@ def resolve_dash_probe_urls(data: bytes, manifest_url: str) -> dict:
     def expand(template):
         # DASH's $ is a literal dollar. All other unrecognized tokens fail closed.
         sentinel = "\\x00DOLLAR\\x00"
-        value = template.replace("$", sentinel)
+        value = template.replace("$$", sentinel)
         substitutions = {
             "Number": str(number),
             "Time": str(time_value) if time_value is not None else "",
