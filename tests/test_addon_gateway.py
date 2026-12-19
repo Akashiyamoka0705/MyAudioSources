@@ -22,9 +22,14 @@ class AddonGatewayTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 _base_from_manifest(value, "muzo", "primary")
 
-    def test_alternate_serein_host_must_be_explicitly_pinned(self):
+    def test_serein_portal_roles_are_host_pinned(self):
+        primary = _base_from_manifest(
+            "https://serein.gaury.dev/private/manifest.json", "serein", "primary")
+        self.assertEqual(primary.host, "serein.gaury.dev")
         with self.assertRaises(ValueError):
-            _base_from_manifest("https://serein-alt.gaury.dev/private/manifest.json", "serein", "alternate")
+            _base_from_manifest("https://serein-alt.gaury.dev/private/manifest.json", "serein", "primary")
+        with self.assertRaises(ValueError):
+            _base_from_manifest("https://serein.gaury.dev/private/manifest.json", "serein", "alternate")
         backup = _base_from_manifest(
             "https://serein-alt.gaury.dev/private/manifest.json", "serein", "alternate",
             "serein-alt.gaury.dev")
@@ -61,7 +66,7 @@ class AddonGatewayTests(unittest.TestCase):
     def test_provider_filter_isolates_serein_and_excludes_muzo(self):
         from addon_server.app import _filter_upstreams
         items = [
-            _base_from_manifest("https://serein-alt.gaury.dev/a/manifest.json", "serein", "primary"),
+            _base_from_manifest("https://serein.gaury.dev/a/manifest.json", "serein", "primary"),
             _base_from_manifest("https://bitchord-addon.kouzu.in/b/manifest.json", "muzo", "primary"),
         ]
         selected = _filter_upstreams(items, "serein")
