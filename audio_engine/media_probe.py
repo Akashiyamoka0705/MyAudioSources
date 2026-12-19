@@ -29,6 +29,19 @@ def _validate_public_https(url: str) -> str:
         raise MediaProbeError("media_host_not_public")
     return parsed.hostname.lower()
 
+def _validate_content_range(content_range: str, body_length: int) -> bool:
+    """Validate a zero-based Content-Range response against the bounded body."""
+    match = re.fullmatch(r"bytes 0-(\d+)/(\d+|\*)", content_range.strip())
+    if not match:
+        raise MediaProbeError("invalid_content_range")
+    end = int(match.group(1))
+    total = match.group(2)
+    if end >= MAX_PREFIX_BYTES or body_length != end + 1:
+        raise MediaProbeError("content_range_body_mismatch")
+    if total != "*" and int(total) <= end:
+        raise MediaProbeError("invalid_content_range")
+    return True
+
 class _SafeRedirects(HTTPRedirectHandler):
     def __init__(self):
         super().__init__()
@@ -89,12 +102,7 @@ def probe_media_url(url: str) -> dict:
         content_range = ""
         if status == 206:
             content_range = response.headers.get("Content-Range", "")
-            match = re.fullmatch(r"bytes (0)-(\\d+)/(\\d+|\\*)", content_range.strip())
-            if not match:
-                raise MediaProbeError("invalid_content_range")
-            end = int(match.group(2))
-            if end >= MAX_PREFIX_BYTES or len(body) != end + 1:
-                raise MediaProbeError("content_range_body_mismatch")
+            _validate_content_range(content_range, len(body))
             range_supported = True
         result = inspect_media_prefix(body)
         result.update({"http_status": status, "bytes_inspected": len(body),
