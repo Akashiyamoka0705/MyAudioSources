@@ -55,7 +55,7 @@ class AddonGatewayTests(unittest.TestCase):
         with patch.dict("os.environ", env, clear=True):
             items = configured_upstreams()
         self.assertEqual([(x.provider, x.instance) for x in items],
-                         [("muzo", "primary"), ("serein", "primary"), ("serein", "alternate")])
+                         [("serein", "primary"), ("serein", "alternate"), ("muzo", "primary")])
         self.assertNotIn("private/muzo", repr(items))
 
 
