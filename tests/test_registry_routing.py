@@ -28,8 +28,10 @@ class RegistryRoutingTests(unittest.IsolatedAsyncioTestCase):
         ])
         registry = SourceRegistry()
         for adapter in (discovery, curated, last): registry.register(adapter)
-        async def probe(_candidate):
-            return {"integrity": "verified_flac", "stream_probe": "range_supported"}
+        async def probe(candidate):
+            if candidate.source_id == "curated":
+                return {"integrity": "verified_flac", "stream_probe": "range_supported"}
+            return {"stream_probe": "unverified"}
         result = await registry.find_best_audio(SearchRequest("Song", title="Song", artist="Artist"), probe)
         self.assertEqual(result["stage"], "curated")
         self.assertEqual(discovery.search_calls, 1)
