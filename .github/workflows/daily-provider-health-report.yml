@@ -193,12 +193,7 @@ jobs:
               "- Live Serein probes: " + str(len(live_runs)) + " completed; " + str(live_successful) + " passed; " + str(live_failed) + " failed",
               "- Live Serein search + stream-resolution success rate: " + (str(live_availability) + "%" if live_availability is not None else "No completed runs yet"),
               "",
-              "> Manifest and live Serein probe rates are separate. The Serein probe excludes Muzo and resolves a stream URL but does not download audio bytes or prove uninterrupted playback. The daily report itself does not issue provider searches.",
-              "",
-              "## Provider snapshot",
-              "",
-              "| Provider | Manifest | Health | Cooldown (s) | Searches OK / attempts | Search errors | Streams OK / attempts | Stream errors |",
-              "|---|---|---|---:|---:|---:|---:|---:|",
+              "> Manifest and live Serein probe rates are separate. Per-instance live outcomes are gateway observations; Muzo is excluded to avoid spending search credits. They do not prove ReChord player behavior.",
           ]
           lines += [
               "",
