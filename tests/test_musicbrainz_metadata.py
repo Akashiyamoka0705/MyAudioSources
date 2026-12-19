@@ -3,6 +3,7 @@ import unittest
 
 import httpx
 
+from audio_engine.core import Candidate
 from audio_engine.metadata import (
     MetadataAdapterError, MetadataRecord, MusicBrainzMetadataAdapter, enrich_candidate_metadata,
 )
