@@ -16,7 +16,8 @@
       "manifestUrlEnv": "SEREIN_ALT_ADDON_URL",
       "allowedHost": "serein-alt.gaury.dev",
       "searchQuery": "Yellow Coldplay",
-      "streamTrackId": "first_search_result"
+      "streamTrackId": "first_search_result",
+      "required": false
     },
     {
       "candidate": "acedreamer/bitchord-monochrome-addon",
