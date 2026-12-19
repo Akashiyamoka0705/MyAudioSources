@@ -19,6 +19,8 @@ This checklist distinguishes repository work that can be completed and tested au
 - [x] Provider health metrics and cooldown behavior are implemented.
 - [x] Gateway smoke check passed after the DNS-pinning change.
 - [ ] Re-establish a stable live Serein search/stream-resolution baseline. The latest scheduled probe returned HTTP 503 during gateway search; this is an upstream/provider availability failure, not a passing qualification.
+- [x] Add a second, explicitly host-pinned Serein instance slot with search failover and instance-scoped track IDs; mock tests cover primary timeout and primary success.
+- [ ] Configure the second portal's private manifest URL in Render and GitHub Actions. The latest direct validation returned HTTP 401 for the existing Serein private URL; the alternate secret was not configured in that run, so dual-endpoint live failover is not yet verified.
 - [ ] Add repeatable end-to-end tests for search, namespaced stream resolution, and fallback behavior against controlled mock upstreams.
 - [ ] Confirm the deployed Render service is running the latest main-branch commit after each gateway code deployment.
 
