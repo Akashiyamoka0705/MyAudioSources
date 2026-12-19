@@ -210,7 +210,7 @@ class MusicBrainzMetadataAdapter:
         if not record_id or not title:
             return None
         credits = row.get("artist-credit") or []
-        artists = []
+        artist_credit_parts = []
         if isinstance(credits, list):
             for credit in credits:
                 if isinstance(credit, Mapping):
@@ -218,9 +218,15 @@ class MusicBrainzMetadataAdapter:
                     if not name and isinstance(credit.get("artist"), Mapping):
                         name = credit["artist"].get("name")
                     if name:
-                        artists.append(str(name)[:160])
+                        artist_credit_parts.append(str(name)[:160])
+                    # MusicBrainz join phrases carry meaningful credit semantics
+                    # such as "feat.", "&", or "with"; preserve their order.
+                    joinphrase = credit.get("joinphrase")
+                    if isinstance(joinphrase, str):
+                        artist_credit_parts.append(joinphrase[:80])
                 elif isinstance(credit, str):
-                    artists.append(credit[:160])
+                    artist_credit_parts.append(credit[:160])
+        artist_credit = "".join(artist_credit_parts).strip()[:300]
         releases = row.get("releases") or []
         album = ""
         release_date = ""
@@ -260,7 +266,7 @@ class MusicBrainzMetadataAdapter:
                 ))
         return MetadataRecord(
             source_id="musicbrainz", record_id=record_id, title=title,
-            artist="; ".join(artists)[:300], album=album, duration_seconds=duration,
+            artist=artist_credit, album=album, duration_seconds=duration,
             isrcs=isrcs, release_date=release_date,
             disambiguation=str(row.get("disambiguation") or "")[:300],
             evidence={"metadata_only": True, "source": "MusicBrainz"},
