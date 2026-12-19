@@ -16,7 +16,7 @@ Initial candidates:
 - **MusicBrainz** — recording, artist, release, and ISRC lookup. Public API requires a meaningful User-Agent and no more than one request per second per application. Free service use is non-commercial; commercial use requires the applicable plan. Do not treat a MusicBrainz result as evidence that audio exists.
 - **ListenBrainz datasets** — potentially useful for recording search, similarity, and mapping a MusicBrainz recording to service identifiers. Treat each dataset endpoint as an optional enrichment source; do not assume a mapped service identifier has a playable stream.
 
-Implementation direction: introduce a separate metadata-enrichment protocol instead of forcing metadata-only services to implement the current `SourceAdapter.search/resolve` contract. Enrichment must never inject a stream URL or claim media quality.
+Implemented foundation: `audio_engine/metadata.py` now defines a separate metadata-enrichment protocol and a MusicBrainz adapter for recording search and ISRC lookup. It returns metadata-only records, enforces a one-request-per-second schedule per adapter instance, and never returns playable URLs. Candidate-to-record enrichment and contradiction detection remain future work.
 
 ### 2. Direct playback/catalog sources
 
@@ -42,7 +42,7 @@ Implementation direction: introduce a separate metadata-enrichment protocol inst
 
 ## Important current implementation gap
 
-The current `SourceAdapter` combines catalog search and stream resolution. That is suitable for playable sources but cannot cleanly represent metadata-only services such as MusicBrainz. Add a separate metadata-enrichment interface and candidate-enrichment stage before integrating those services.
+The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface now exists in `audio_engine/metadata.py`; the next step is candidate-enrichment and contradiction detection so metadata services can improve identity confidence without supplying media.
 
 The current engine also needs an explicit, tested policy for identity-vs-quality ordering. The intended policy is: **identity first as an eligibility gate; measured media quality second among identity-qualified candidates.** This prevents a higher-quality stream of the wrong recording from outranking the correct recording.
 
@@ -59,7 +59,7 @@ The current engine also needs an explicit, tested policy for identity-vs-quality
 
 ## Work sequence
 
-1. Add the metadata-enrichment protocol and a MusicBrainz adapter with strict one-request-per-second scheduling and a descriptive User-Agent.
+1. [x] Add the metadata-enrichment protocol and a MusicBrainz adapter with strict one-request-per-second scheduling and a descriptive User-Agent.
 2. Add candidate enrichment and contradiction detection (ISRC, title, artist, album, duration, version markers).
 3. Harden the media transport probe against DNS rebinding and verify redirects against the actual connection target.
 4. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
