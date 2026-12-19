@@ -77,68 +77,23 @@ jobs:
           live_failed = sum(item.get("conclusion") == "failure" for item in live_runs)
           live_availability = round(live_successful * 100 / len(live_runs), 2) if live_runs else None
 
-          # Aggregate redacted per-instance outcomes printed by the six-hour live probe.
-          live_provider_observations = {}
-          for run in live_runs:
-              jobs_url = api + "/repos/" + repo + "/actions/runs/" + str(run["id"]) + "/jobs?per_page=100"
-              jobs_payload = get_json(jobs_url, authenticated=True)
-              for job in jobs_payload.get("jobs", []):
-                  logs_url = api + "/repos/" + repo + "/actions/jobs/" + str(job["id"]) + "/logs"
-                  request = urllib.request.Request(logs_url, headers={
-                      "Accept": "application/vnd.github+json",
-                      "Authorization": "Bearer " + token,
-                      "X-GitHub-Api-Version": "2022-11-28",
-                      "User-Agent": "MyAudioSources-DailyReport/1.0",
-                  })
-                  try:
-                      with urllib.request.urlopen(request, timeout=45) as response:
-                          log_text = response.read(2 * 1024 * 1024).decode("utf-8", errors="replace")
-                  except Exception:
-                      continue
-                  marker = "LIVE_PROVIDER_PROBE_RESULT="
-                  for line in log_text.splitlines():
-                      if marker not in line:
-                          continue
-                      try:
-                          payload = json.loads(line.split(marker, 1)[1].strip())
-                      except (ValueError, IndexError):
-                          continue
-                      for outcome in payload.get("providerOutcomes", []):
-                          key = outcome.get("providerInstance")
-                          if not key:
-                              continue
-                          bucket = live_provider_observations.setdefault(key, {
-                              "observations": 0, "searchSuccess": 0, "searchEmpty": 0,
-                              "searchErrors": 0, "searchSkippedCooldown": 0,
-                              "streamSuccess": 0, "streamErrors": 0,
-                              "transportSuccess": 0, "transportErrors": 0,
-                              "latestSearchOutcome": None,
-                          })
-                          bucket["observations"] += 1
-                          search_outcome = outcome.get("searchOutcome")
-                          bucket["latestSearchOutcome"] = search_outcome
-                          if search_outcome == "success":
-                              bucket["searchSuccess"] += 1
-                          elif search_outcome == "empty":
-                              bucket["searchEmpty"] += 1
-                          elif search_outcome == "skipped_cooldown":
-                              bucket["searchSkippedCooldown"] += 1
-                          elif search_outcome not in ("not_configured", "not_attempted"):
-                              bucket["searchErrors"] += 1
-                          stream_outcome = outcome.get("streamOutcome")
-                          if stream_outcome == "success":
-                              bucket["streamSuccess"] += 1
-                          elif stream_outcome != "not_attempted":
-                              bucket["streamErrors"] += 1
-                          transport_outcome = outcome.get("transportOutcome")
-                          if transport_outcome == "success":
-                              bucket["transportSuccess"] += 1
-                          elif transport_outcome != "not_attempted":
-                              bucket["transportErrors"] += 1
-
           providers = status.get("providers", [])
           health = status.get("providerHealth", {})
           metrics = status.get("providerMetrics", {})
+          live_provider_instance_metrics = {
+              key: {
+                  "searchAttempts": value.get("searchAttempts", 0),
+                  "searchSuccesses": value.get("searchSuccesses", 0),
+                  "searchEmpty": value.get("searchEmpty", 0),
+                  "searchErrors": value.get("searchErrors", 0),
+                  "streamAttempts": value.get("streamAttempts", 0),
+                  "streamSuccesses": value.get("streamSuccesses", 0),
+                  "streamErrors": value.get("streamErrors", 0),
+                  "lastOutcome": value.get("lastOutcome"),
+                  "lastChecked": value.get("lastChecked"),
+              }
+              for key, value in metrics.items() if key.startswith("serein.")
+          }
           provider_rows = []
           for item in providers:
               key = item.get("provider", "") + "." + item.get("instance", "")
@@ -172,7 +127,7 @@ jobs:
                   "successful": live_successful,
                   "failed": live_failed,
                   "successRatePercent": live_availability,
-                  "providerInstanceOutcomes": live_provider_observations,
+                  "providerInstanceMetrics": live_provider_instance_metrics,
                   "note": "Serein primary and alternate are probed independently. Muzo is excluded to avoid spending provider search credits. Bounded media checks do not prove ReChord playback."
               },
               "gateway": "reachable",
@@ -197,13 +152,15 @@ jobs:
           ]
           lines += [
               "",
-              "## Live provider-instance outcomes",
+              "## Live provider-instance snapshot",
               "",
-              "| Instance | Observations | Search success / empty / errors / cooldown | Stream success / errors | Transport success / errors | Latest search |",
-              "|---|---:|---:|---:|---:|---|",
+              "> The live six-hour probe tests Serein instances separately. Counters below are cumulative gateway metrics, not only the runs in this 24-hour report window.",
+              "",
+              "| Instance | Searches OK / attempts | Empty | Errors | Streams OK / attempts | Stream errors | Last outcome |",
+              "|---|---:|---:|---:|---:|---:|---|",
           ]
-          for key, value in sorted(live_provider_observations.items()):
-              lines.append("| {key} | {observations} | {searchSuccess} / {searchEmpty} / {searchErrors} / {searchSkippedCooldown} | {streamSuccess} / {streamErrors} | {transportSuccess} / {transportErrors} | {latestSearchOutcome} |".format(key=key, **value))
+          for key, value in sorted(live_provider_instance_metrics.items()):
+              lines.append("| {key} | {searchSuccesses} / {searchAttempts} | {searchEmpty} | {searchErrors} | {streamSuccesses} / {streamAttempts} | {streamErrors} | {lastOutcome} |".format(key=key, **value))
           lines += [
               "",
               "## Provider snapshot",
