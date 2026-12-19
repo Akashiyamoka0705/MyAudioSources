@@ -22,6 +22,13 @@ or pasted into chat. The gateway accepts only the exact configured provider
 hosts in \`addon_server/app.py\`, refuses redirects, checks public DNS, and
 bounds JSON response size and request time.
 
+For independent GitHub Actions endpoint validation, also store the alternate
+private manifest URL as the repository secret \`SEREIN_ALT_ADDON_URL\`.
+The scheduled/manual provider validator uses that secret to check the alternate
+manifest and search endpoint; it does not fetch media. This GitHub secret is
+for diagnostics only—the Render environment variable is what enables live
+gateway failover.
+
 After deployment, verify:
 
 - \`/healthz\` returns service health.
