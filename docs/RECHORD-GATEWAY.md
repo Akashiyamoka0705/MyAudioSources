@@ -100,3 +100,16 @@ gateway's cumulative metrics, not a 24-hour event history. The daily report
 does not issue provider searches, does not consume Muzo search credits, and
 does not include queries, track metadata, signed URLs, private endpoint paths,
 or credentials.
+
+
+## Live Serein probe
+
+The `.github/workflows/live-serein-provider-probe.yml` workflow runs every six hours
+and can also be started manually. It performs one fixed search and one stream-resolution
+request through the gateway, explicitly using `provider=serein`. This provider filter
+prevents fallback to Muzo, so the scheduled probe does not consume Muzo search credits.
+The probe checks that Serein returns at least one namespaced result and that its stream
+resolver returns an HTTPS media URL. It never logs that URL, downloads audio bytes, or
+claims to verify playback/audio integrity. Search results and stream metadata are summarized
+without track titles or identifiers. The ordinary ReChord search behavior remains unchanged
+when the optional provider filter is omitted.
