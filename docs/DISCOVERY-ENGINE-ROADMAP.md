@@ -65,9 +65,14 @@ The engine enforces identity confidence as a hard eligibility gate (default matc
 4. [x] Harden the media transport probe against DNS rebinding and verify redirects against the actual connection target.
 5. [x] Add release-aware metadata evidence and single-flight metadata caching.
 6. [x] Enforce identity as the eligibility gate, then rank identity-qualified candidates by measured media evidence.
-7. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
+7. [x] Add sanitized per-source diagnostics for search, resolution, media probing, and candidate rejection; keep Audius and Internet Archive outside the production registry until qualified.
 8. Reassess Jamendo eligibility and API terms before creating an adapter.
 9. Add real ReChord playback and seeking qualification before any production fallback-order change.
+
+
+### Diagnostics milestone
+
+The engine now emits per-adapter diagnostics for each attempted discovery tier. Search errors, empty searches, stream-resolution failures, media-probe failures, ineligible candidates, and successful matches are separately observable. The diagnostic payload is sanitized and does not include raw exception messages or stream URLs. This is a debugging/qualification aid only; it does not alter fallback policy or production routing.
 
 ## Current production boundary
 
