@@ -122,17 +122,29 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
                                           -float(x.evidence["matchScore"]),
                                           -int(x.duration_seconds is not None), x.source_id, x.track_id))
 
-async def _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher=None):
+async def _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher=None,
+                      source_diagnostics=None):
     async def one(adapter):
+        diagnostic = {
+            "sourceId": adapter.source_id, "sourceName": adapter.source_name, "tier": adapter.tier,
+            "status": "searching", "searchCount": 0, "candidateCount": 0, "resolvedCount": 0,
+            "probeCount": 0, "probeFailures": 0, "resolveFailures": 0,
+            "eligibleCount": 0, "rejectedCount": 0, "rejectedReasons": {},
+        }
         try:
             rows = await asyncio.wait_for(adapter.search(request), timeout=SEARCH_TIMEOUT_SECONDS)
+            rows = rows if isinstance(rows, Sequence) else []
+            diagnostic["searchCount"] = len(rows)
             output = []
             for index, row in enumerate(rows):
                 if index >= MAX_RESULTS_PER_SOURCE:
                     break
-                if not isinstance(row, Mapping): continue
+                if not isinstance(row, Mapping):
+                    continue
                 candidate = Candidate.from_mapping(row, adapter.source_id, adapter.source_name, adapter.tier)
-                if not candidate.track_id or not candidate.title: continue
+                if not candidate.track_id or not candidate.title:
+                    continue
+                diagnostic["candidateCount"] += 1
                 try:
                     resolved = await asyncio.wait_for(adapter.resolve(candidate), timeout=RESOLVE_TIMEOUT_SECONDS)
                     if isinstance(resolved, Mapping):
@@ -142,12 +154,22 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                         candidate.declared_sample_rate = resolved.get("sampleRate", candidate.declared_sample_rate)
                         candidate.declared_bit_depth = resolved.get("bitDepth", candidate.declared_bit_depth)
                         extra = resolved.get("evidence")
-                        if isinstance(extra, Mapping): candidate.evidence["resolverEvidence"] = dict(extra)
-                    if candidate.stream_url and probe_candidate:
-                        probe = await asyncio.wait_for(probe_candidate(candidate), timeout=PROBE_TIMEOUT_SECONDS)
-                        if isinstance(probe, Mapping): candidate.evidence.update(dict(probe))
+                        if isinstance(extra, Mapping):
+                            candidate.evidence["resolverEvidence"] = dict(extra)
+                    if candidate.stream_url:
+                        diagnostic["resolvedCount"] += 1
                 except Exception as exc:
+                    diagnostic["resolveFailures"] += 1
                     candidate.evidence["resolutionError"] = type(exc).__name__
+                if candidate.stream_url and probe_candidate:
+                    diagnostic["probeCount"] += 1
+                    try:
+                        probe = await asyncio.wait_for(probe_candidate(candidate), timeout=PROBE_TIMEOUT_SECONDS)
+                        if isinstance(probe, Mapping):
+                            candidate.evidence.update(dict(probe))
+                    except Exception as exc:
+                        diagnostic["probeFailures"] += 1
+                        candidate.evidence["probeError"] = type(exc).__name__
                 output.append(candidate)
             if metadata_enricher:
                 # Rank first so the metadata budget is spent on the strongest
@@ -179,9 +201,34 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                             "metadata_status": "unavailable",
                             "metadata_error": type(exc).__name__,
                         }
-            return output
-        except Exception:
+            ranked = rank_candidates(request, output, minimum_match)
+            diagnostic["eligibleCount"] = len(ranked)
+            diagnostic["rejectedCount"] = max(0, len(output) - len(ranked))
+            for candidate in output:
+                if candidate.evidence.get("eligible"):
+                    continue
+                reasons = []
+                if not candidate.stream_url:
+                    reasons.append("no_stream_url")
+                if float(candidate.evidence.get("matchScore", 0)) < minimum_match:
+                    reasons.append("identity_below_threshold")
+                if int(candidate.evidence.get("qualityRank", -1)) < 1:
+                    reasons.append("media_unverified")
+                if candidate.evidence.get("metadataConflict"):
+                    reasons.append("metadata_conflict")
+                if not reasons:
+                    reasons.append("candidate_ineligible")
+                for reason in reasons:
+                    diagnostic["rejectedReasons"][reason] = diagnostic["rejectedReasons"].get(reason, 0) + 1
+            diagnostic["status"] = "matched" if ranked else ("no_eligible_match" if output else "no_candidates")
+            return ranked
+        except Exception as exc:
+            diagnostic["status"] = "search_error"
+            diagnostic["failureType"] = type(exc).__name__
             return []
+        finally:
+            if source_diagnostics is not None:
+                source_diagnostics.append(diagnostic)
     batches = await asyncio.gather(*(one(adapter) for adapter in adapters))
     return rank_candidates(request, [item for batch in batches for item in batch], minimum_match)
 
@@ -191,12 +238,16 @@ async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[S
                           metadata_enricher=None):
     stages = (("discovery", discovery_adapters), ("curated", curated_adapters), ("last_resort", last_resort_adapters))
     searched = []
+    source_diagnostics = []
     for stage_name, adapters in stages:
-        if not adapters: continue
+        if not adapters:
+            continue
         searched.extend(a.source_id for a in adapters)
-        ranked = await _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher)
+        ranked = await _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher,
+                                    source_diagnostics=source_diagnostics)
         if ranked:
             return {"status": "match_found", "stage": stage_name, "selected": ranked[0],
-                    "alternatives": ranked[1:5], "searchedSources": searched}
+                    "alternatives": ranked[1:5], "searchedSources": searched,
+                    "sourceDiagnostics": source_diagnostics}
     return {"status": "no_verified_match", "stage": "complete", "selected": None,
-            "alternatives": [], "searchedSources": searched}
+            "alternatives": [], "searchedSources": searched, "sourceDiagnostics": source_diagnostics}
