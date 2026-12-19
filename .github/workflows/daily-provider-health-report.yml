@@ -1,0 +1,157 @@
+name: Daily provider health report
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: daily-provider-health-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Collect current provider state and previous 24-hour probe results
+        env:
+          GATEWAY_STATUS_URL: https://myaudiosources-rechord.onrender.com/status
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_API_URL: ${{ github.api_url }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          now = datetime.now(timezone.utc)
+          since = now - timedelta(hours=24)
+          repo = os.environ["GH_REPOSITORY"]
+          api = os.environ["GH_API_URL"].rstrip("/")
+          token = os.environ["GH_TOKEN"]
+
+          def get_json(url, authenticated=False):
+              headers = {"Accept": "application/vnd.github+json", "User-Agent": "MyAudioSources-DailyReport/1.0"}
+              if authenticated:
+                  headers["Authorization"] = "Bearer " + token
+                  headers["X-GitHub-Api-Version"] = "2022-11-28"
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=45) as response:
+                  return json.loads(response.read(512 * 1024))
+
+          status_url = os.environ["GATEWAY_STATUS_URL"]
+          status = get_json(status_url)
+          workflow_url = (
+              api + "/repos/" + repo +
+              "/actions/workflows/provider-health-check.yml/runs?per_page=100&created=%3E%3D" +
+              since.strftime("%Y-%m-%dT%H:%M:%SZ")
+          )
+          runs_payload = get_json(workflow_url, authenticated=True)
+          runs = [
+              item for item in runs_payload.get("workflow_runs", [])
+              if item.get("status") == "completed"
+              and datetime.fromisoformat(item["created_at"].replace("Z", "+00:00")) >= since
+          ]
+          successful = sum(item.get("conclusion") == "success" for item in runs)
+          failed = sum(item.get("conclusion") == "failure" for item in runs)
+          availability = round(successful * 100 / len(runs), 2) if runs else None
+
+          providers = status.get("providers", [])
+          health = status.get("providerHealth", {})
+          metrics = status.get("providerMetrics", {})
+          provider_rows = []
+          for item in providers:
+              key = item.get("provider", "") + "." + item.get("instance", "")
+              provider_rows.append({
+                  "provider": key,
+                  "manifest": item.get("manifest"),
+                  "healthState": health.get(key, {}).get("state", "unknown"),
+                  "cooldownRemainingSeconds": health.get(key, {}).get("cooldownRemainingSeconds", 0),
+                  "searchAttempts": metrics.get(key, {}).get("searchAttempts", 0),
+                  "searchSuccesses": metrics.get(key, {}).get("searchSuccesses", 0),
+                  "searchErrors": metrics.get(key, {}).get("searchErrors", 0),
+                  "streamAttempts": metrics.get(key, {}).get("streamAttempts", 0),
+                  "streamSuccesses": metrics.get(key, {}).get("streamSuccesses", 0),
+                  "streamErrors": metrics.get(key, {}).get("streamErrors", 0),
+                  "lastOutcome": metrics.get(key, {}).get("lastOutcome"),
+                  "lastChecked": metrics.get(key, {}).get("lastChecked"),
+              })
+
+          report = {
+              "generatedAtUtc": now.isoformat(),
+              "period": {"fromUtc": since.isoformat(), "toUtc": now.isoformat()},
+              "manifestProbeRuns": {
+                  "completed": len(runs),
+                  "successful": successful,
+                  "failed": failed,
+                  "successRatePercent": availability,
+                  "note": "Workflow-run success measures gateway/provider manifest checks only; it does not measure search or playback availability."
+              },
+              "gateway": "reachable",
+              "providerDatabase": status.get("providerDatabase", {}),
+              "providers": provider_rows,
+              "probePolicy": "Manifest-only monitoring; no provider searches or Muzo credits consumed."
+          }
+          Path("provider-health-report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+          lines = [
+              "# MyAudioSources — Daily Provider Health",
+              "",
+              "- Generated (UTC): " + now.isoformat(),
+              "- Reporting window: " + since.isoformat() + " to " + now.isoformat(),
+              "- Gateway: reachable",
+              "- Manifest monitor runs: " + str(len(runs)) + " completed; " + str(successful) + " passed; " + str(failed) + " failed",
+              "- Manifest probe success rate: " + (str(availability) + "%" if availability is not None else "No completed runs yet"),
+              "",
+              "> This rate reflects scheduled manifest checks only, not search or playback success. The report itself does not issue provider searches.",
+              "",
+              "## Provider snapshot",
+              "",
+              "| Provider | Manifest | Health | Cooldown (s) | Searches OK / attempts | Search errors | Streams OK / attempts | Stream errors |",
+              "|---|---|---|---:|---:|---:|---:|---:|",
+          ]
+          for row in provider_rows:
+              lines.append(
+                  "| {provider} | {manifest} | {healthState} | {cooldownRemainingSeconds} | {searchSuccesses} / {searchAttempts} | {searchErrors} | {streamSuccesses} / {streamAttempts} | {streamErrors} |".format(**row)
+              )
+          db = report["providerDatabase"]
+          lines += [
+              "",
+              "## Catalog",
+              "",
+              "- Source: " + str(db.get("source", "unknown")),
+              "- Status: " + str(db.get("status", "unknown")),
+              "- Records: " + str(db.get("recordCount", "unknown")),
+              "- Drive configured: " + str(db.get("driveConfigured", "unknown")),
+              "",
+              "## Interpretation",
+              "",
+              "- A reachable manifest confirms only that the provider manifest endpoint responds.",
+              "- Search and stream counters are cumulative metrics currently exposed by the gateway.",
+              "- No search queries, track metadata, signed URLs, private endpoint paths, or credentials are included."
+          ]
+          summary = "\n".join(lines) + "\n"
+          Path("provider-health-report.md").write_text(summary, encoding="utf-8")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(summary)
+
+          if not providers:
+              raise SystemExit("No configured providers were returned by the gateway.")
+          PY
+
+      - name: Upload daily report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-health-report-${{ github.run_id }}
+          path: |
+            provider-health-report.md
+            provider-health-report.json
+          if-no-files-found: warn
+          retention-days: 30
