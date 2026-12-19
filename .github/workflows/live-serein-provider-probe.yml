@@ -157,21 +157,21 @@ jobs:
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
-              f.write("\\n")
+              f.write("\n")
           print("LIVE_PROVIDER_PROBE_RESULT=" + json.dumps(result, separators=(",", ":")))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("# Live Serein provider-instance probe\\n\\n")
-              f.write("| Provider instance | Search | Results | Stream resolution | Bounded transport |\\n")
-              f.write("|---|---|---:|---|---|\\n")
+              f.write("# Live Serein provider-instance probe\n\n")
+              f.write("| Provider instance | Search | Results | Stream resolution | Bounded transport |\n")
+              f.write("|---|---|---:|---|---|\n")
               for item in outcomes:
-                  f.write("| {providerInstance} | {searchOutcome} | {searchResultCount} | {streamOutcome} | {transportOutcome} |\\n".format(
+                  f.write("| {providerInstance} | {searchOutcome} | {searchResultCount} | {streamOutcome} | {transportOutcome} |\n".format(
                       providerInstance=item["providerInstance"],
                       searchOutcome=item["searchOutcome"],
                       searchResultCount=item.get("searchResultCount", 0),
                       streamOutcome=item["streamOutcome"],
                       transportOutcome=item["transportOutcome"],
                   ))
-              f.write("\\n> Muzo is excluded to avoid spending search credits. A search result or bounded byte probe does not certify ReChord playback, timeline seeking, full-file integrity, or lossless provenance.\\n")
+              f.write("\n> Muzo is excluded to avoid spending search credits. A search result or bounded byte probe does not certify ReChord playback, timeline seeking, full-file integrity, or lossless provenance.\n")
 
           required = next((item for item in outcomes if item["providerInstance"] == "serein.alternate"), None)
           if required and required["searchOutcome"] not in ("success",):
