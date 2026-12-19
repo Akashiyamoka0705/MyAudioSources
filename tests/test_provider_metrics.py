@@ -12,7 +12,7 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_records_aggregate_search_and_stream_outcomes(self):
         upstream = gateway._base_from_manifest(
-            "https://serein-alt.gaury.dev/private/serein/manifest.json",
+            "https://serein.gaury.dev/private/serein/manifest.json",
             "serein", "alternate", "serein-alt.gaury.dev",
         )
         await gateway._record_provider_event(upstream, "search_success", 120)
@@ -32,11 +32,11 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
 
     def test_ranking_requires_five_search_samples_and_keeps_muzo_last(self):
         serein = gateway._base_from_manifest(
-            "https://serein-alt.gaury.dev/private/serein/manifest.json",
+            "https://serein.gaury.dev/private/serein/manifest.json",
             "serein", "primary",
         )
         alternate = gateway._base_from_manifest(
-            "https://serein-alt.gaury.dev/alternate/manifest.json",
+            "https://serein.gaury.dev/alternate/manifest.json",
             "serein", "alternate", "serein-alt.gaury.dev",
         )
         muzo = gateway._base_from_manifest(
