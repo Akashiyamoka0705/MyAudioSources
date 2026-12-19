@@ -30,6 +30,34 @@ class AudioEngineTests(unittest.TestCase):
         self.assertEqual(score, 0.0)
         self.assertEqual(evidence["identity"], "isrc_mismatch")
 
+    def test_studio_request_rejects_live_candidate_even_with_close_title(self):
+        request = SearchRequest("Get Lucky", title="Get Lucky", artist="Daft Punk")
+        candidate = Candidate("x", "X", "discovery", "1", "Get Lucky (Live)",
+                              "Daft Punk", stream_url="https://cdn.example/a")
+        score, evidence = match_score(request, candidate)
+        self.assertEqual(score, 0.0)
+        self.assertEqual(evidence["identity"], "version_mismatch")
+        candidate.evidence["integrity"] = "verified_flac"
+        self.assertEqual(rank_candidates(request, [candidate]), [])
+
+    def test_explicit_live_request_accepts_matching_live_candidate(self):
+        request = SearchRequest("Get Lucky Live", title="Get Lucky (Live)",
+                                artist="Daft Punk")
+        candidate = Candidate("x", "X", "discovery", "1", "Get Lucky - Live",
+                              "Daft Punk")
+        score, evidence = match_score(request, candidate)
+        self.assertGreaterEqual(score, 0.78)
+        self.assertEqual(evidence["identity"], "fuzzy")
+
+    def test_exact_isrc_does_not_override_explicit_version_mismatch(self):
+        request = SearchRequest("Get Lucky", title="Get Lucky", artist="Daft Punk",
+                                 isrc="USAAA1234567")
+        candidate = Candidate("x", "X", "discovery", "1", "Get Lucky (Remix)",
+                              "Daft Punk", isrc="USAAA1234567")
+        score, evidence = match_score(request, candidate)
+        self.assertEqual(score, 0.0)
+        self.assertEqual(evidence["identity"], "version_mismatch")
+
     def test_duration_mismatch_reduces_score(self):
         req = SearchRequest("Song", title="Song", artist="Artist", duration_seconds=200)
         good = Candidate("x", "X", "discovery", "1", "Song", "Artist", duration_seconds=201)
