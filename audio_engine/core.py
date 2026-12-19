@@ -86,6 +86,8 @@ def match_score(request: SearchRequest, candidate: Candidate):
     valid_isrc = lambda value: bool(re.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", str(value or "").upper()))
     if valid_isrc(request.isrc) and valid_isrc(candidate.isrc) and request.isrc.upper() != candidate.isrc.upper():
         return 0.0, {"identity": "isrc_mismatch", "reasons": ["isrc_mismatch"]}
+    album_score = (SequenceMatcher(None, _norm(request.album), _norm(candidate.album)).ratio()
+                   if request.album and candidate.album else 0.0)
     if request.isrc and candidate.isrc and request.isrc.upper() == candidate.isrc.upper():
         title_score = SequenceMatcher(None, wanted_title, got_title).ratio() if wanted_title and got_title else 1.0
         artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio() if wanted_artist and got_artist else 1.0
@@ -95,7 +97,8 @@ def match_score(request: SearchRequest, candidate: Candidate):
                          "artistScore": round(artist_score, 3), "durationDelta": round(duration_delta, 3),
                          "reasons": ["isrc_metadata_conflict"]}
         return 1.0, {"identity": "isrc_exact", "titleScore": round(title_score, 3),
-                     "artistScore": round(artist_score, 3), "reasons": ["isrc_exact"]}
+                     "artistScore": round(artist_score, 3), "albumScore": round(album_score, 3),
+                     "reasons": ["isrc_exact"]}
     title_score = SequenceMatcher(None, wanted_title, got_title).ratio() if wanted_title and got_title else 0.0
     artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio() if wanted_artist and got_artist else (0.5 if not wanted_artist else 0.0)
     score = title_score * 0.72 + artist_score * 0.28
@@ -106,7 +109,9 @@ def match_score(request: SearchRequest, candidate: Candidate):
         if delta <= 2: score += 0.08; reasons.append("duration_within_2s")
         elif delta <= 5: score += 0.03; reasons.append("duration_within_5s")
         elif delta > 12: score -= 0.20; reasons.append("duration_mismatch")
-    return max(0.0, min(score, 0.99)), {"identity": "fuzzy", "titleScore": round(title_score, 3), "artistScore": round(artist_score, 3), "reasons": reasons}
+    if album_score >= 0.95: reasons.append("album_close")
+    return max(0.0, min(score, 0.99)), {"identity": "fuzzy", "titleScore": round(title_score, 3),
+        "artistScore": round(artist_score, 3), "albumScore": round(album_score, 3), "reasons": reasons}
 
 def evidence_quality(candidate: Candidate):
     evidence = candidate.evidence
@@ -140,6 +145,7 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
         if item.evidence["eligible"]: eligible.append(item)
     return sorted(eligible, key=lambda x: (-int(x.evidence["qualityRank"]), -int(x.evidence["transportRank"]),
                                           -float(x.evidence["matchScore"]),
+                                          -float(x.evidence.get("match", {}).get("albumScore", 0.0)),
                                           -int(x.duration_seconds is not None), x.source_id, x.track_id))
 
 async def _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher=None,
