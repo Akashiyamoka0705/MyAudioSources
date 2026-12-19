@@ -294,9 +294,13 @@ def probe_dash_segment_url(url: str, max_bytes: int = 8192) -> dict:
             raise MediaProbeError("dash_segment_empty")
         if status == 206:
             header = response.headers.get("Content-Range", "")
+            if not header:
+                raise MediaProbeError("dash_segment_content_range_missing")
             match = re.fullmatch(r"bytes 0-(\\d+)/(\\d+|\\*)", header.strip())
-            if not match or int(match.group(1)) + 1 != len(body):
-                raise MediaProbeError("dash_segment_content_range_invalid")
+            if not match:
+                raise MediaProbeError("dash_segment_content_range_malformed")
+            if int(match.group(1)) + 1 != len(body):
+                raise MediaProbeError("dash_segment_body_length_mismatch")
         info = inspect_media_prefix(body)
         return {
             "http_status": status,
