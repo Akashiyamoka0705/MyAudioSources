@@ -108,7 +108,7 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
         quality_rank, quality_label = evidence_quality(item)
         metadata = item.evidence.get("metadata_enrichment", {})
         metadata_conflict = isinstance(metadata, Mapping) and metadata.get("metadata_status") == "conflict"
-        range_state = evidence.get("stream_probe")
+        range_state = item.evidence.get("stream_probe")
         transport_rank = 2 if range_state == "range_supported" else 1 if range_state == "range_ignored" else 0
         item.evidence.update({"match": match, "matchScore": round(score, 3), "qualityRank": quality_rank,
                               "qualityEvidence": quality_label, "transportRank": transport_rank,
