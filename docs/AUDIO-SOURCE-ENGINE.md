@@ -31,3 +31,12 @@ Spotify metadata/search access is not equivalent to a full-track stream. Spotify
 
 ## Current implementation boundary
 audio_engine/core.py provides provider-neutral request/candidate models, matching, evidence ranking, and staged fallback orchestration. audio_engine/media_probe.py adds a bounded HTTPS range probe that reads at most 64 KiB, rejects non-public hosts and unsafe redirects, and identifies media signatures/FLAC STREAMINFO from actual bytes. This is basic payload evidence, not a full-file checksum/decode or proof of source provenance. The system still needs reviewed live source adapters before it can perform broad live discovery. Integrate with the ReChord gateway only after those layers pass CI and controlled live tests.
+
+
+## Generic HTTP/JSON adapter
+
+`audio_engine/http_json_adapter.py` provides a reusable adapter for documented APIs that expose a conventional JSON search endpoint and a separate track-resolution endpoint. A trusted application config supplies exact API and media host allowlists, endpoint paths, query parameter names, response JSON paths, and field mappings. API credentials are referenced only by environment-variable name and are attached only to API requests; they are never forwarded to the resolved media host.
+
+The adapter rejects non-HTTPS endpoints, credentials embedded in URLs, unapproved hosts, absolute or traversal endpoint paths, and redirects. It caps search results at 20 and streamed JSON responses at 1 MiB. Media URLs returned by a resolver must match the configured media-host allowlist, then still pass the separate bounded media probe. The config contract is documented in `schemas/http-json-source-adapter.schema.json`.
+
+This generic adapter is intentionally not a universal scraper. APIs with unusual authentication, pagination, signed-request schemes, anti-abuse controls, or non-JSON protocols need a dedicated reviewed adapter. Do not use it to bypass access controls or to guess undocumented endpoints. No live source is configured by this module yet; adding one requires public API documentation, terms/authorization review, endpoint allowlisting, tests, and controlled playback validation.
