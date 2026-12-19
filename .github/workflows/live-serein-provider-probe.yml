@@ -35,7 +35,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, time, urllib.error, urllib.parse, urllib.request
-          from audio_engine.media_probe import probe_media_url, is_stream_manifest_content_type, probe_dash_manifest_segments
+          from audio_engine.media_probe import MediaProbeError, probe_media_url, is_stream_manifest_content_type, probe_dash_manifest_segments
           from audio_engine.media_range_probe import probe_media_range
 
           base = os.environ["GATEWAY_BASE_URL"].rstrip("/")
@@ -196,7 +196,7 @@ jobs:
                           # Keep the manifest result distinct from segment delivery.
                           # Exception messages may contain provider-controlled data;
                           # report only the exception class.
-                          dash_segment_status = "error_" + type(segment_exc).__name__
+                          dash_segment_status = ("error_" + str(segment_exc) if isinstance(segment_exc, MediaProbeError) else "error_" + type(segment_exc).__name__)
                   seek = None if manifest_only else probe_media_range(media_url)
                   transport_outcome = (
                       "segment_success" if dash_segment_status == "success"
