@@ -9,7 +9,7 @@ MyAudioSources is a source-agnostic audio discovery and delivery engine, not a f
 3. Curated adapters (currently Serein and Muzo) are queried only when discovery has no suitable verified match.
 4. Last-resort adapters may include YouTube Music and, only if a legitimate full-track playback route exists, Spotify.
 
-A stage advances only when it has no candidate meeting both the identity threshold and minimum streaming-evidence threshold. Results are ranked by measured media evidence first, then identity match. Provider-declared codec, quality, sample rate, bit depth, file extension, and marketing labels are claims—not measurements.
+A stage advances only when it has no candidate meeting both the identity threshold and minimum streaming-evidence threshold. Identity confidence is the eligibility gate; among identity-qualified candidates, measured media evidence is the next ranking factor. Provider-declared codec, quality, sample rate, bit depth, file extension, and marketing labels are claims—not measurements.
 
 ## Candidate identity
 Use ISRC equality when both sides provide it. Otherwise compare normalized title and artist, with duration as a disambiguation signal. Never select solely by similar title. Ambiguous matches should remain unresolved.
@@ -56,3 +56,8 @@ Audius' public stream endpoint is documented as MP3. It is a discovery/standard-
 Rights and access are conservative gates: restricted/private items are rejected, and automatic playback is limited to metadata explicitly identifying a small allowlist of public-domain, CC0, CC BY, or CC BY-SA licenses. Unknown rights and noncommercial-only licenses are rejected. Metadata is uploader-supplied and is not a legal guarantee; callers remain responsible for respecting item terms and applicable law. The adapter does not use account cookies, bypass borrow/checkout controls, or download full files.
 
 The adapter is classified as `last_resort` and is not registered in production. A manual smoke workflow is available at `.github/workflows/manual-internet-archive-smoke-test.yml`; it searches and probes at most five candidates, reads no more than the media probe's bounded prefix, and uploads a sanitized short-lived report. A passing smoke test demonstrates API/file reachability and basic media signatures only—not sustained playback, complete integrity, or production readiness.
+
+
+## Metadata enrichment (not a playback source)
+
+`audio_engine/metadata.py` defines a separate metadata-only enrichment contract and a MusicBrainz recording adapter. The adapter supports recording search and ISRC lookup, maps artist/release/duration/ISRC metadata, uses a descriptive User-Agent, caps responses/results, rejects redirects, and serializes requests to no more than one request per second per adapter instance. It returns `MetadataRecord` objects with no stream URL or media-quality claim. MusicBrainz use is subject to its API rate limits and service terms; the current public service is free for non-commercial use, while commercial use requires the applicable plan. This adapter is not registered as an audio provider and cannot trigger playback.
