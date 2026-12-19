@@ -1,11 +1,11 @@
 """Shared sanitized report runner for manual public-source smoke tests."""
 from __future__ import annotations
 
-import asyncio
 from typing import Any
 
 from audio_engine.core import Candidate, SearchRequest
 from audio_engine.media_probe import probe_media_url_async
+from audio_engine.media_range_probe import probe_media_range_async
 
 
 PROBE_FIELDS = (
@@ -16,7 +16,7 @@ PROBE_FIELDS = (
 
 async def run_smoke_report(adapter: Any, query: str, source: str) -> tuple[dict[str, Any], int]:
     report: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": 2,
         "source": source,
         "query": query,
         "status": "searching",
@@ -26,6 +26,11 @@ async def run_smoke_report(adapter: Any, query: str, source: str) -> tuple[dict[
         "probe_count": 0,
         "probe_failures": 0,
         "resolve_failures": 0,
+        "seek_probe_count": 0,
+        "seek_supported_count": 0,
+        "seek_ignored_count": 0,
+        "seek_unavailable_count": 0,
+        "seek_probe_failures": 0,
         "results": [],
     }
     try:
@@ -75,6 +80,25 @@ async def run_smoke_report(adapter: Any, query: str, source: str) -> tuple[dict[
             report["probe_failures"] += 1
             item.update({"status": "probe_error", "failure_stage": "probe",
                          "failure_type": type(exc).__name__, "stream_reachable": False})
+            report["results"].append(item)
+            continue
+
+        report["seek_probe_count"] += 1
+        try:
+            seek = await probe_media_range_async(resolved["url"])
+            item["seek_probe"] = seek
+            if seek["status"] == "range_supported":
+                report["seek_supported_count"] += 1
+            elif seek["status"] == "range_ignored":
+                report["seek_ignored_count"] += 1
+            else:
+                report["seek_unavailable_count"] += 1
+        except Exception as exc:
+            report["seek_probe_failures"] += 1
+            item["seek_probe"] = {
+                "status": "probe_error",
+                "failure_type": type(exc).__name__,
+            }
         report["results"].append(item)
 
     reachable = sum(1 for item in report["results"] if item.get("stream_reachable"))
@@ -82,7 +106,7 @@ async def run_smoke_report(adapter: Any, query: str, source: str) -> tuple[dict[
     report["status"] = "probe_complete" if reachable else (
         "no_candidates" if not report["candidate_count"] else "no_reachable_streams"
     )
-    # A smoke test proves endpoint reachability only, not recording identity,
-    # full-file integrity, licensing beyond source metadata, or playback quality.
-    report["qualification_scope"] = "bounded_probe_only"
+    # A non-zero Range response is transport evidence only, not proof of player
+    # compatibility, accurate seeking, media integrity, or sustained playback.
+    report["qualification_scope"] = "bounded_probe_and_nonzero_range"
     return report, 0 if reachable else 2
