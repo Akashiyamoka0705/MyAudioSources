@@ -1,6 +1,10 @@
 name: Live Serein search and stream-resolution probe
 
 on:
+  push:
+    paths:
+      - ".github/workflows/live-serein-provider-probe.yml"
+      - "addon_server/app.py"
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
