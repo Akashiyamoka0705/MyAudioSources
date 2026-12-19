@@ -1,0 +1,144 @@
+"""Provider-neutral audio source orchestration and candidate ranking."""
+from __future__ import annotations
+import re, unicodedata, asyncio
+from dataclasses import dataclass, field
+from difflib import SequenceMatcher
+from typing import Any, Mapping, Protocol, Sequence
+
+@dataclass(frozen=True)
+class SearchRequest:
+    query: str
+    title: str = ""
+    artist: str = ""
+    album: str = ""
+    duration_seconds: float | None = None
+    isrc: str = ""
+
+@dataclass
+class Candidate:
+    source_id: str
+    source_name: str
+    tier: str
+    track_id: str
+    title: str
+    artist: str = ""
+    album: str = ""
+    duration_seconds: float | None = None
+    isrc: str = ""
+    stream_url: str = ""
+    declared_codec: str = ""
+    declared_quality: str = ""
+    declared_sample_rate: int | None = None
+    declared_bit_depth: int | None = None
+    evidence: dict[str, Any] = field(default_factory=dict)
+
+    @classmethod
+    def from_mapping(cls, row: Mapping[str, Any], source_id: str, source_name: str, tier: str):
+        def number(value):
+            return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+        return cls(source_id, source_name, tier,
+            str(row.get("id", row.get("track_id", "")))[:500],
+            str(row.get("title", ""))[:300], str(row.get("artist", ""))[:300],
+            str(row.get("album", ""))[:300], number(row.get("duration")),
+            str(row.get("isrc", "")).strip().upper()[:20],
+            str(row.get("stream_url", row.get("url", "")))[:4096],
+            str(row.get("codec", row.get("format", ""))).lower()[:40],
+            str(row.get("quality", row.get("audioQuality", "")))[:80],
+            number(row.get("sampleRate")), number(row.get("bitDepth")))
+
+class SourceAdapter(Protocol):
+    source_id: str
+    source_name: str
+    tier: str
+    async def search(self, request: SearchRequest) -> Sequence[Mapping[str, Any]]: ...
+    async def resolve(self, candidate: Candidate) -> Mapping[str, Any]: ...
+
+def _norm(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", " ", value).strip()
+
+def match_score(request: SearchRequest, candidate: Candidate):
+    reasons = []
+    if request.isrc and candidate.isrc and request.isrc == candidate.isrc:
+        return 1.0, {"identity": "isrc_exact", "reasons": ["isrc_exact"]}
+    wanted_title, got_title = _norm(request.title or request.query), _norm(candidate.title)
+    wanted_artist, got_artist = _norm(request.artist), _norm(candidate.artist)
+    title_score = SequenceMatcher(None, wanted_title, got_title).ratio() if wanted_title and got_title else 0.0
+    artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio() if wanted_artist and got_artist else (0.5 if not wanted_artist else 0.0)
+    score = title_score * 0.72 + artist_score * 0.28
+    if title_score >= 0.92: reasons.append("title_close")
+    if artist_score >= 0.90: reasons.append("artist_close")
+    if request.duration_seconds and candidate.duration_seconds:
+        delta = abs(request.duration_seconds - candidate.duration_seconds)
+        if delta <= 2: score += 0.08; reasons.append("duration_within_2s")
+        elif delta <= 5: score += 0.03; reasons.append("duration_within_5s")
+        elif delta > 12: score -= 0.20; reasons.append("duration_mismatch")
+    return max(0.0, min(score, 0.99)), {"identity": "fuzzy", "titleScore": round(title_score, 3), "artistScore": round(artist_score, 3), "reasons": reasons}
+
+def evidence_quality(candidate: Candidate):
+    evidence = candidate.evidence
+    integrity = evidence.get("integrity")
+    if integrity == "verified_flac": return 5, "payload_verified_flac"
+    if integrity == "verified_lossy": return 3, "payload_verified_lossy"
+    if integrity == "valid_media_container": return 2, "container_verified_codec_unknown"
+    if evidence.get("stream_probe") == "range_supported": return 1, "stream_reachable_range_supported_codec_unknown"
+    if candidate.stream_url: return 0, "stream_url_unverified"
+    return -1, "no_stream"
+
+def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], minimum_match: float = 0.78):
+    eligible = []
+    for item in candidates:
+        score, match = match_score(request, item)
+        quality_rank, quality_label = evidence_quality(item)
+        item.evidence.update({"match": match, "matchScore": round(score, 3), "qualityRank": quality_rank,
+                              "qualityEvidence": quality_label,
+                              "eligible": bool(item.stream_url and score >= minimum_match and quality_rank >= 1)})
+        if item.evidence["eligible"]: eligible.append(item)
+    return sorted(eligible, key=lambda x: (-int(x.evidence["qualityRank"]), -float(x.evidence["matchScore"]),
+                                          -int(x.duration_seconds is not None), x.source_id, x.track_id))
+
+async def _search_tier(adapters, request, probe_candidate, minimum_match):
+    async def one(adapter):
+        try:
+            rows = await adapter.search(request)
+            output = []
+            for row in list(rows)[:20]:
+                if not isinstance(row, Mapping): continue
+                candidate = Candidate.from_mapping(row, adapter.source_id, adapter.source_name, adapter.tier)
+                if not candidate.track_id or not candidate.title: continue
+                try:
+                    resolved = await adapter.resolve(candidate)
+                    if isinstance(resolved, Mapping):
+                        candidate.stream_url = str(resolved.get("url", candidate.stream_url))[:4096]
+                        candidate.declared_codec = str(resolved.get("codec", candidate.declared_codec))[:40].lower()
+                        candidate.declared_quality = str(resolved.get("quality", candidate.declared_quality))[:80]
+                        candidate.declared_sample_rate = resolved.get("sampleRate", candidate.declared_sample_rate)
+                        candidate.declared_bit_depth = resolved.get("bitDepth", candidate.declared_bit_depth)
+                        extra = resolved.get("evidence")
+                        if isinstance(extra, Mapping): candidate.evidence.update(dict(extra))
+                    if candidate.stream_url and probe_candidate:
+                        probe = await probe_candidate(candidate)
+                        if isinstance(probe, Mapping): candidate.evidence.update(dict(probe))
+                except Exception as exc:
+                    candidate.evidence["resolutionError"] = type(exc).__name__
+                output.append(candidate)
+            return output
+        except Exception:
+            return []
+    batches = await asyncio.gather(*(one(adapter) for adapter in adapters))
+    return rank_candidates(request, [item for batch in batches for item in batch], minimum_match)
+
+async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[SourceAdapter],
+                          curated_adapters: Sequence[SourceAdapter], last_resort_adapters: Sequence[SourceAdapter],
+                          probe_candidate=None, minimum_match: float = 0.78):
+    stages = (("discovery", discovery_adapters), ("curated", curated_adapters), ("last_resort", last_resort_adapters))
+    searched = []
+    for stage_name, adapters in stages:
+        if not adapters: continue
+        searched.extend(a.source_id for a in adapters)
+        ranked = await _search_tier(adapters, request, probe_candidate, minimum_match)
+        if ranked:
+            return {"status": "match_found", "stage": stage_name, "selected": ranked[0],
+                    "alternatives": ranked[1:5], "searchedSources": searched}
+    return {"status": "no_verified_match", "stage": "complete", "selected": None,
+            "alternatives": [], "searchedSources": searched}
