@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from audio_engine.media_probe import (
-    MediaProbeError, inspect_media_prefix, is_stream_manifest_content_type,
+    MediaProbeError, inspect_media_prefix, inspect_dash_manifest_structure, is_stream_manifest_content_type,
     _validate_public_https, _validate_content_range, _PinnedHTTPSConnection,
 )
 
@@ -21,6 +21,25 @@ class MediaProbeTests(unittest.TestCase):
         self.assertTrue(is_stream_manifest_content_type("application/vnd.apple.mpegurl; charset=utf-8"))
         self.assertFalse(is_stream_manifest_content_type("audio/mpeg"))
         self.assertFalse(is_stream_manifest_content_type("application/octet-stream"))
+
+
+    def test_dash_manifest_structure_is_summarized_without_urls(self):
+        xml = b"""<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static">
+          <Period><AdaptationSet><Representation id="a">
+          <SegmentTemplate initialization="init-$RepresentationID$.m4s" media="seg-$Number$.m4s">
+            <SegmentTimeline><S d="1000" r="2"/></SegmentTimeline>
+          </SegmentTemplate></Representation></AdaptationSet></Period></MPD>"""
+        result = inspect_dash_manifest_structure(xml)
+        self.assertEqual(result["manifest_type"], "dash_mpd")
+        self.assertEqual(result["representation_count"], 1)
+        self.assertEqual(result["segment_template_count"], 1)
+        self.assertTrue(result["has_initialization"])
+        self.assertTrue(result["has_timeline"])
+        self.assertNotIn("media", result)
+    def test_dash_manifest_rejects_entities_and_non_mpd_roots(self):
+        for xml in (b'<!DOCTYPE MPD [<!ENTITY x "x">]><MPD/>', b'<not-mpd/>'):
+            with self.subTest(xml=xml), self.assertRaises(MediaProbeError):
+                inspect_dash_manifest_structure(xml)
 
     def test_mp3_signature_detected_from_bytes(self):
         self.assertEqual(inspect_media_prefix(b"ID3" + bytes(32))["detected_codec"], "mp3")
