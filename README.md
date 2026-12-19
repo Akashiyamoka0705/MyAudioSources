@@ -21,6 +21,7 @@ The ReChord gateway is deployed and has user-confirmed Muzo search, stream-resol
 - database/provider-database.template.json — initial temporary provider database seed.
 - schemas/provider-database.schema.json — temporary database record contract.
 - addon_server/drive_store.py — optional Google Drive OAuth/JSON storage adapter.
+- scripts/sync_drive_cache.py — optional scheduled snapshot sync to Google Drive.
 - docs/DRIVE-STORAGE.md — Drive setup, retention and safety policy.
 - schemas/provider.schema.json — published provider record contract.
 - scripts/validate_catalog.py — deterministic catalog validation.
@@ -40,7 +41,7 @@ python -m unittest discover -s tests -v
 
 ## Google Drive temporary database
 
-Drive is an optional persistence adapter for provider metadata, candidate snapshots, reports, and aggregate metrics. It does not store media, signed stream URLs, OAuth credentials, or private manifest URL values. Configure the GOOGLE_DRIVE_* environment variables only after following docs/DRIVE-STORAGE.md. Cleanup is dry-run by default. The adapter is not yet connected to live search or scheduled discovery.
+Drive is an optional persistence adapter for provider metadata, candidate snapshots, reports, and aggregate metrics. It does not store media, signed stream URLs, OAuth credentials, or private manifest URL values. Configure the GOOGLE_DRIVE_* environment variables only after following docs/DRIVE-STORAGE.md. Cleanup is dry-run by default. The scheduled discovery workflow can sync the seed provider database, candidate snapshots, and quality metrics to Drive when the four GOOGLE_DRIVE_* GitHub Actions secrets are configured. Render can separately use the same credentials for gateway-side persistence. Live search and playback do not depend on Drive.
 
 ## AI setup
 
