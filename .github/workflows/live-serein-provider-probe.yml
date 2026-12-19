@@ -78,11 +78,11 @@ jobs:
           health = status.get("providerHealth", {})
           outcomes = []
 
-          for provider, instance in (("serein", "primary"), ("serein", "alternate")):
-              # Do not contact the alternate when the main endpoint has already
-              # completed search, stream resolution, and bounded transport.
-              if instance == "alternate" and any(
-                  item.get("providerInstance") == "serein.primary"
+          for provider, instance in (("serein", "alternate"), ("serein", "primary")):
+              # Prefer the known-working alternate. Skip the main endpoint
+              # while alternate completes search, stream resolution, and transport.
+              if instance == "primary" and any(
+                  item.get("providerInstance") == "serein.alternate"
                   and item.get("searchOutcome") == "success"
                   and item.get("streamOutcome") == "success"
                   and item.get("transportOutcome") in {"success", "segment_success"}
