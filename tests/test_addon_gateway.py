@@ -71,6 +71,11 @@ class AddonGatewayTests(unittest.TestCase):
         ]
         selected = _filter_upstreams(items, "serein")
         self.assertEqual([(item.provider, item.instance) for item in selected], [("serein", "primary")])
+        self.assertEqual([(item.provider, item.instance) for item in _filter_upstreams(items, "serein", "primary")],
+                         [("serein", "primary")])
+        self.assertEqual([(item.provider, item.instance) for item in _filter_upstreams(items, "muzo", "primary")],
+                         [("muzo", "primary")])
+        self.assertEqual(_filter_upstreams(items, "serein", "alternate"), [])
         self.assertEqual(_filter_upstreams(items, ""), items)
 
 
