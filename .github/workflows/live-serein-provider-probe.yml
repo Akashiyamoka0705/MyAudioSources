@@ -1,0 +1,92 @@
+name: Live Serein search and stream-resolution probe
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-serein-provider-probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Probe Serein search and stream resolution only
+        env:
+          GATEWAY_BASE_URL: https://myaudiosources-rechord.onrender.com
+          PROBE_QUERY: Daft Punk Get Lucky
+        run: |
+          python - <<'PY'
+          import json, os, sys, urllib.parse, urllib.request
+
+          base = os.environ["GATEWAY_BASE_URL"].rstrip("/")
+          query = os.environ["PROBE_QUERY"]
+
+          def get_json(url, limit=512 * 1024):
+              request = urllib.request.Request(
+                  url,
+                  headers={"Accept": "application/json", "User-Agent": "MyAudioSources-LiveProbe/1.0"},
+              )
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  raw = response.read(limit + 1)
+                  if len(raw) > limit:
+                      raise ValueError("response_too_large")
+                  return json.loads(raw)
+
+          search_url = base + "/search?" + urllib.parse.urlencode({
+              "q": query,
+              "provider": "serein",
+          })
+          try:
+              result = get_json(search_url)
+              tracks = result.get("tracks", [])
+              if not isinstance(tracks, list) or not tracks:
+                  print("::error::Serein search returned no usable tracks.")
+                  raise SystemExit(1)
+
+              track = next((item for item in tracks if isinstance(item, dict)
+                            and isinstance(item.get("id"), str) and item.get("id").startswith("serein.")), None)
+              if track is None:
+                  print("::error::Search returned tracks, but none were namespaced to Serein.")
+                  raise SystemExit(1)
+
+              track_id = urllib.parse.quote(track["id"], safe=".")
+              stream = get_json(base + "/stream/" + track_id)
+              media_url = stream.get("url")
+              if not isinstance(media_url, str) or not media_url.startswith("https://"):
+                  print("::error::Serein stream resolution returned no HTTPS media URL.")
+                  raise SystemExit(1)
+
+              summary = {
+                  "provider": "serein",
+                  "probe": "search_and_stream_resolution",
+                  "search": "passed",
+                  "searchResultCount": len(tracks),
+                  "streamResolution": "passed",
+                  "codec": stream.get("codec"),
+                  "container": stream.get("container"),
+                  "quality": stream.get("quality"),
+                  "mediaUrlExposed": False,
+                  "note": "This resolves provider playback metadata; it does not download or inspect audio bytes."
+              }
+              print(json.dumps(summary, separators=(",", ":")))
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("# Live Serein provider probe\\n\\n")
+                  f.write("- Search: passed\\n- Stream resolution: passed\\n")
+                  f.write("- Results: " + str(len(tracks)) + "\\n")
+                  f.write("- Codec/container/quality: " + " / ".join(
+                      str(stream.get(key) or "unknown") for key in ("codec", "container", "quality")
+                  ) + "\\n\\n")
+                  f.write("> Serein-only probe. Muzo was explicitly excluded. The media URL is not logged, and audio bytes are not downloaded.\\n")
+          except SystemExit:
+              raise
+          except Exception as exc:
+              print("::error::Serein live probe failed (" + type(exc).__name__ + ").")
+              raise SystemExit(1)
+          PY
