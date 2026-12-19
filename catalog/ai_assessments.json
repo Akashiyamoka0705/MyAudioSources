@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T08:09:10+00:00",
+  "generatedAt": "2026-12-19T09:34:49+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
@@ -9,28 +9,21 @@
       "fullName": "aiskendi/pencarimovie-server",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "Acts as a self-hosted Telegram MTProto stream bridge and local file downloader rather than a dedicated music search and stream resolution provider for ReChord or BitChord.",
+      "summary": "Acts as a Telegram MTProto stream bridge and file downloader that mentions BitChord, but it primarily functions as a media bridge rather than a dedicated music search and stream resolution add-on.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "candraprasetya/cansic",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "Described as a studio web music player and browser extension inspired by BitChord, making it a standalone player rather than an add-on source.",
+      "summary": "Described as a studio web music player and browser extension inspired by BitChord, making it a standalone player rather than a source add-on.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "queenofchess089-creator/bitchord-flac-addon",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "Targeted add-on for BitChord with manifest evidence present, but lacks a valid software license and tests.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "James-cryto/Add-on-for-bitchord-",
-      "relevance": "relevant",
-      "risk": "elevated",
-      "summary": "A self-hosted add-on under development for BitChord featuring manifest evidence, but flagged with critical inspection findings regarding dynamic URL credential forwarding and missing license.",
+      "summary": "Targeted explicitly as a BitChord add-on with manifest evidence, but lacks a visible license and tests, resulting in an elevated risk level.",
       "recommendation": "manual_review"
     }
   ]

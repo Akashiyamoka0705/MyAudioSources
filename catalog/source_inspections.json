@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T08:09:09+00:00",
+  "generatedAt": "2026-12-19T09:34:47+00:00",
   "status": "completed",
-  "inspectedCount": 5,
+  "inspectedCount": 4,
   "inspections": [
     {
       "fullName": "aiskendi/pencarimovie-server",
@@ -87,29 +87,6 @@
           "code": "manifest_evidence_not_found",
           "severity": "review",
           "detail": "No manifest file or obvious manifest route reference was found in inspected text."
-        }
-      ],
-      "reviewState": "not_approved"
-    },
-    {
-      "fullName": "James-cryto/Add-on-for-bitchord-",
-      "inspectionStatus": "completed",
-      "riskLevel": "critical",
-      "licenseSpdxId": null,
-      "fileCountInspected": 4,
-      "repositoryFileCount": 5,
-      "hasTests": true,
-      "hasManifestEvidence": true,
-      "findings": [
-        {
-          "code": "license_not_found",
-          "severity": "elevated",
-          "detail": "No repository license identifier or common LICENSE file was found."
-        },
-        {
-          "code": "credential_forwarding_to_dynamic_url",
-          "severity": "critical",
-          "detail": "Inspected source appears to send a bearer credential while fetching a URL obtained from an API response; require strict HTTPS host allowlisting before any use."
         }
       ],
       "reviewState": "not_approved"
