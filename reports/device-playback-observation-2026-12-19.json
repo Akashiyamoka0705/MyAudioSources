@@ -1,0 +1,156 @@
+{
+  "report_type": "real_device_rechord_playback_observation",
+  "schema_version": 1,
+  "observed_local_window": "2026-12-19 18:45–18:55 (device log time)",
+  "client": {
+    "name": "ReChord",
+    "version": "1.30.0 release"
+  },
+  "device": {
+    "model": "realme RMX3851",
+    "android_version": "Android 16"
+  },
+  "provider_instances": [
+    "serein-alternate",
+    "muzo-primary"
+  ],
+  "request_quality": "Lossless",
+  "source_substitution": true,
+  "overall_status": "partial_playback_evidence",
+  "summary": "Five distinct tracks were selected and ReChord initialized audio decoders for all five. The supplied log excerpt does not establish 60-second stability, seek behavior, or next/previous transitions for every track. Do not mark the five-track qualification complete.",
+  "observations": [
+    {
+      "title": "Get Lucky (feat. Pharrell Williams and Nile Rodgers)",
+      "artist": "Daft Punk; Pharrell Williams; Nile Rodgers",
+      "album": "Random Access Memories",
+      "duration_seconds": 370,
+      "provider": "serein-alternate",
+      "playback_reported": {
+        "codec": "FLAC",
+        "bit_depth": 16,
+        "sample_rate_hz": 44100,
+        "channels": 2,
+        "bitrate_kbps": 945
+      },
+      "source_reported": {
+        "codec": "FLAC",
+        "sample_rate_hz": 44100
+      },
+      "time_to_first_audio_ms": 426,
+      "decoder_initialized": true,
+      "initial_progressive_parse_failure": true,
+      "dash_reopen": true,
+      "audio_started": true,
+      "seek_and_queue_tests": "previously reported successful in an earlier user test; not evidenced in this excerpt"
+    },
+    {
+      "title": "Feels (feat. Pharrell Williams, Katy Perry & Big Sean)",
+      "artist": "Calvin Harris; Pharrell Williams; Katy Perry; Big Sean",
+      "album": "Funk Wav Bounces Vol.1",
+      "duration_seconds": 224,
+      "provider": "serein-alternate",
+      "playback_reported": {
+        "codec": "FLAC",
+        "bit_depth": 16,
+        "sample_rate_hz": 44100,
+        "channels": 2,
+        "bitrate_kbps": 971
+      },
+      "source_reported": {
+        "codec": "FLAC",
+        "sample_rate_hz": 44100
+      },
+      "time_to_first_audio_ms": 955,
+      "decoder_initialized": true,
+      "initial_progressive_parse_failure": true,
+      "dash_reopen": true,
+      "audio_started": true,
+      "watchtime_reported_seconds": 35
+    },
+    {
+      "title": "lock / unlock (feat. benny blanco)",
+      "artist": "j-hope; Nile Rodgers; benny blanco",
+      "album": "HOPE ON THE STREET VOL.1",
+      "duration_seconds": 182,
+      "provider": "serein-alternate",
+      "playback_reported": {
+        "codec": "E-AC-3 JOC",
+        "sample_rate_hz": 48000,
+        "channels": 6,
+        "bitrate_kbps": 768,
+        "bit_depth": null
+      },
+      "source_reported": {
+        "codec": "Dolby Atmos"
+      },
+      "time_to_first_audio_ms": 1130,
+      "decoder_initialized": true,
+      "initial_progressive_parse_failure": true,
+      "dash_reopen": true,
+      "audio_started": true,
+      "watchtime_reported_seconds": 35
+    },
+    {
+      "title": "Don't Start Now",
+      "artist": "Dua Lipa",
+      "album": "Don't Start Now",
+      "duration_seconds": 184,
+      "provider": "muzo-primary",
+      "playback_reported": {
+        "codec": "FLAC",
+        "bit_depth": 24,
+        "sample_rate_hz": 44100,
+        "channels": 2,
+        "bitrate_kbps": null
+      },
+      "source_reported": {
+        "codec": "FLAC"
+      },
+      "time_to_first_audio_ms": 190,
+      "decoder_initialized": true,
+      "initial_progressive_parse_failure": false,
+      "dash_reopen": false,
+      "audio_started": true
+    },
+    {
+      "title": "Honky Tonk Disco Nights",
+      "artist": "Elle King; Nile Rodgers",
+      "album": "Honky Tonk Disco Nights",
+      "duration_seconds": 163,
+      "provider": "serein-alternate",
+      "playback_reported": {
+        "codec": "FLAC",
+        "bit_depth": 16,
+        "sample_rate_hz": 44100,
+        "channels": 2,
+        "bitrate_kbps": 935
+      },
+      "source_reported": {
+        "codec": "FLAC",
+        "sample_rate_hz": 44100
+      },
+      "time_to_first_audio_ms": 898,
+      "decoder_initialized": true,
+      "initial_progressive_parse_failure": true,
+      "dash_reopen": true,
+      "audio_started": true
+    }
+  ],
+  "common_issue": {
+    "symptom": "Four Serein tracks initially failed with ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED when ReChord attempted progressive extraction.",
+    "observed_recovery": "ReChord recognized that the source was a DASH manifest, reopened it as application/dash+xml, initialized the appropriate decoder, and began audio.",
+    "interpretation": "Playback recovered automatically. This appears to be a source-type or MIME/protocol detection mismatch on the initial attempt, not evidence that the underlying audio payload is corrupt.",
+    "next_investigation": "Inspect the upstream stream-resolution JSON's non-secret protocol/MIME/type fields and ReChord source descriptor mapping. Do not alter provider routing or guess a MIME field without confirming the add-on contract."
+  },
+  "limitations": [
+    "The excerpts do not prove continuous playback for at least 60 seconds on all five tracks.",
+    "Forward/backward seeking and next/previous transitions are not evidenced for all five tracks.",
+    "Playback-reported codec/rate/bit-depth values do not prove lossless provenance or Hi-Res mastering.",
+    "The E-AC-3 JOC six-channel report is consistent with an Atmos-labelled source but does not independently authenticate Atmos provenance."
+  ],
+  "qualification": {
+    "five_track_matrix_complete": false,
+    "provider_client_qualified": false,
+    "reason": "Partial playback evidence; stability and transport controls remain unverified across the five-track set."
+  }
+}
