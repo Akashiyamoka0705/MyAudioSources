@@ -36,7 +36,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 1. Prefer exact ISRC when both sides supply a valid ISRC, but retain title/artist/duration as consistency checks and flag contradictory metadata.
 2. Otherwise compare normalized title and artist; use duration to disambiguate versions, edits, live recordings, remasters, and covers.
 3. Do not accept title-only similarity as proof of identity. Ambiguous candidates remain unresolved.
-4. Identity confidence is a hard eligibility gate. Among candidates that pass identity, prefer measured media evidence, then transport reliability and stable tie-breakers.
+4. Identity confidence is a hard eligibility gate. Among candidates that pass identity, prefer measured media evidence, then transport reliability. A requested album is a release-level tie-breaker only after media quality, transport, and recording-match score; an album mismatch never rejects an otherwise valid recording, because the same recording may appear on a compilation or reissue.
 5. Provider-declared codec, bit depth, sample rate, quality tier, and bitrate remain claims until independently observed from the media payload or a trusted documented playback contract.
 6. Keep the source's original track identifier and source provenance attached to every candidate. Never silently combine metadata from one recording with audio from another.
 
@@ -44,7 +44,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 
 The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface and optional candidate-enrichment stage now exist. Release-aware evidence now distinguishes an exact release-title match from a release not listed by MusicBrainz or unavailable release data; a release-title mismatch is informational and does not override a valid recording identity. The bounded process-local cache now coalesces concurrent identical lookups. A Redis-backed distributed MusicBrainz limiter is implemented as an optional gate. Set MUSICBRAINZ_REDIS_URL to an authenticated rediss:// endpoint to coordinate all workers with an atomic Redis-time reservation. When configured, Redis failures fail closed before sending a MusicBrainz request. Without the variable, the adapter retains its process-local gate; do not scale live enrichment across multiple workers until a shared Redis endpoint is configured and tested.
 
-The engine enforces identity confidence as a hard eligibility gate (default match score 0.78, with contradictory valid ISRCs and metadata conflicts rejected). Among candidates that pass that gate, measured media evidence ranks first; HTTP Range support breaks ties; identity score, duration availability, and stable source identifiers follow. A verified stream that ignores Range remains eligible, but is marked as lacking confirmed byte-range seeking. This prevents an unverified or weakly matched candidate from winning solely on a declared quality label while allowing a verified payload to win among identity-qualified candidates.
+The engine enforces identity confidence as a hard eligibility gate (default match score 0.78, with contradictory valid ISRCs and metadata conflicts rejected). Among candidates that pass that gate, measured media evidence ranks first; HTTP Range support breaks ties; identity score follows. When recording scores tie, an exact requested-album match is a non-blocking release-level tie-breaker before duration availability and stable source identifiers. Album mismatch never reduces identity score or eligibility. A verified stream that ignores Range remains eligible, but is marked as lacking confirmed byte-range seeking. This prevents an unverified or weakly matched candidate from winning solely on a declared quality label while allowing a verified payload to win among identity-qualified candidates.
 
 ## Safety and operational requirements
 
@@ -118,3 +118,8 @@ MusicBrainz enrichment can return multiple equally strong recording IDs when pro
 ## Current production boundary
 
 Serein remains primary. Muzo remains the existing last curated fallback. No change to production provider order, gateway routing, or secrets is authorized by this roadmap.
+
+
+### Release-aware candidate tie-breaking
+
+The core matcher now records an album similarity score when both the request and provider candidate supply an album. This value is not added to the recording identity score and is never an eligibility condition. Ranking consults it only after measured media quality, transport evidence, and recording-match score are tied, allowing the requested album edition to win without excluding the same recording from a compilation or reissue. Regression tests cover both exact-album preference and continued compilation eligibility.
