@@ -42,7 +42,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 
 ## Important current implementation gap
 
-The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface and optional candidate-enrichment stage now exist. Further work should improve album/release disambiguation, cache metadata responses, and add a distributed MusicBrainz rate limiter across worker processes before scaling live enrichment.
+The current `SourceAdapter` combines catalog search and stream resolution. The separate metadata-enrichment interface and optional candidate-enrichment stage now exist. Release-aware evidence now distinguishes an exact release-title match from a release not listed by MusicBrainz or unavailable release data; a release-title mismatch is informational and does not override a valid recording identity. The bounded process-local cache now coalesces concurrent identical lookups. A distributed MusicBrainz rate limiter across worker processes is still required before scaling live enrichment.
 
 The current engine also needs an explicit, tested policy for identity-vs-quality ordering. The intended policy is: **identity first as an eligibility gate; measured media quality second among identity-qualified candidates.** This prevents a higher-quality stream of the wrong recording from outranking the correct recording.
 
@@ -62,9 +62,10 @@ The current engine also needs an explicit, tested policy for identity-vs-quality
 1. [x] Add the metadata-enrichment protocol and a MusicBrainz adapter with strict one-request-per-second scheduling and a descriptive User-Agent.
 2. [x] Add optional candidate enrichment and contradiction detection (ISRC, title, artist, duration, and common version markers).
 3. [x] Harden the media transport probe against DNS rebinding and verify redirects against the actual connection target.
-4. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
-5. Reassess Jamendo eligibility and API terms before creating an adapter.
-6. Add real ReChord playback and seeking qualification before any production fallback-order change.
+4. [x] Add release-aware metadata evidence and single-flight metadata caching.
+5. Add manual-only diagnostics for the next reviewed playback candidates; keep Audius and Internet Archive outside the production registry until qualified.
+6. Reassess Jamendo eligibility and API terms before creating an adapter.
+7. Add real ReChord playback and seeking qualification before any production fallback-order change.
 
 ## Current production boundary
 
