@@ -89,6 +89,10 @@ The scheduled Serein-only live probe now exercises gateway search, namespaced st
 
 The adapter now orders returned search rows by title and artist similarity before spending the limited resolution/probe budget. This is a recall-preserving ordering aid, not an identity decision; the engine's existing identity threshold and metadata contradiction checks remain mandatory.
 
+### Internet Archive rights-metadata gate hardening
+
+The Internet Archive adapter now accepts only exact canonical HTTPS Creative Commons license URLs on `creativecommons.org`: CC0 1.0, Public Domain Mark 1.0, and CC BY 3.0/4.0. It no longer treats free-form text such as “public domain” as sufficient evidence, and rejects lookalike hosts, HTTP URLs, query/fragment variants, and non-allowlisted licenses such as BY-NC and BY-SA. Only original audio files remain eligible; this is a conservative metadata filter, not a legal determination or guarantee that an uploader's rights assertion is accurate. Regression tests cover misleading free-form rights text, noncommercial/share-alike licenses, and hostile/lookalike URLs. Catalog validation run #50460049733 passed on 2026-12-19.
+
 ### Explicit recording-version identity gate
 
 The core matcher now extracts conservative, explicit version markers (including live, remix, remaster, acoustic, instrumental, demo, radio edit, extended, sped-up/slowed, mono/stereo, and clean/explicit variants) from both the requested title and candidate title. If the marker sets differ, the candidate is rejected with the sanitized `version_mismatch` identity reason before fuzzy scoring or exact-ISRC acceptance. This prevents a close-title live/remix/remaster candidate from winning solely because its artist/title similarity or media quality is high. Matching version markers continue through the existing title/artist/duration checks. Regression coverage includes studio-versus-live rejection, matching live-version acceptance, and a version mismatch not being overridden by an exact ISRC. Catalog validation run #50459672350 passed on 2026-12-19.
