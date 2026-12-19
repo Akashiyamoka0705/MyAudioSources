@@ -2,9 +2,11 @@
 from .core import Candidate, SearchRequest, find_best_audio, match_score, rank_candidates
 from .media_probe import MediaProbeError, inspect_media_prefix, probe_media_url, probe_media_url_async
 from .registry import RegistryError, SourceRegistry
+from .http_json_adapter import HTTPJSONAdapterConfig, HTTPJSONAdapterError, HTTPJSONSourceAdapter
 
 __all__ = [
     "Candidate", "SearchRequest", "find_best_audio", "match_score", "rank_candidates",
     "MediaProbeError", "inspect_media_prefix", "probe_media_url", "probe_media_url_async",
     "RegistryError", "SourceRegistry",
+    "HTTPJSONAdapterConfig", "HTTPJSONAdapterError", "HTTPJSONSourceAdapter",
 ]
