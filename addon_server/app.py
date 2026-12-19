@@ -33,7 +33,99 @@ ALLOWED_HOSTS = {
 
 app = FastAPI(title="MyAudioSources ReChord Gateway", version="0.1.0")
 DATABASE_REFRESH_SECONDS = 300
+METRICS_FLUSH_EVERY = 10
+_metrics_lock = asyncio.Lock()
 _database_lock = asyncio.Lock()
+
+
+def _empty_metrics() -> dict[str, Any]:
+    return {"schemaVersion": 1, "providers": {}}
+
+
+def _metric_key(upstream: "Upstream") -> str:
+    return f"{upstream.provider}.{upstream.instance}"
+
+
+async def _ensure_metrics_loaded() -> None:
+    if getattr(app.state, "provider_metrics_loaded", False):
+        return
+    app.state.provider_metrics_loaded = True
+    app.state.provider_metrics = _empty_metrics()
+    if not _drive_is_configured():
+        return
+    try:
+        def load():
+            store = getattr(app.state, "drive_store", None) or GoogleDriveStore()
+            app.state.drive_store = store
+            return store.read_json("provider_metrics.json", category="metrics")
+        value = await asyncio.to_thread(load)
+        if isinstance(value, dict) and value.get("schemaVersion") == 1 and isinstance(value.get("providers"), dict):
+            app.state.provider_metrics = value
+    except Exception:
+        return
+
+
+async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: float) -> None:
+    await _ensure_metrics_loaded()
+    async with _metrics_lock:
+        metrics = app.state.provider_metrics
+        row = metrics["providers"].setdefault(_metric_key(upstream), {
+            "searchAttempts": 0, "searchSuccesses": 0, "searchEmpty": 0,
+            "searchErrors": 0, "streamAttempts": 0, "streamSuccesses": 0,
+            "streamErrors": 0, "avgResponseMs": None, "lastOutcome": None,
+            "lastChecked": None,
+        })
+        if event.startswith("search_"):
+            row["searchAttempts"] += 1
+            if event == "search_success":
+                row["searchSuccesses"] += 1
+            elif event == "search_empty":
+                row["searchEmpty"] += 1
+            else:
+                row["searchErrors"] += 1
+        else:
+            row["streamAttempts"] += 1
+            if event == "stream_success":
+                row["streamSuccesses"] += 1
+            else:
+                row["streamErrors"] += 1
+        previous = row["avgResponseMs"]
+        total = row["searchAttempts"] + row["streamAttempts"]
+        row["avgResponseMs"] = round(float(elapsed_ms) if previous is None else
+                                     ((float(previous) * (total - 1) + float(elapsed_ms)) / total), 1)
+        row["lastOutcome"] = event
+        row["lastChecked"] = datetime.now(timezone.utc).isoformat()
+        app.state.metrics_pending = getattr(app.state, "metrics_pending", 0) + 1
+        should_flush = app.state.metrics_pending >= METRICS_FLUSH_EVERY
+    if should_flush and _drive_is_configured():
+        try:
+            async with _metrics_lock:
+                snapshot = json.loads(json.dumps(app.state.provider_metrics))
+                app.state.metrics_pending = 0
+            def save():
+                store = getattr(app.state, "drive_store", None) or GoogleDriveStore()
+                app.state.drive_store = store
+                store.save_json("provider_metrics.json", snapshot, category="metrics")
+            await asyncio.to_thread(save)
+        except Exception:
+            app.state.metrics_pending = max(getattr(app.state, "metrics_pending", 0), METRICS_FLUSH_EVERY)
+
+
+def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
+    metrics = getattr(app.state, "provider_metrics", {}).get("providers", {})
+    original = {_metric_key(item): index for index, item in enumerate(upstreams)}
+    def rank(item: "Upstream"):
+        row = metrics.get(_metric_key(item), {})
+        attempts = int(row.get("searchAttempts", 0))
+        if item.provider == "muzo":
+            return (2, 0.0, original[_metric_key(item)])
+        if attempts < 5:
+            return (0, 0.0, original[_metric_key(item)])
+        successes = int(row.get("searchSuccesses", 0))
+        smoothed_rate = (successes + 1) / (attempts + 2)
+        latency = float(row.get("avgResponseMs") or 0)
+        return (0, -smoothed_rate + min(latency / 100000.0, 0.05), original[_metric_key(item)])
+    return sorted(upstreams, key=rank)
 
 
 def _drive_is_configured() -> bool:
@@ -199,6 +291,7 @@ def _decode_track_id(value: str) -> tuple[str, str, str]:
 @app.on_event("startup")
 async def initialize_provider_database():
     await _refresh_provider_database(force=True)
+    await _ensure_metrics_loaded()
 
 
 @app.get("/healthz")
@@ -227,7 +320,8 @@ async def search(q: str = Query(default="", max_length=200),
     if not query:
         return {"tracks": []}
     await _refresh_provider_database()
-    upstreams = configured_upstreams()
+    await _ensure_metrics_loaded()
+    upstreams = _ranked_upstreams(configured_upstreams())
     if not upstreams:
         raise HTTPException(status_code=503, detail="No providers are configured")
     tracks: list[dict[str, Any]] = []
@@ -237,12 +331,15 @@ async def search(q: str = Query(default="", max_length=200),
         for key, value in (("title", title), ("artist", artist), ("quality", quality), ("atmos", atmos)):
             if value:
                 params[key] = value
+        started = time.perf_counter()
         try:
             payload = await _get_json(upstream, "/search", params)
             rows = payload.get("tracks", [])
             if not isinstance(rows, list):
                 failures += 1
+                await _record_provider_event(upstream, "search_error", (time.perf_counter() - started) * 1000)
                 continue
+            before_count = len(tracks)
             for row in rows[:30]:
                 if not isinstance(row, dict) or not isinstance(row.get("id"), (str, int)):
                     continue
@@ -253,10 +350,13 @@ async def search(q: str = Query(default="", max_length=200),
                 tracks.append(item)
             # First provider with usable results wins; later providers are fallbacks.
             # This avoids spending Muzo search credits when an earlier source works.
-            if tracks:
+            if len(tracks) > before_count:
+                await _record_provider_event(upstream, "search_success", (time.perf_counter() - started) * 1000)
                 break
+            await _record_provider_event(upstream, "search_empty", (time.perf_counter() - started) * 1000)
         except (httpx.HTTPError, ValueError, OSError, KeyError):
             failures += 1
+            await _record_provider_event(upstream, "search_error", (time.perf_counter() - started) * 1000)
             continue
     if not tracks and failures and not upstreams:
         raise HTTPException(status_code=503, detail="No providers are configured")
@@ -280,14 +380,17 @@ async def stream(track_id: str,
     if atmos:
         params["atmos"] = atmos
     encoded_id = urllib.parse.quote(raw_id, safe="")
+    started = time.perf_counter()
     try:
         payload = await _get_json(upstream, f"/stream/{encoded_id}", params)
     except (httpx.HTTPError, ValueError, OSError) as exc:
+        await _record_provider_event(upstream, "stream_error", (time.perf_counter() - started) * 1000)
         raise HTTPException(status_code=502, detail="The selected provider could not resolve this stream") from exc
     media_url = payload.get("url")
     if not isinstance(media_url, str) or not media_url.startswith("https://"):
+        await _record_provider_event(upstream, "stream_error", (time.perf_counter() - started) * 1000)
         raise HTTPException(status_code=404, detail="The provider returned no playable HTTPS stream")
-    # Return provider-declared metadata unchanged, but do not fetch the media URL.
+    await _record_provider_event(upstream, "stream_success", (time.perf_counter() - started) * 1000)
     return JSONResponse(payload)
 
 
@@ -295,8 +398,9 @@ async def stream(track_id: str,
 async def status():
     """Safe health summary; no private URL paths, query strings or credentials are returned."""
     await _refresh_provider_database()
+    await _ensure_metrics_loaded()
     rows = []
-    for upstream in configured_upstreams():
+    for upstream in _ranked_upstreams(configured_upstreams()):
         try:
             manifest_data = await _get_json(upstream, "/manifest.json")
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
@@ -308,6 +412,20 @@ async def status():
     database = getattr(app.state, "provider_database", _read_local_database())
     return {
         "providers": rows,
+        "providerMetrics": {
+            key: {
+                "searchAttempts": int(value.get("searchAttempts", 0)),
+                "searchSuccesses": int(value.get("searchSuccesses", 0)),
+                "searchEmpty": int(value.get("searchEmpty", 0)),
+                "searchErrors": int(value.get("searchErrors", 0)),
+                "streamAttempts": int(value.get("streamAttempts", 0)),
+                "streamSuccesses": int(value.get("streamSuccesses", 0)),
+                "streamErrors": int(value.get("streamErrors", 0)),
+                "avgResponseMs": value.get("avgResponseMs"),
+                "lastOutcome": value.get("lastOutcome"),
+                "lastChecked": value.get("lastChecked"),
+            } for key, value in getattr(app.state, "provider_metrics", {}).get("providers", {}).items()
+        },
         "providerDatabase": {
             "source": getattr(app.state, "database_source", "local_seed"),
             "status": getattr(app.state, "database_status", "not_checked"),
