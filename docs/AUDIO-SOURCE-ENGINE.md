@@ -40,3 +40,10 @@ audio_engine/core.py provides provider-neutral request/candidate models, matchin
 The adapter rejects non-HTTPS endpoints, credentials embedded in URLs, unapproved hosts, absolute or traversal endpoint paths, and redirects. It caps search results at 20 and streamed JSON responses at 1 MiB. Media URLs returned by a resolver must match the configured media-host allowlist, then still pass the separate bounded media probe. The config contract is documented in `schemas/http-json-source-adapter.schema.json`.
 
 This generic adapter is intentionally not a universal scraper. APIs with unusual authentication, pagination, signed-request schemes, anti-abuse controls, or non-JSON protocols need a dedicated reviewed adapter. Do not use it to bypass access controls or to guess undocumented endpoints. No live source is configured by this module yet; adding one requires public API documentation, terms/authorization review, endpoint allowlisting, tests, and controlled playback validation.
+
+
+## Audius discovery adapter
+
+`audio_engine/audius.py` implements a dedicated connector for Audius' documented REST API. It searches `GET /v1/tracks/search`, maps track/artist/duration/ISRC metadata, excludes tracks explicitly marked stream-gated or unlisted, and resolves public tracks through the documented `GET /v1/tracks/{track_id}/stream` endpoint. An optional `AUDIUS_API_KEY` environment variable is supported for API rate limits; read-only endpoints are documented as usable without credentials.
+
+Audius' public stream endpoint is documented as MP3. It is a discovery/standard-stream source, not a lossless source. The adapter's codec label is declared metadata only; the engine still needs a successful bounded media probe. The adapter does not sign gated requests, perform OAuth on a user's behalf, or bypass access controls. A manual smoke test is available with `python scripts/audius_smoke_test.py --query "artist or track"`; it prints metadata and bounded probe results, never signed URLs. The adapter is not registered in production or the ReChord gateway yet.
