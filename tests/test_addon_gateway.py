@@ -1,9 +1,9 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from addon_server.app import (
     _base_from_manifest, _decode_track_id, _encode_track_id,
-    configured_upstreams,
+    configured_upstreams, _resolve_public_sockaddrs, _PinnedHTTPSConnection,
 )
 
 
@@ -67,6 +67,35 @@ class AddonGatewayTests(unittest.TestCase):
         selected = _filter_upstreams(items, "serein")
         self.assertEqual([(item.provider, item.instance) for item in selected], [("serein", "primary")])
         self.assertEqual(_filter_upstreams(items, ""), items)
+
+
+class GatewayDNSPinningTests(unittest.TestCase):
+    def test_dns_validation_rejects_private_addresses(self):
+        private = [(2, 1, 6, "", ("127.0.0.1", 443))]
+        with patch("addon_server.app.socket.getaddrinfo", return_value=private):
+            with self.assertRaisesRegex(ValueError, "non_public_dns_address_refused"):
+                _resolve_public_sockaddrs("origin.example", 443)
+
+    def test_dns_validation_returns_only_checked_socket_addresses(self):
+        public = [(2, 1, 6, "", ("8.8.8.8", 443))]
+        with patch("addon_server.app.socket.getaddrinfo", return_value=public):
+            self.assertEqual(_resolve_public_sockaddrs("origin.example", 443), public)
+
+    def test_connection_uses_checked_ip_and_original_tls_hostname(self):
+        record = (2, 1, 6, "", ("8.8.8.8", 443))
+        sock = MagicMock()
+        tls_socket = object()
+        context = MagicMock()
+        context.wrap_socket.return_value = tls_socket
+        with patch("addon_server.app._resolve_public_sockaddrs", return_value=[record]), \\
+             patch("addon_server.app.socket.socket", return_value=sock) as socket_factory:
+            connection = _PinnedHTTPSConnection("origin.example", 443, timeout=3)
+            connection._context = context
+            connection.connect()
+        socket_factory.assert_called_once_with(2, 1, 6)
+        sock.connect.assert_called_once_with(("8.8.8.8", 443))
+        context.wrap_socket.assert_called_once_with(sock, server_hostname="origin.example")
+        self.assertIs(connection.sock, tls_socket)
 
 
 if __name__ == "__main__":
