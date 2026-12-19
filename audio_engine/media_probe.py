@@ -7,6 +7,7 @@ import ssl
 import http.client
 import urllib.error
 import re
+import xml.etree.ElementTree as ET
 import urllib.parse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -100,6 +101,40 @@ def is_stream_manifest_content_type(content_type: str | None) -> bool:
         "audio/x-mpegurl",
     }
 
+
+
+def inspect_dash_manifest_structure(data: bytes) -> dict:
+    """Return non-sensitive DASH structure metadata; never expose segment URLs."""
+    if not data or len(data) > MAX_PREFIX_BYTES:
+        raise MediaProbeError("dash_manifest_size_invalid")
+    upper = data.upper()
+    if b"<!DOCTYPE" in upper or b"<!ENTITY" in upper:
+        raise MediaProbeError("dash_manifest_entities_rejected")
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError as exc:
+        raise MediaProbeError("dash_manifest_xml_invalid") from exc
+    if root.tag.rsplit("}", 1)[-1] != "MPD":
+        raise MediaProbeError("dash_manifest_root_invalid")
+    elements = list(root.iter())
+    local = lambda element: element.tag.rsplit("}", 1)[-1]
+    representations = sum(local(e) == "Representation" for e in elements)
+    base_urls = sum(local(e) == "BaseURL" for e in elements)
+    templates = [e for e in elements if local(e) == "SegmentTemplate"]
+    lists = [e for e in elements if local(e) == "SegmentList"]
+    segment_urls = sum(local(e) == "SegmentURL" for e in elements)
+    return {
+        "manifest_type": "dash_mpd",
+        "dynamic": root.attrib.get("type", "static").lower() == "dynamic",
+        "representation_count": representations,
+        "base_url_count": base_urls,
+        "segment_template_count": len(templates),
+        "segment_list_count": len(lists),
+        "segment_url_count": segment_urls,
+        "has_initialization": any("initialization" in e.attrib for e in templates),
+        "has_timeline": any(any(local(c) == "SegmentTimeline" for c in e) for e in templates),
+        "has_segment_base": any(local(e) == "SegmentBase" for e in elements),
+    }
 
 def inspect_media_prefix(data: bytes) -> dict:
     if data.startswith(b"fLaC") and len(data) >= 42:
