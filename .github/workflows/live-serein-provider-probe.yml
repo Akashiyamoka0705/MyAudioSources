@@ -77,13 +77,13 @@ jobs:
               }
               print(json.dumps(summary, separators=(",", ":")))
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-                  f.write("# Live Serein provider probe\\n\\n")
-                  f.write("- Search: passed\\n- Stream resolution: passed\\n")
-                  f.write("- Results: " + str(len(tracks)) + "\\n")
+                  f.write("# Live Serein provider probe\n\n")
+                  f.write("- Search: passed\n- Stream resolution: passed\n")
+                  f.write("- Results: " + str(len(tracks)) + "\n")
                   f.write("- Codec/container/quality: " + " / ".join(
                       str(stream.get(key) or "unknown") for key in ("codec", "container", "quality")
-                  ) + "\\n\\n")
-                  f.write("> Serein-only probe. Muzo was explicitly excluded. The media URL is not logged, and audio bytes are not downloaded.\\n")
+                  ) + "\n\n")
+                  f.write("> Serein-only probe. Muzo was explicitly excluded. The media URL is not logged, and audio bytes are not downloaded.\n")
           except SystemExit:
               raise
           except Exception as exc:
