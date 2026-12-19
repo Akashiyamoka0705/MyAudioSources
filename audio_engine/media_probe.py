@@ -243,7 +243,7 @@ def resolve_dash_probe_urls(data: bytes, manifest_url: str) -> dict:
             "RepresentationID": representation_id,
             "Bandwidth": bandwidth,
         }
-        pattern = re.compile(r"\\$(Number|Time|RepresentationID|Bandwidth)(?:%0(\\d+)d)?\\$")
+        pattern = re.compile(r"\$(Number|Time|RepresentationID|Bandwidth)(?:%0(\d+)d)?\$")
         def replace(match):
             key, width = match.group(1), match.group(2)
             if key not in substitutions or (key in ("RepresentationID", "Bandwidth") and not substitutions[key]):
