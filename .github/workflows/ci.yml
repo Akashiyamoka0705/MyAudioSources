@@ -13,6 +13,7 @@ on:
       - "render.yaml"
       - "docs/RECHORD-GATEWAY.md"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/provider-health-check.yml"
       - ".github/workflows/daily-provider-health-report.yml"
       - ".github/workflows/live-serein-provider-probe.yml"
       - ".github/workflows/manual-muzo-provider-diagnostic.yml"
