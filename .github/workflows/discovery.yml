@@ -1,4 +1,5 @@
 name: Automated candidate discovery
+# Re-run discovery after Drive credentials are configured; upload remains optional on missing credentials.
 
 on:
   push:
