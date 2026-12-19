@@ -173,6 +173,7 @@ jobs:
                       "prefixRangeStatus": prefix.get("stream_probe"),
                       "nonzeroRangeStatus": seek.get("status"),
                   })
+                  outcomes.append(row)
               except urllib.error.HTTPError as exc:
                   row["responseStatus"] = int(exc.code)
                   row["searchOutcome"] = "gateway_http_error" if row["searchOutcome"] == "not_attempted" else row["searchOutcome"]
