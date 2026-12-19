@@ -197,6 +197,12 @@ def validate_one(target, fetcher=fetch_json):
                                    "trackCount": len(tracks), "samples": samples})
 
         track_id = target.get("streamTrackId")
+        if track_id == "first_search_result":
+            track_id = next((row.get("id") for row in tracks
+                             if isinstance(row, dict) and isinstance(row.get("id"), str)
+                             and row.get("id")), None)
+            if not track_id:
+                raise ValidationError("search_returned_no_stream_test_track")
         if track_id:
             stream_url = build_stream_url(base, track_id)
             stream = fetcher(stream_url)
