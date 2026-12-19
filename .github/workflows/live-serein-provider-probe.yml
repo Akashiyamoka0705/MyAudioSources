@@ -19,13 +19,13 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Check out bounded media probe
         uses: actions/checkout@v4
       - name: Install minimal engine dependency
         run: python -m pip install "httpx>=0.27,<1"
-      - name: Probe Serein search, stream resolution, and bounded media transport
+      - name: Probe each configured Serein instance independently
         env:
           GATEWAY_BASE_URL: https://myaudiosources-rechord.onrender.com
           PROBE_QUERY: Daft Punk Get Lucky
@@ -42,7 +42,7 @@ jobs:
           def get_json(url, limit=512 * 1024):
               request = urllib.request.Request(
                   url,
-                  headers={"Accept": "application/json", "User-Agent": "MyAudioSources-LiveProbe/1.0"},
+                  headers={"Accept": "application/json", "User-Agent": "MyAudioSources-LiveProbe/2.0"},
               )
               with urllib.request.urlopen(request, timeout=45) as response:
                   raw = response.read(limit + 1)
@@ -50,72 +50,143 @@ jobs:
                       raise ValueError("response_too_large")
                   return json.loads(raw)
 
-          search_url = base + "/search?" + urllib.parse.urlencode({
-              "q": query,
-              "provider": "serein",
-          })
-          stage = "gateway_search"
-          try:
-              result = get_json(search_url)
-              tracks = result.get("tracks", [])
-              if not isinstance(tracks, list) or not tracks:
-                  print("::error::Serein search returned no usable tracks.")
-                  raise SystemExit(1)
+          status = get_json(base + "/status")
+          configured = {
+              (item.get("provider"), item.get("instance"))
+              for item in status.get("providers", [])
+              if item.get("provider") == "serein"
+          }
+          health = status.get("providerHealth", {})
+          outcomes = []
 
-              track = next((item for item in tracks if isinstance(item, dict)
-                            and isinstance(item.get("id"), str) and item.get("id").startswith("serein.")), None)
-              if track is None:
-                  print("::error::Search returned tracks, but none were namespaced to Serein.")
-                  raise SystemExit(1)
+          for provider, instance in (("serein", "primary"), ("serein", "alternate")):
+              if (provider, instance) not in configured:
+                  outcomes.append({
+                      "providerInstance": provider + "." + instance,
+                      "searchOutcome": "not_configured",
+                      "streamOutcome": "not_attempted",
+                      "transportOutcome": "not_attempted",
+                  })
+                  continue
 
-              track_id = urllib.parse.quote(track["id"], safe=".")
-              stage = "gateway_stream_resolution"
-              stream = get_json(base + "/stream/" + track_id)
-              media_url = stream.get("url")
-              if not isinstance(media_url, str) or not media_url.startswith("https://"):
-                  print("::error::Serein stream resolution returned no HTTPS media URL.")
-                  raise SystemExit(1)
-
-              # Inspect only a bounded prefix and a small non-zero byte range.
-              # Never log the signed media URL or download the full recording.
-              stage = "media_prefix_probe"
-              prefix = probe_media_url(media_url)
-              stage = "media_nonzero_range_probe"
-              seek = probe_media_range(media_url)
-              summary = {
-                  "provider": "serein",
-                  "probe": "search_stream_resolution_and_bounded_transport",
-                  "search": "passed",
-                  "searchResultCount": len(tracks),
-                  "streamResolution": "passed",
-                  "prefixProbe": "passed",
-                  "detectedCodec": prefix.get("detected_codec"),
-                  "detectedContainer": prefix.get("detected_container"),
-                  "bytesInspected": prefix.get("bytes_inspected"),
-                  "prefixRangeStatus": prefix.get("stream_probe"),
-                  "nonzeroRangeStatus": seek.get("status"),
-                  "nonzeroRangeBytesInspected": seek.get("bytes_inspected"),
-                  "declaredCodec": stream.get("codec"),
-                  "declaredContainer": stream.get("container"),
-                  "declaredQuality": stream.get("quality"),
-                  "mediaUrlExposed": False,
-                  "note": "Bounded byte probes only; not ReChord playback, timeline-seek, full-file integrity, or lossless certification."
+              key = provider + "." + instance
+              row = {
+                  "providerInstance": key,
+                  "searchOutcome": "not_attempted",
+                  "streamOutcome": "not_attempted",
+                  "transportOutcome": "not_attempted",
+                  "searchResultCount": 0,
+                  "responseStatus": None,
+                  "detectedCodec": None,
+                  "detectedContainer": None,
+                  "bytesInspected": 0,
+                  "prefixRangeStatus": None,
+                  "nonzeroRangeStatus": None,
               }
-              print(json.dumps(summary, separators=(",", ":")))
-              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-                  f.write("# Live Serein provider probe\n\n")
-                  f.write("- Search: passed\n- Stream resolution: passed\n- Bounded prefix probe: passed\n")
-                  f.write("- Results: " + str(len(tracks)) + "\n")
-                  f.write("- Detected codec/container: " + str(prefix.get("detected_codec") or prefix.get("detected_container") or "unknown") + "\n")
-                  f.write("- Prefix Range: " + str(prefix.get("stream_probe")) + "\n")
-                  f.write("- Non-zero Range: " + str(seek.get("status")) + "\n\n")
-                  f.write("> Serein-only probe. Muzo was explicitly excluded. At most 64 KiB plus 16 KiB are inspected. The media URL is not logged. This does not certify ReChord player compatibility or timeline seeking.\n")
-          except SystemExit:
-              raise
-          except urllib.error.HTTPError as exc:
-              print("::error::Serein live probe failed during " + stage + " (HTTP " + str(exc.code) + ").")
-              raise SystemExit(1)
-          except Exception as exc:
-              print("::error::Serein live probe failed during " + stage + " (" + type(exc).__name__ + ").")
-              raise SystemExit(1)
+              cooldown = int(health.get(key, {}).get("cooldownRemainingSeconds", 0) or 0)
+              if cooldown > 0:
+                  row["searchOutcome"] = "skipped_cooldown"
+                  row["cooldownRemainingSeconds"] = cooldown
+                  outcomes.append(row)
+                  continue
+
+              search_url = base + "/search?" + urllib.parse.urlencode({
+                  "q": query, "provider": provider, "instance": instance,
+              })
+              try:
+                  result = get_json(search_url)
+                  tracks = result.get("tracks", [])
+                  if not isinstance(tracks, list):
+                      row["searchOutcome"] = "invalid_response"
+                      outcomes.append(row)
+                      continue
+                  row["searchResultCount"] = len(tracks)
+                  if not tracks:
+                      row["searchOutcome"] = "empty"
+                      outcomes.append(row)
+                      continue
+                  track = next((item for item in tracks if isinstance(item, dict)
+                                and isinstance(item.get("id"), str)
+                                and item["id"].startswith(provider + "." + instance + ".")), None)
+                  if track is None:
+                      row["searchOutcome"] = "namespace_mismatch"
+                      outcomes.append(row)
+                      continue
+                  row["searchOutcome"] = "success"
+                  track_id = urllib.parse.quote(track["id"], safe=".")
+                  stream = get_json(base + "/stream/" + track_id)
+                  media_url = stream.get("url")
+                  if not isinstance(media_url, str) or not media_url.startswith("https://"):
+                      row["streamOutcome"] = "no_https_media_url"
+                      outcomes.append(row)
+                      continue
+                  row["streamOutcome"] = "success"
+                  # Inspect only a bounded prefix and a small non-zero byte range.
+                  # Never log the signed media URL or download the full recording.
+                  prefix = probe_media_url(media_url)
+                  seek = probe_media_range(media_url)
+                  row.update({
+                      "transportOutcome": "success",
+                      "detectedCodec": prefix.get("detected_codec"),
+                      "detectedContainer": prefix.get("detected_container"),
+                      "bytesInspected": prefix.get("bytes_inspected"),
+                      "prefixRangeStatus": prefix.get("stream_probe"),
+                      "nonzeroRangeStatus": seek.get("status"),
+                  })
+              except urllib.error.HTTPError as exc:
+                  row["responseStatus"] = int(exc.code)
+                  row["searchOutcome"] = "upstream_http_error" if row["searchOutcome"] == "not_attempted" else row["searchOutcome"]
+                  if row["searchOutcome"] == "success":
+                      row["streamOutcome"] = "http_error"
+                  outcomes.append(row)
+              except Exception as exc:
+                  phase = "search" if row["searchOutcome"] == "not_attempted" else (
+                      "stream" if row["searchOutcome"] == "success" and row["streamOutcome"] == "not_attempted"
+                      else "transport"
+                  )
+                  row[phase + "Outcome"] = "error_" + type(exc).__name__
+                  outcomes.append(row)
+
+          result = {
+              "probe": "provider_instance_search_stream_and_bounded_transport",
+              "generatedAtUtc": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+              "queryLabel": "Daft Punk Get Lucky",
+              "providerOutcomes": outcomes,
+              "muzoProbed": False,
+              "note": "Serein instances are isolated. Muzo is excluded to avoid spending provider search credits. Bounded transport checks do not prove ReChord playback or timeline seeking."
+          }
+          with open("live-provider-probe.json", "w", encoding="utf-8") as f:
+              json.dump(result, f, indent=2)
+              f.write("\\n")
+          print("LIVE_PROVIDER_PROBE_RESULT=" + json.dumps(result, separators=(",", ":")))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("# Live Serein provider-instance probe\\n\\n")
+              f.write("| Provider instance | Search | Results | Stream resolution | Bounded transport |\\n")
+              f.write("|---|---|---:|---|---|\\n")
+              for item in outcomes:
+                  f.write("| {providerInstance} | {searchOutcome} | {searchResultCount} | {streamOutcome} | {transportOutcome} |\\n".format(
+                      providerInstance=item["providerInstance"],
+                      searchOutcome=item["searchOutcome"],
+                      searchResultCount=item.get("searchResultCount", 0),
+                      streamOutcome=item["streamOutcome"],
+                      transportOutcome=item["transportOutcome"],
+                  ))
+              f.write("\\n> Muzo is excluded to avoid spending search credits. A search result or bounded byte probe does not certify ReChord playback, timeline seeking, full-file integrity, or lossless provenance.\\n")
+
+          required = next((item for item in outcomes if item["providerInstance"] == "serein.alternate"), None)
+          if required and required["searchOutcome"] not in ("success",):
+              raise SystemExit("Required Serein alternate instance did not return search results.")
+          if required and (required["streamOutcome"] != "success" or required["transportOutcome"] != "success"):
+              raise SystemExit("Required Serein alternate instance failed stream or bounded transport checks.")
+          if not any(item["providerInstance"].startswith("serein.") and item["searchOutcome"] != "not_configured"
+                     for item in outcomes):
+              raise SystemExit("No configured Serein instance was available to probe.")
           PY
+      - name: Upload provider-instance outcome artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-provider-probe-${{ github.run_id }}
+          path: live-provider-probe.json
+          if-no-files-found: warn
+          retention-days: 30
