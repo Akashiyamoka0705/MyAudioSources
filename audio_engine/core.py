@@ -107,7 +107,9 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
         score, match = match_score(request, item)
         quality_rank, quality_label = evidence_quality(item)
         metadata = item.evidence.get("metadata_enrichment", {})
-        metadata_conflict = isinstance(metadata, Mapping) and metadata.get("metadata_status") == "conflict"
+        metadata_status = metadata.get("metadata_status") if isinstance(metadata, Mapping) else ""
+        metadata_conflict = metadata_status == "conflict"
+        metadata_ambiguous = metadata_status == "ambiguous"
         range_state = item.evidence.get("stream_probe")
         transport_rank = 2 if range_state == "range_supported" else 1 if range_state == "range_ignored" else 0
         item.evidence.update({"match": match, "matchScore": round(score, 3), "qualityRank": quality_rank,
@@ -115,8 +117,9 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
                               "transportEvidence": ("range_supported" if transport_rank == 2 else
                                                     "range_ignored" if transport_rank == 1 else "transport_unverified"),
                               "metadataConflict": bool(metadata_conflict),
+                              "metadataAmbiguous": bool(metadata_ambiguous),
                               "eligible": bool(item.stream_url and score >= minimum_match and quality_rank >= 1
-                                               and not metadata_conflict)})
+                                               and not metadata_conflict and not metadata_ambiguous)})
         if item.evidence["eligible"]: eligible.append(item)
     return sorted(eligible, key=lambda x: (-int(x.evidence["qualityRank"]), -int(x.evidence["transportRank"]),
                                           -float(x.evidence["matchScore"]),
@@ -216,6 +219,8 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                     reasons.append("media_unverified")
                 if candidate.evidence.get("metadataConflict"):
                     reasons.append("metadata_conflict")
+                if candidate.evidence.get("metadataAmbiguous"):
+                    reasons.append("metadata_ambiguous")
                 if not reasons:
                     reasons.append("candidate_ineligible")
                 for reason in reasons:
