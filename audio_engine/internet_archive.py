@@ -7,6 +7,7 @@ as proof of audio quality. The common bounded media probe remains mandatory.
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 from typing import Any, Mapping
 from urllib.parse import quote
 
@@ -35,6 +36,25 @@ ALLOWED_LICENSE_MARKERS = (
 
 class InternetArchiveError(ValueError):
     """Sanitized Internet Archive adapter error."""
+
+
+def _normalize_match(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+
+
+def _relevance(request: SearchRequest, row: Mapping[str, Any]) -> float:
+    """Rank IA's broad full-text results by requested recording identity."""
+    wanted_title = _normalize_match(request.title or request.query)
+    got_title = _normalize_match(_text(row.get("title"), 300))
+    wanted_artist = _normalize_match(request.artist)
+    got_artist = _normalize_match(_text(row.get("creator"), 300))
+    if not wanted_title or not got_title:
+        return 0.0
+    title_score = SequenceMatcher(None, wanted_title, got_title).ratio()
+    if wanted_artist:
+        artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio()
+        return title_score * 0.7 + artist_score * 0.3
+    return title_score
 
 
 def _text(value: Any, limit: int = 500) -> str:
@@ -128,6 +148,10 @@ class InternetArchiveSourceAdapter:
                 "codec": "",
                 "quality": "Internet Archive item; file and rights verification pending",
             })
+        # Archive search can return loosely related collections and podcasts.
+        # Keep all valid rows for recall, but put the closest title/artist matches
+        # first so bounded smoke probes and later resolution spend their budget well.
+        results.sort(key=lambda row: (-_relevance(request, row), row["id"]))
         return results
 
     async def resolve(self, candidate: Candidate) -> dict[str, Any]:
