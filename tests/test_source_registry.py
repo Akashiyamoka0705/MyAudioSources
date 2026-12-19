@@ -41,6 +41,6 @@ class RegistryTests(unittest.TestCase):
         class Invalid(FakeAdapter):
             source_id = "../external.module"
         with self.assertRaisesRegex(RegistryError, "invalid_source_id"):
-            SourceRegistry().register(Invalid())
+            SourceRegistry().register(Invalid(source_id="../external.module"))
 
 if __name__ == "__main__": unittest.main()
