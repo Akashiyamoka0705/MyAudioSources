@@ -144,8 +144,11 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                     candidate.evidence["resolutionError"] = type(exc).__name__
                 output.append(candidate)
             if metadata_enricher:
-                # Enrich a bounded shortlist only; metadata never supplies media URLs.
-                for candidate in output[:5]:
+                # Rank first so the metadata budget is spent on the strongest
+                # identity/probe candidates, not arbitrary provider result order.
+                metadata_shortlist = rank_candidates(request, output, minimum_match)[:5]
+                # Metadata never supplies or changes media URLs.
+                for candidate in metadata_shortlist:
                     try:
                         from .metadata import enrich_candidate_metadata
                         if candidate.isrc and hasattr(metadata_enricher, "lookup_isrc"):
