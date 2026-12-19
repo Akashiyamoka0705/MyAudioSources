@@ -59,3 +59,21 @@ public instance, then the validator must verify the exact HTTPS host, manifest,
 search, and stream-resolution behavior before that instance is promoted into
 runtime configuration. This prevents an untrusted URL or redirect from becoming
 a playback proxy target.
+
+
+## Scheduled provider health monitoring
+
+The `.github/workflows/provider-health-check.yml` workflow runs every 15 minutes
+and can also be started manually from GitHub Actions. It calls only the gateway's
+`/status` endpoint. That endpoint checks the configured providers' public
+`/manifest.json` responses and reports the gateway's Drive-backed catalog and
+the current metrics/cooldown summary.
+
+This is a manifest-reachability check, not a search or playback test. It does
+not call provider `/search` or `/stream` routes and therefore does not spend
+Muzo search credits. A reachable manifest does not prove that search or stream
+resolution is working; only real search/stream outcomes update the provider
+performance metrics and clear a cooldown. Any configured provider whose
+manifest is unavailable causes the scheduled workflow to fail visibly in
+GitHub Actions. The workflow prints provider names and status only, never
+private manifest paths, tokens, or credentials.
