@@ -108,12 +108,18 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
         quality_rank, quality_label = evidence_quality(item)
         metadata = item.evidence.get("metadata_enrichment", {})
         metadata_conflict = isinstance(metadata, Mapping) and metadata.get("metadata_status") == "conflict"
+        range_state = evidence.get("stream_probe")
+        transport_rank = 2 if range_state == "range_supported" else 1 if range_state == "range_ignored" else 0
         item.evidence.update({"match": match, "matchScore": round(score, 3), "qualityRank": quality_rank,
-                              "qualityEvidence": quality_label, "metadataConflict": bool(metadata_conflict),
+                              "qualityEvidence": quality_label, "transportRank": transport_rank,
+                              "transportEvidence": ("range_supported" if transport_rank == 2 else
+                                                    "range_ignored" if transport_rank == 1 else "transport_unverified"),
+                              "metadataConflict": bool(metadata_conflict),
                               "eligible": bool(item.stream_url and score >= minimum_match and quality_rank >= 1
                                                and not metadata_conflict)})
         if item.evidence["eligible"]: eligible.append(item)
-    return sorted(eligible, key=lambda x: (-int(x.evidence["qualityRank"]), -float(x.evidence["matchScore"]),
+    return sorted(eligible, key=lambda x: (-int(x.evidence["qualityRank"]), -int(x.evidence["transportRank"]),
+                                          -float(x.evidence["matchScore"]),
                                           -int(x.duration_seconds is not None), x.source_id, x.track_id))
 
 async def _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher=None):
