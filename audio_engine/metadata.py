@@ -376,6 +376,24 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
     evidence: dict[str, Any] = {"metadata_source": "musicbrainz"}
     if accepted:
         accepted.sort(key=lambda item: (-item[0], item[2].record_id))
+        # Do not arbitrarily select one of several equally strong recordings.
+        # This can occur with same-title/same-artist recordings whose version
+        # distinctions are absent from provider metadata.
+        top_score = accepted[0][0]
+        top_records = [item for item in accepted
+                       if abs(item[0] - top_score) < 0.005]
+        distinct_top_ids = sorted({item[2].record_id for item in top_records})
+        if len(distinct_top_ids) > 1:
+            evidence.update({
+                "metadata_status": "ambiguous",
+                "metadata_ambiguity": "multiple_equally_strong_recordings",
+                "metadata_candidate_record_ids": distinct_top_ids[:10],
+                "metadata_match_score": round(top_score, 3),
+            })
+            current = getattr(candidate, "evidence", None)
+            if isinstance(current, dict):
+                current["metadata_enrichment"] = evidence
+            return evidence
         score, match_type, record = accepted[0]
         evidence.update({
             "metadata_status": "corroborated",
