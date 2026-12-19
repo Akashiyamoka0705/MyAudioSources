@@ -314,7 +314,20 @@ def enrich_candidate_metadata(candidate: Any, records: Sequence[MetadataRecord])
             "metadata_duration_seconds": record.duration_seconds,
             "metadata_isrcs": list(record.isrcs),
             "metadata_version_markers": list(versions(record.title)),
+            "metadata_release_ids": [release.release_id for release in record.releases],
+            "metadata_release_group_ids": list(dict.fromkeys(
+                release.release_group_id for release in record.releases if release.release_group_id
+            )),
         })
+        candidate_album = norm(getattr(candidate, "album", ""))
+        if candidate_album:
+            release_matches = [release for release in record.releases
+                               if norm(release.title) == candidate_album]
+            evidence["metadata_release_match"] = bool(release_matches)
+            evidence["metadata_matching_release_ids"] = [r.release_id for r in release_matches]
+            evidence["metadata_matching_release_group_ids"] = list(dict.fromkeys(
+                r.release_group_id for r in release_matches if r.release_group_id
+            ))
     elif isrc_conflict:
         evidence.update({"metadata_status": "conflict", "metadata_conflict": "isrc_mismatch"})
     else:
@@ -349,7 +362,7 @@ class CachedMetadataEnricher:
     def _normalize(value: str) -> str:
         import unicodedata
         normalized = unicodedata.normalize("NFKC", str(value or "")).casefold()
-        return re.sub(r"\\s+", " ", normalized).strip()
+        return re.sub(r"\s+", " ", normalized).strip()
 
     async def _get(self, operation: str, query: str, limit: int):
         key = (self.source_id, operation, self._normalize(query), int(limit))
