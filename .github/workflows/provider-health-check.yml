@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/provider-health-check.yml"
+      - "catalog/validation_targets.json"
 
 permissions:
   contents: read
