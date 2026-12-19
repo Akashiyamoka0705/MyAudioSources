@@ -5,6 +5,11 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any, Mapping, Protocol, Sequence
 
+SEARCH_TIMEOUT_SECONDS = 12
+RESOLVE_TIMEOUT_SECONDS = 8
+PROBE_TIMEOUT_SECONDS = 8
+MAX_RESULTS_PER_SOURCE = 20
+
 @dataclass(frozen=True)
 class SearchRequest:
     query: str
@@ -100,14 +105,16 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
 async def _search_tier(adapters, request, probe_candidate, minimum_match):
     async def one(adapter):
         try:
-            rows = await adapter.search(request)
+            rows = await asyncio.wait_for(adapter.search(request), timeout=SEARCH_TIMEOUT_SECONDS)
             output = []
-            for row in list(rows)[:20]:
+            for index, row in enumerate(rows):
+                if index >= MAX_RESULTS_PER_SOURCE:
+                    break
                 if not isinstance(row, Mapping): continue
                 candidate = Candidate.from_mapping(row, adapter.source_id, adapter.source_name, adapter.tier)
                 if not candidate.track_id or not candidate.title: continue
                 try:
-                    resolved = await adapter.resolve(candidate)
+                    resolved = await asyncio.wait_for(adapter.resolve(candidate), timeout=RESOLVE_TIMEOUT_SECONDS)
                     if isinstance(resolved, Mapping):
                         candidate.stream_url = str(resolved.get("url", candidate.stream_url))[:4096]
                         candidate.declared_codec = str(resolved.get("codec", candidate.declared_codec))[:40].lower()
@@ -117,7 +124,7 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match):
                         extra = resolved.get("evidence")
                         if isinstance(extra, Mapping): candidate.evidence["resolverEvidence"] = dict(extra)
                     if candidate.stream_url and probe_candidate:
-                        probe = await probe_candidate(candidate)
+                        probe = await asyncio.wait_for(probe_candidate(candidate), timeout=PROBE_TIMEOUT_SECONDS)
                         if isinstance(probe, Mapping): candidate.evidence.update(dict(probe))
                 except Exception as exc:
                     candidate.evidence["resolutionError"] = type(exc).__name__
