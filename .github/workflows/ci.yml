@@ -16,6 +16,7 @@ on:
       - ".github/workflows/live-serein-provider-probe.yml"
       - ".github/workflows/manual-muzo-provider-diagnostic.yml"
       - ".github/workflows/manual-monochrome-compatibility-diagnostic.yml"
+      - ".github/workflows/manual-monochrome-official-api-diagnostic.yml"
   pull_request:
     paths:
       - "catalog/**"
