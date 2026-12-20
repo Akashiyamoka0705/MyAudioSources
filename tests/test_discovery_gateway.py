@@ -124,7 +124,7 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         fake.adapter = UnsafeAdapter()
         with patch.object(discovery, "registry", fake):
             search = await discovery.discovery_search(
-                q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
+                request_context=request_context(), q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
             )
             with self.assertRaises(HTTPException) as caught:
                 await discovery.discovery_stream(search["tracks"][0]["id"])
