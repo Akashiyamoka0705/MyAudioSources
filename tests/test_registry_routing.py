@@ -55,6 +55,8 @@ class RegistryRoutingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["stage"], "discovery")
         self.assertEqual(result["discoveryReport"]["selectedSourceId"], "broad")
         self.assertEqual(result["discoveryReport"]["sourceTiers"]["curated"]["attemptedSources"], 0)
+        self.assertEqual(result["discoveryReport"]["sourceTiers"]["last_resort"]["configuredSources"], 1)
+        self.assertEqual(result["discoveryReport"]["sourceTiers"]["last_resort"]["attemptedSources"], 0)
         self.assertEqual(curated.search_calls, 0)
         self.assertEqual(last.search_calls, 0)
 
