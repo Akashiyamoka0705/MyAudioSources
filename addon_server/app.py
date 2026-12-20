@@ -8,6 +8,8 @@ import asyncio
 import base64
 import ipaddress
 import json
+import math
+import hmac
 import http.client
 import ssl
 import urllib.error
@@ -23,7 +25,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 
 from addon_server.drive_store import GoogleDriveStore
 from fastapi.responses import JSONResponse
@@ -655,3 +657,122 @@ async def status():
             "driveConfigured": _drive_is_configured(),
         },
     }
+
+# Local desktop agent reporting is deliberately separate from ReChord routes.
+AGENT_MAX_BODY_BYTES = 16 * 1024
+AGENT_HEARTBEAT_STALE_SECONDS = 15 * 60
+
+
+def _validated_agent_report(payload: Any) -> dict[str, Any]:
+    """Validate and project a minimal, non-identifying local-agent heartbeat."""
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+        raise HTTPException(status_code=400, detail="Invalid agent report schema")
+    version = payload.get("agent_version")
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9A-Za-z.+_-]{1,32}", version):
+        raise HTTPException(status_code=400, detail="Invalid agent version")
+    status_value = payload.get("status")
+    if status_value not in {"healthy", "warning", "critical"}:
+        raise HTTPException(status_code=400, detail="Invalid agent status")
+    timestamp = payload.get("timestamp_utc")
+    if not isinstance(timestamp, str) or len(timestamp) > 40:
+        raise HTTPException(status_code=400, detail="Invalid agent timestamp")
+    try:
+        parsed_timestamp = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        if parsed_timestamp.tzinfo is None:
+            raise ValueError("timezone_required")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid agent timestamp") from exc
+
+    storage = payload.get("storage")
+    if not isinstance(storage, dict):
+        raise HTTPException(status_code=400, detail="Invalid storage report")
+    safe_storage: dict[str, float] = {}
+    for key in ("total_gib", "used_gib", "free_gib", "free_percent", "threshold_gib"):
+        value = storage.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise HTTPException(status_code=400, detail="Invalid storage measurement")
+        if value < 0 or value > 1_000_000:
+            raise HTTPException(status_code=400, detail="Storage measurement out of range")
+        safe_storage[key] = round(float(value), 3)
+
+    folders = payload.get("required_directories", {})
+    if not isinstance(folders, dict) or len(folders) > 32:
+        raise HTTPException(status_code=400, detail="Invalid directory status")
+    safe_folders: dict[str, bool] = {}
+    for name, exists in folders.items():
+        if (not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,40}", name)
+                or not isinstance(exists, bool)):
+            raise HTTPException(status_code=400, detail="Invalid directory status")
+        safe_folders[name] = exists
+
+    warnings = payload.get("warnings", [])
+    if not isinstance(warnings, list) or len(warnings) > 20 or any(
+        not isinstance(item, str) or len(item) > 120 for item in warnings
+    ):
+        raise HTTPException(status_code=400, detail="Invalid warning list")
+    return {
+        "schema_version": 1,
+        "agent_version": version,
+        "timestamp_utc": parsed_timestamp.astimezone(timezone.utc).isoformat(),
+        "status": status_value,
+        "storage": safe_storage,
+        "required_directories": safe_folders,
+        "warnings": warnings,
+        "network_enabled": False,
+        "remote_command_execution": False,
+    }
+
+
+@app.post("/agent/heartbeat")
+async def agent_heartbeat(request: Request):
+    """Accept a bounded health-only report from the authenticated local agent."""
+    expected_token = os.environ.get("AGENT_REPORT_TOKEN", "").strip()
+    if not expected_token:
+        raise HTTPException(status_code=503, detail="Agent reporting is not configured")
+    supplied = request.headers.get("authorization", "")
+    if not supplied.startswith("Bearer ") or not hmac.compare_digest(
+        supplied[7:], expected_token
+    ):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+    content_length = request.headers.get("content-length")
+    if content_length:
+        try:
+            if int(content_length) > AGENT_MAX_BODY_BYTES:
+                raise HTTPException(status_code=413, detail="Agent report too large")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="Invalid content length") from exc
+    body = await request.body()
+    if len(body) > AGENT_MAX_BODY_BYTES:
+        raise HTTPException(status_code=413, detail="Agent report too large")
+    try:
+        payload = json.loads(body)
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid JSON report") from exc
+    report = _validated_agent_report(payload)
+    received_at = datetime.now(timezone.utc)
+    # Keep only the latest projected report in process memory. No raw request,
+    # machine name, path, credentials, media URL, or command is persisted.
+    app.state.local_agent_report = report
+    app.state.local_agent_received_at = received_at
+    return {"accepted": True, "received_at": received_at.isoformat()}
+
+
+@app.get("/agent/status")
+async def agent_status():
+    """Expose only a coarse, read-only heartbeat state; never the report contents."""
+    received_at = getattr(app.state, "local_agent_received_at", None)
+    if received_at is None:
+        return {"state": "not_seen", "last_seen": None}
+    age = max(0, int((datetime.now(timezone.utc) - received_at).total_seconds()))
+    report = getattr(app.state, "local_agent_report", {})
+    return {
+        "state": "stale" if age > AGENT_HEARTBEAT_STALE_SECONDS else report.get("status", "unknown"),
+        "last_seen": received_at.isoformat(),
+        "age_seconds": age,
+        "agent_version": report.get("agent_version"),
+        "storage": {
+            "free_gib": report.get("storage", {}).get("free_gib"),
+            "free_percent": report.get("storage", {}).get("free_percent"),
+        },
+    }
+
