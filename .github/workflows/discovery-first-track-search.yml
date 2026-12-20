@@ -1,0 +1,101 @@
+name: Discovery-first track search and stream qualification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "audio_engine/core.py"
+      - "audio_engine/registry.py"
+      - "audio_engine/reporting.py"
+      - "scripts/run_discovery_search.py"
+      - ".github/workflows/discovery-first-track-search.yml"
+  workflow_dispatch:
+    inputs:
+      query:
+        description: Search phrase
+        required: true
+        type: string
+        default: Yellow Coldplay
+      title:
+        description: Expected recording title
+        required: true
+        type: string
+        default: Yellow
+      artist:
+        description: Expected primary artist
+        required: true
+        type: string
+        default: Coldplay
+      album:
+        description: Optional release-level tie-breaker
+        required: false
+        type: string
+        default: Parachutes
+  schedule:
+    - cron: "10 13 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discovery-first-track-search
+  cancel-in-progress: false
+
+jobs:
+  search-and-qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install bounded discovery runtime dependencies
+        run: pip install -r addon_server/requirements.txt
+      - name: Run discovery-tier search, identity matching and bounded stream probes
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          SEARCH_QUERY: ${{ inputs.query || 'Yellow Coldplay' }}
+          EXPECTED_TITLE: ${{ inputs.title || 'Yellow' }}
+          EXPECTED_ARTIST: ${{ inputs.artist || 'Coldplay' }}
+          EXPECTED_ALBUM: ${{ inputs.album || 'Parachutes' }}
+        run: |
+          python scripts/run_discovery_search.py \
+            --query "$SEARCH_QUERY" \
+            --title "$EXPECTED_TITLE" \
+            --artist "$EXPECTED_ARTIST" \
+            --album "$EXPECTED_ALBUM" \
+            --max-candidates 5 \
+            --output discovery-run-report.json
+      - name: Add sanitized discovery outcome to job summary
+        if: always()
+        run: |
+          if [ -f discovery-run-report.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          report = json.load(open("discovery-run-report.json", encoding="utf-8"))
+          print("## Discovery-first search result")
+          print()
+          print(f"- Pipeline: **{report.get('pipelineStatus', 'unknown')}**")
+          print(f"- Selected source: **{report.get('selectedSourceId', 'none')}**")
+          print(f"- Trigger: {report.get('trigger', 'unknown')}")
+          print()
+          print("| Stage | Status | Passed | Rejected | Failed |")
+          print("|---|---:|---:|---:|---:|")
+          for name, stage in report.get("stages", {}).items():
+              print(f"| {name} | {stage.get('status')} | {stage.get('passedCount', 0)} | {stage.get('rejectedCount', 0)} | {stage.get('failedCount', 0)} |")
+          PY
+          else
+            echo "No report file was produced; inspect the runner step above." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload sanitized discovery report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: discovery-first-search-report
+          path: discovery-run-report.json
+          if-no-files-found: warn
+          retention-days: 14

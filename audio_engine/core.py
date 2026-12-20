@@ -156,6 +156,9 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
             "status": "searching", "searchCount": 0, "candidateCount": 0, "resolvedCount": 0,
             "probeCount": 0, "probeFailures": 0, "resolveFailures": 0,
             "eligibleCount": 0, "rejectedCount": 0, "rejectedReasons": {},
+            "identityQualifiedCount": 0, "identityRejectedCount": 0,
+            "qualityEvidenceCount": 0, "qualityQualifiedCount": 0, "qualityRejectedCount": 0,
+            "rangeSupportedCount": 0, "rangeIgnoredCount": 0, "rangeUnverifiedCount": 0,
         }
         try:
             rows = await asyncio.wait_for(adapter.search(request), timeout=SEARCH_TIMEOUT_SECONDS)
@@ -230,6 +233,27 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
             ranked = rank_candidates(request, output, minimum_match)
             diagnostic["eligibleCount"] = len(ranked)
             diagnostic["rejectedCount"] = max(0, len(output) - len(ranked))
+            for candidate in output:
+                identity_ok = (
+                    float(candidate.evidence.get("matchScore", 0)) >= minimum_match
+                    and not candidate.evidence.get("metadataConflict")
+                    and not candidate.evidence.get("metadataAmbiguous")
+                )
+                diagnostic["identityQualifiedCount"] += int(identity_ok)
+                diagnostic["identityRejectedCount"] += int(not identity_ok)
+                if candidate.stream_url:
+                    diagnostic["qualityEvidenceCount"] += 1
+                    quality_ok = int(candidate.evidence.get("qualityRank", -1)) >= 1
+                    diagnostic["qualityQualifiedCount"] += int(quality_ok)
+                    diagnostic["qualityRejectedCount"] += int(not quality_ok)
+                if candidate.stream_url:
+                    range_state = candidate.evidence.get("stream_probe")
+                    if range_state == "range_supported":
+                        diagnostic["rangeSupportedCount"] += 1
+                    elif range_state == "range_ignored":
+                        diagnostic["rangeIgnoredCount"] += 1
+                    else:
+                        diagnostic["rangeUnverifiedCount"] += 1
             for candidate in output:
                 if candidate.evidence.get("eligible"):
                     continue
