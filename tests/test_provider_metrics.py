@@ -85,6 +85,23 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(serein), 1)
         self.assertEqual(serein[0].instance, "primary")
 
+    async def test_live_search_failure_updates_sanitized_error_aggregate(self):
+        upstream = gateway._base_from_manifest(
+            "https://serein.gaury.dev/private/serein/manifest.json",
+            "serein", "primary",
+        )
+        with patch.object(gateway, "configured_upstreams", return_value=[upstream]), \
+             patch.object(gateway, "_refresh_provider_database", new=AsyncMock()), \
+             patch.object(gateway, "_ensure_metrics_loaded", new=AsyncMock()), \
+             patch.object(gateway, "_get_json", new=AsyncMock(side_effect=ValueError("upstream_http_401"))):
+            with self.assertRaises(gateway.HTTPException) as raised:
+                await gateway.search(q="diagnostic test", provider="serein", instance="primary")
+        self.assertEqual(raised.exception.status_code, 503)
+        row = gateway.app.state.provider_metrics["providers"]["serein.primary"]
+        self.assertEqual(row["searchErrors"], 1)
+        self.assertEqual(row["lastErrorCode"], "upstream_http_401")
+        self.assertEqual(row["errorCodeCounts"], {"upstream_http_401": 1})
+
     def test_upstream_error_codes_are_sanitized_and_distinguish_auth(self):
         self.assertEqual(
             gateway._safe_upstream_error_code(ValueError("upstream_http_401")),
