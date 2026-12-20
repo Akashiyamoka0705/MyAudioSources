@@ -267,9 +267,9 @@ async def discovery_stream(track_id: str):
     codec = str(probe.get("detected_codec") or "")[:40]
     container = str(probe.get("detected_container") or "")[:40]
     if integrity == "verified_flac":
-        quality = "Lossless · FLAC (payload verified)"
+        quality = "Lossless · FLAC (STREAMINFO verified)"
     elif integrity == "verified_lossy":
-        quality = f"Lossy · {codec or 'audio codec'} (payload verified)"
+        quality = f"Lossy · {codec or 'MP3'} (frame headers verified)"
     elif integrity == "valid_media_container":
         quality = "Media container verified; codec not confirmed"
     else:
@@ -287,8 +287,11 @@ async def discovery_stream(track_id: str):
     }
     sample_rate = probe.get("sample_rate")
     bit_depth = probe.get("bit_depth")
+    channels = probe.get("channels")
     if isinstance(sample_rate, (int, float)) and not isinstance(sample_rate, bool):
         payload["sampleRate"] = sample_rate
     if isinstance(bit_depth, (int, float)) and not isinstance(bit_depth, bool):
         payload["bitDepth"] = bit_depth
+    if isinstance(channels, int) and not isinstance(channels, bool):
+        payload["channels"] = channels
     return payload
