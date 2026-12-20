@@ -25,7 +25,7 @@ async def check(args) -> dict:
         "stream": "not_tested",
         "outcome": "failed",
     }
-    timeout = httpx.Timeout(45.0, connect=12.0)
+    timeout = httpx.Timeout(90.0, connect=20.0)
     async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
         try:
             response = await client.get(base + "/discovery/manifest.json")
