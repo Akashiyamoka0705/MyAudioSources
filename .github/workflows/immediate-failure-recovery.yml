@@ -13,6 +13,7 @@ on:
       - Scheduled manifest maintenance
       - Scheduled provider health check
       - Allowlisted provider endpoint validation
+      - Recovery Watchdog Self-Test
     types: [completed]
 
 permissions:
