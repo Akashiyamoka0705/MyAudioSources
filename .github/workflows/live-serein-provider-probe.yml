@@ -272,7 +272,7 @@ jobs:
               "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
-              "note": "Serein is probed main-first; the alternate is checked automatically when main search, stream resolution, or transport fails. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
+              "note": "Serein is probed main-first; the alternate is checked automatically when main search, stream resolution, or transport fails. The run passes if either instance completes all three stages, so a partial primary success cannot mask a fully working alternate. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
@@ -313,11 +313,11 @@ jobs:
               raise SystemExit("Deployed gateway does not support provider-instance isolation; no provider search was issued.")
           successful = next((item for item in outcomes
                              if item["providerInstance"] in {"serein.primary", "serein.alternate"}
-                             and item["searchOutcome"] == "success"), None)
+                             and item["searchOutcome"] == "success"
+                             and item["streamOutcome"] == "success"
+                             and item["transportOutcome"] in {"success", "manifest_only", "segment_success"}), None)
           if successful is None:
-              raise SystemExit("Neither Serein priority endpoint returned search results.")
-          if successful["streamOutcome"] != "success" or successful["transportOutcome"] not in {"success", "manifest_only", "segment_success"}:
-              raise SystemExit("The selected Serein endpoint failed stream resolution or transport inspection.")
+              raise SystemExit("Neither Serein instance completed search, stream resolution, and bounded transport inspection.")
           PY
       - name: Upload provider-instance outcome artifact
         if: always()
