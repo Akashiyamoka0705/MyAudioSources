@@ -1,0 +1,245 @@
+"""Isolated ReChord-compatible discovery-only endpoints.
+
+These routes are intentionally namespaced under /discovery so the existing
+production /manifest.json, /search and /stream fallback gateway is unchanged.
+Only reviewed public adapters are registered here; known private providers are
+integrated separately after discovery qualification is complete.
+"""
+from __future__ import annotations
+
+import asyncio
+import threading
+import time
+from collections import OrderedDict
+from typing import Any
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException, Query
+
+from audio_engine import (
+    AudiusSourceAdapter,
+    Candidate,
+    InternetArchiveSourceAdapter,
+    SearchRequest,
+    SourceRegistry,
+    probe_media_url_async,
+)
+from audio_engine.media_range_probe import probe_media_range_async
+
+
+MAX_CANDIDATES_PER_SOURCE = 5
+CACHE_TTL_SECONDS = 30 * 60
+MAX_CACHED_TRACKS = 500
+
+router = APIRouter()
+
+
+class _LimitedAdapter:
+    """Bound per-request work while retaining the adapter's reviewed contract."""
+    def __init__(self, adapter: Any):
+        self._adapter = adapter
+        self.source_id = adapter.source_id
+        self.source_name = adapter.source_name
+        self.tier = adapter.tier
+        self.enabled = getattr(adapter, "enabled", True)
+
+    async def search(self, request: SearchRequest):
+        rows = await self._adapter.search(request)
+        return list(rows[:MAX_CANDIDATES_PER_SOURCE]) if isinstance(rows, list) else []
+
+    async def resolve(self, candidate: Candidate):
+        return await self._adapter.resolve(candidate)
+
+
+registry = SourceRegistry()
+registry.register(_LimitedAdapter(AudiusSourceAdapter()))
+registry.register(_LimitedAdapter(InternetArchiveSourceAdapter()))
+
+_cache: OrderedDict[str, tuple[Candidate, float]] = OrderedDict()
+_cache_lock = threading.Lock()
+
+
+def _cache_candidate(candidate: Candidate) -> str:
+    token = uuid4().hex
+    now = time.monotonic()
+    with _cache_lock:
+        expired = [key for key, (_, expiry) in _cache.items() if expiry <= now]
+        for key in expired:
+            _cache.pop(key, None)
+        while len(_cache) >= MAX_CACHED_TRACKS:
+            _cache.popitem(last=False)
+        _cache[token] = (candidate, now + CACHE_TTL_SECONDS)
+    return token
+
+
+def _get_cached_candidate(token: str) -> Candidate:
+    now = time.monotonic()
+    with _cache_lock:
+        item = _cache.get(token)
+        if item is None or item[1] <= now:
+            _cache.pop(token, None)
+            raise HTTPException(status_code=404, detail="Discovery result expired or unknown")
+        _cache.move_to_end(token)
+        return item[0]
+
+
+def _audio_quality(integrity: str) -> str:
+    if integrity == "verified_flac":
+        return "LOSSLESS"
+    if integrity == "verified_lossy":
+        return "LOSSY"
+    return "UNKNOWN"
+
+
+def _track_row(candidate: Candidate, token: str) -> dict[str, Any]:
+    integrity = str(candidate.evidence.get("integrity", ""))
+    detected = candidate.evidence.get("detected_codec") or candidate.evidence.get("detected_container")
+    return {
+        "id": token,
+        "title": candidate.title,
+        "artist": candidate.artist,
+        "album": candidate.album,
+        "duration": candidate.duration_seconds,
+        "format": str(detected or "unknown")[:40],
+        "audioQuality": _audio_quality(integrity),
+    }
+
+
+def _require_public_https(url: Any) -> str:
+    if not isinstance(url, str) or len(url) > 4096:
+        raise HTTPException(status_code=502, detail="Source did not return a valid media URL")
+    parsed = urlsplit(url)
+    if (parsed.scheme.lower() != "https" or not parsed.hostname
+            or parsed.username or parsed.password or parsed.fragment
+            or parsed.port not in (None, 443)):
+        raise HTTPException(status_code=502, detail="Source did not return a safe HTTPS media URL")
+    return url
+
+
+async def _probe_candidate(candidate: Candidate) -> dict[str, Any]:
+    media = await probe_media_url_async(candidate.stream_url)
+    try:
+        seek = await probe_media_range_async(candidate.stream_url)
+        media["stream_probe"] = seek.get("status", "transport_unverified")
+    except Exception as exc:
+        media["stream_probe"] = "range_probe_error"
+        media["range_probe_error"] = type(exc).__name__
+    return media
+
+
+@router.get("/manifest.json")
+async def discovery_manifest():
+    return {
+        "id": "org.myaudiosources.discovery",
+        "name": "MyAudioSources Discovery",
+        "version": "0.1.0",
+        "resources": ["search", "stream"],
+        "bitchordAuth": False,
+    }
+
+
+@router.get("/search")
+async def discovery_search(
+    q: str = Query(..., min_length=1, max_length=300),
+    title: str = Query("", max_length=300),
+    artist: str = Query("", max_length=300),
+    album: str = Query("", max_length=300),
+    duration: float | None = Query(None, gt=0, le=86400),
+    isrc: str = Query("", max_length=20),
+):
+    """Return only identity-qualified, media-probed discovery candidates."""
+    query = q.strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="Search query is required")
+    request = SearchRequest(
+        query=query,
+        title=title.strip() or query,
+        artist=artist.strip(),
+        album=album.strip(),
+        duration_seconds=duration,
+        isrc=isrc.strip().upper(),
+    )
+    try:
+        result = await registry.find_best_audio(
+            request,
+            probe_candidate=_probe_candidate,
+            report_trigger="live",
+            report_run_id="rechord-" + uuid4().hex,
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Discovery search is temporarily unavailable") from exc
+
+    candidates = []
+    selected = result.get("selected")
+    if isinstance(selected, Candidate):
+        candidates.append(selected)
+    alternatives = result.get("alternatives", [])
+    if isinstance(alternatives, list):
+        candidates.extend(item for item in alternatives if isinstance(item, Candidate))
+
+    tracks = []
+    for candidate in candidates[:5]:
+        token = _cache_candidate(candidate)
+        tracks.append(_track_row(candidate, token))
+    return {"tracks": tracks}
+
+
+@router.get("/stream/{track_id}")
+async def discovery_stream(track_id: str):
+    """Re-resolve and re-probe a previously qualified discovery result."""
+    if not isinstance(track_id, str) or len(track_id) != 32:
+        raise HTTPException(status_code=404, detail="Discovery result expired or unknown")
+    candidate = _get_cached_candidate(track_id)
+    adapter = registry.get(candidate.source_id)
+    if adapter is None:
+        raise HTTPException(status_code=404, detail="Discovery source is no longer available")
+    try:
+        resolved = await adapter.resolve(candidate)
+        if not isinstance(resolved, dict):
+            raise HTTPException(status_code=502, detail="Source could not resolve the selected stream")
+        media_url = _require_public_https(resolved.get("url"))
+        probe = await probe_media_url_async(media_url)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Selected discovery stream is temporarily unavailable") from exc
+
+    try:
+        seek = await probe_media_range_async(media_url)
+        range_state = seek.get("status", "transport_unverified")
+    except Exception:
+        range_state = "range_probe_error"
+
+    integrity = str(probe.get("integrity", ""))
+    codec = str(probe.get("detected_codec") or "")[:40]
+    container = str(probe.get("detected_container") or "")[:40]
+    if integrity == "verified_flac":
+        quality = "Lossless · FLAC (payload verified)"
+    elif integrity == "verified_lossy":
+        quality = f"Lossy · {codec or 'audio codec'} (payload verified)"
+    elif integrity == "valid_media_container":
+        quality = "Media container verified; codec not confirmed"
+    else:
+        quality = "Reachable stream; codec not confirmed"
+
+    payload: dict[str, Any] = {
+        "url": media_url,
+        "format": codec or container or "unknown",
+        "quality": quality,
+        "codec": codec,
+        "container": container,
+        "manifest": str(probe.get("manifest_type") or "none")[:40],
+        "encrypted": False,
+        "audioQuality": _audio_quality(integrity),
+        "rangeSupport": range_state,
+    }
+    sample_rate = probe.get("sample_rate")
+    bit_depth = probe.get("bit_depth")
+    if isinstance(sample_rate, (int, float)) and not isinstance(sample_rate, bool):
+        payload["sampleRate"] = sample_rate
+    if isinstance(bit_depth, (int, float)) and not isinstance(bit_depth, bool):
+        payload["bitDepth"] = bit_depth
+    return payload
