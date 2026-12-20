@@ -84,42 +84,63 @@ class AudiusSourceAdapter:
         query = (request.query or request.title).strip()[:300]
         if not query:
             return []
-        payload = await self._request_json(
-            "/tracks/search", {"query": query, "limit": str(MAX_RESULTS), "sort_method": "relevant"}
-        )
-        rows = payload.get("data", []) if isinstance(payload, Mapping) else []
-        if not isinstance(rows, list):
-            return []
-        results = []
-        for track in rows[:MAX_RESULTS]:
-            if not isinstance(track, Mapping):
+
+        # Search the supplied phrase first, then a complementary title/artist
+        # variant (or title-only fallback). This improves recall when a catalog
+        # tokenizes title and artist differently without broadening access.
+        variants = [query]
+        if request.title and request.artist:
+            combined = f"{request.title} {request.artist}".strip()[:300]
+            title_only = request.title.strip()[:300]
+            alternate = title_only if combined.casefold() == query.casefold() else combined
+            if alternate and alternate.casefold() != query.casefold():
+                variants.append(alternate)
+
+        tracks_by_id: dict[str, dict[str, Any]] = {}
+        for search_query in variants[:2]:
+            payload = await self._request_json(
+                "/tracks/search", {"query": search_query, "limit": str(MAX_RESULTS), "sort_method": "relevant"}
+            )
+            rows = payload.get("data", []) if isinstance(payload, Mapping) else []
+            if not isinstance(rows, list):
                 continue
-            # Do not attempt to bypass gated or intentionally unlisted releases.
-            if track.get("is_stream_gated") is True or track.get("is_unlisted") is True:
-                continue
-            track_id = track.get("id")
-            title = track.get("title")
-            if not isinstance(track_id, (str, int)) or not isinstance(title, str) or not title.strip():
-                continue
-            user = track.get("user") if isinstance(track.get("user"), Mapping) else {}
-            artist = str(user.get("name") or user.get("handle") or "")[:300]
-            duration = track.get("duration")
-            if isinstance(duration, bool) or not isinstance(duration, (int, float)):
-                duration = None
-            results.append({
-                "id": str(track_id)[:200],
-                "title": title.strip()[:300],
-                "artist": artist,
-                "album": str(track.get("album", {}).get("name", ""))[:300]
-                         if isinstance(track.get("album"), Mapping) else "",
-                "duration": duration,
-                "isrc": str(track.get("isrc") or "").upper()[:20],
-                "codec": "mp3",
-                "quality": "Audius public stream endpoint (MP3; unverified)",
-            })
-        # Audius already supports relevant search, but its first page can still
-        # contain loosely related results. Reorder locally so limited downstream
-        # resolve/probe budgets prioritize title and (when supplied) artist fit.
+            for track in rows[:MAX_RESULTS]:
+                if not isinstance(track, Mapping):
+                    continue
+                # Do not attempt to bypass gated or intentionally unlisted releases.
+                if track.get("is_stream_gated") is True or track.get("is_unlisted") is True:
+                    continue
+                track_id = track.get("id")
+                title = track.get("title")
+                if not isinstance(track_id, (str, int)) or not isinstance(title, str) or not title.strip():
+                    continue
+                key = str(track_id)[:200]
+                if key in tracks_by_id:
+                    continue
+                user = track.get("user") if isinstance(track.get("user"), Mapping) else {}
+                artist = str(user.get("name") or user.get("handle") or "")[:300]
+                duration = track.get("duration")
+                if isinstance(duration, bool) or not isinstance(duration, (int, float)):
+                    duration = None
+                tracks_by_id[key] = {
+                    "id": key,
+                    "title": title.strip()[:300],
+                    "artist": artist,
+                    "album": str(track.get("album", {}).get("name", ""))[:300]
+                             if isinstance(track.get("album"), Mapping) else "",
+                    "duration": duration,
+                    "isrc": str(track.get("isrc") or "").upper()[:20],
+                    "codec": "mp3",
+                    "quality": "Audius public stream endpoint (MP3; unverified)",
+                }
+                if len(tracks_by_id) >= MAX_RESULTS:
+                    break
+            if len(tracks_by_id) >= MAX_RESULTS:
+                break
+
+        results = list(tracks_by_id.values())
+        # Audius can return loosely related rows; reorder locally so bounded
+        # resolution/probe budgets prioritize title and optional artist fit.
         wanted_title = (request.title or request.query).casefold().strip()
         wanted_artist = request.artist.casefold().strip()
         def relevance(row):
