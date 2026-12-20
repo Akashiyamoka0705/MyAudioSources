@@ -155,6 +155,7 @@ async def discovery_manifest():
         "name": "MyAudioSources Discovery",
         "version": "0.1.0",
         "resources": ["search", "stream"],
+        "searchMetadata": True,
         "bitchordAuth": False,
     }
 
