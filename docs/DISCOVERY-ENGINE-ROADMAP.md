@@ -1,6 +1,6 @@
 # Discovery Engine Roadmap
 
-Updated: 2026-12-19
+Updated: 2026-12-20
 
 ## Goal
 
@@ -21,7 +21,7 @@ Implemented foundation: `audio_engine/metadata.py` now defines a separate metada
 ### 2. Direct playback/catalog sources
 
 - **Audius** — public MP3 stream endpoint; smoke-tested but not yet production-qualified. Search rows are now locally reordered by title and optional artist similarity before limited resolution/probe work. This improves probe-budget relevance but does not establish recording identity. Keep isolated until identity and real ReChord playback tests pass.
-- **Internet Archive** — bounded manual smoke qualification passed on 2026-12-19: 4/5 candidates resolved, 4/4 resolved streams passed the prefix probe and non-zero Range probe, including one detected FLAC. Keep as an experimental last-resort adapter, unregistered; uploader-supplied rights metadata is not a legal guarantee.
+- **Internet Archive** — retain as a low-priority, opportunistic backup candidate for older/public-domain album material. Keep its conservative license and original-file checks, but do not spend substantial engineering effort optimizing catalog coverage. It remains experimental and unregistered; it may only be considered when the normal providers have no usable result and a candidate independently passes recording-identity and bounded media checks. Uploader-supplied rights metadata is not a legal guarantee.
 - **Jamendo** — future candidate for independent/Creative Commons catalog coverage. The official API requires a registered Client ID, and its published API terms restrict free use to non-commercial applications, require track-level license compliance, attribution, and a direct backlink to the work. Do not implement until the intended app/use is confirmed compatible with the current terms and the Client ID is configured securely.
 - **User-owned libraries** — optional separate integration class (e.g. Navidrome/Subsonic/Jellyfin/Plex). These are not public-catalog fallbacks and should only be enabled when the user controls the server and authorizes access.
 
@@ -81,7 +81,7 @@ Audius and Internet Archive manual smoke tests now share `scripts/smoke_report.p
 
 ### Internet Archive bounded smoke qualification
 
-Manual workflow #50457938736 completed successfully using the query "public domain music". Four of five candidates resolved; all four resolved media URLs passed a bounded 64 KiB prefix probe and a non-zero 1 MiB Range request (HTTP 206). One candidate was a detected FLAC stream with 44.1 kHz, stereo, 16-bit STREAMINFO. One candidate failed resolution. This qualifies only the tested API/transport behavior and bounded payload signatures; it does not establish legal rights, full-file integrity, correct recording identity, sustained playback, or ReChord seeking.
+The earlier broad query run #50457938736 demonstrated that some public items can resolve and pass bounded prefix and non-zero Range probes. Follow-up identity-aware manual qualification on 2026-12-20 was much less conclusive: run #50585000677 found three candidates, but all three were rejected as recordings that did not match the requested track; no streams were resolved or probed. This is consistent with uneven archive coverage and broad catalog metadata. Treat Internet Archive as an opportunistic older-album backup, not a provider whose recall or qualification rate is a current optimization target. Preserve its conservative license/original-file safeguards and only consider an item after independent identity and media checks.
 
 ### Live Serein bounded media probe
 
@@ -132,3 +132,13 @@ The core matcher now records an album similarity score when both the request and
 ### Identity-aware experimental source qualification
 
 The shared Audius and Internet Archive smoke-report runner now separates recording identity from transport reachability. A manual run can supply an expected title and artist (plus optional duration and ISRC); only then does the report apply the core identity matcher and explicit version/ISRC contradiction gates. Reports distinguish `identity_and_transport_qualified` from `transport_only_identity_unverified`. Omitting expected title/artist never upgrades a reachable stream into a recording match. Both states remain bounded diagnostics only: neither proves full-file integrity, rights, sustained playback, or ReChord playback/seeking. Manual workflow inputs expose these expected metadata fields, and regression tests cover unverified identity, a qualified match, and a live/studio version mismatch. Audius and Internet Archive remain experimental and unregistered.
+
+
+### Experimental-provider priority reset (2026-12-20)
+
+The latest manual qualification runs were:
+
+- Audius run #50584951776: five candidates resolved and passed bounded transport probes, but all five failed the expected recording-identity check. This is transport-only evidence, not an exact-recording match.
+- Internet Archive run #50585000677: three candidates were returned and all three failed the expected recording-identity check. No media streams were resolved or probed.
+
+Operational decision: do not optimize Internet Archive catalog recall or expand its smoke-test matrix at this stage. Keep it as a low-priority optional backup for older album material, behind the existing provider path, and never let it bypass identity, rights-metadata, or media-probe gates. Audius also remains isolated until exact-recording matches are demonstrated. Engineering priority stays on the Serein-first production path, Muzo fallback reliability, provider health reporting, and automated failure recovery. The production gateway order remains unchanged: Serein primary, Muzo fallback.
