@@ -202,3 +202,6 @@ Search returns only candidates that pass the recording-identity threshold and bo
 Search-result IDs are random, process-local tokens retained for up to 30 minutes. They are not source track IDs and cannot be used to resolve arbitrary catalog items. The endpoint limits each client to 15 searches per minute and caps concurrent discovery runs. The stream route re-resolves the selected public item and repeats bounded media/Range checks before returning its HTTPS URL and only measured codec/container metadata. It never downloads a full track.
 
 This is a staging/qualification endpoint, not production promotion. A successful search/stream response still requires real ReChord playback and seeking verification before the discovery source can be considered production-qualified.
+
+
+Codec and quality labels are conservative: MP3 is labeled lossy only after two consecutive valid MPEG audio frame headers are found in the bounded prefix; FLAC is labeled lossless only after a valid STREAMINFO block is parsed. A recognized container or single codec signature without sufficient frame evidence remains `UNKNOWN`. These checks do not claim full-file integrity or an average bitrate.
