@@ -53,6 +53,15 @@ def candidate(track_id="raw-track-id"):
     return item
 
 
+class FakeNoMatchRegistry:
+    def __init__(self, pipeline_status):
+        self.pipeline_status = pipeline_status
+
+    async def find_best_audio(self, request, **kwargs):
+        return {"status": "no_verified_match", "selected": None, "alternatives": [],
+                "discoveryReport": {"pipelineStatus": self.pipeline_status}}
+
+
 class DiscoveryManifestTests(unittest.IsolatedAsyncioTestCase):
     def test_discovery_routes_are_mounted_without_replacing_root_gateway(self):
         paths = {route.path for route in app.routes}
@@ -114,6 +123,21 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["sampleRate"], 44100)
         self.assertEqual(response["bitDepth"], 16)
         self.assertNotIn("encrypted", response)
+
+    async def test_empty_catalog_returns_empty_tracks_but_total_outage_returns_503(self):
+        with patch.object(discovery, "registry", FakeNoMatchRegistry("completed_without_qualified_sources")):
+            response = await discovery.discovery_search(
+                request_context=request_context("empty-catalog"), q="No match", title="No match",
+                artist="Unknown Artist", album="", duration=None, isrc=""
+            )
+        self.assertEqual(response, {"tracks": []})
+        with patch.object(discovery, "registry", FakeNoMatchRegistry("failed")):
+            with self.assertRaises(HTTPException) as caught:
+                await discovery.discovery_search(
+                    request_context=request_context("source-outage"), q="Song", title="Song",
+                    artist="Artist", album="", duration=None, isrc=""
+                )
+        self.assertEqual(caught.exception.status_code, 503)
 
     async def test_search_rate_limit_is_enforced_per_client(self):
         with patch.object(discovery, "MAX_SEARCHES_PER_MINUTE", 1):
