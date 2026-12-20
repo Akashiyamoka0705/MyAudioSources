@@ -4,7 +4,9 @@ on:
   push:
     paths:
       - "addon_server/app.py"
+      - "addon_server/discovery.py"
       - "addon_server/drive_store.py"
+      - "audio_engine/**"
       - "render.yaml"
       - ".github/workflows/gateway-smoke.yml"
   workflow_dispatch:
