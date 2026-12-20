@@ -64,6 +64,8 @@ The gateway exposes:
 - `/search` — search through configured providers; optional `provider=serein|muzo` isolates diagnostics.
 - `/stream/{track_id}` — resolve the exact provider instance encoded in a search result.
 - `/status` — sanitized provider, database, and aggregate health information.
+- `/agent/heartbeat` — optional authenticated local-agent health ingestion.
+- `/agent/status` — coarse read-only local-agent heartbeat status.
 
 ## Optional Google Drive persistence
 
