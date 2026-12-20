@@ -201,6 +201,10 @@ async def discovery_search(
     selected = result.get("selected")
     if isinstance(selected, Candidate):
         candidates.append(selected)
+    else:
+        report = result.get("discoveryReport", {})
+        if isinstance(report, dict) and report.get("pipelineStatus") in {"failed", "partial", "blocked"}:
+            raise HTTPException(status_code=503, detail="Discovery sources are temporarily unavailable")
     alternatives = result.get("alternatives", [])
     if isinstance(alternatives, list):
         candidates.extend(item for item in alternatives if isinstance(item, Candidate))
