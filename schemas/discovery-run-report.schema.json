@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://myaudiosources.example/schemas/discovery-run-report.schema.json",
+  "title": "MyAudioSources Discovery Run Report",
+  "description": "Privacy-safe, machine-readable evidence for the complete source-discovery and qualification pipeline. Provider availability is deliberately separate from discovery quality.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runId",
+    "generatedAtUtc",
+    "trigger",
+    "pipelineStatus",
+    "sourceTiers",
+    "stages",
+    "providerHealth",
+    "promotion"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "runId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "generatedAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trigger": {
+      "enum": [
+        "scheduled",
+        "manual",
+        "live",
+        "recovery"
+      ]
+    },
+    "pipelineStatus": {
+      "enum": [
+        "completed_with_qualified_sources",
+        "completed_without_qualified_sources",
+        "partial",
+        "failed",
+        "blocked"
+      ]
+    },
+    "sourceTiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "discovery",
+        "curated",
+        "last_resort"
+      ],
+      "properties": {
+        "discovery": {
+          "$ref": "#/$defs/sourceTier"
+        },
+        "curated": {
+          "$ref": "#/$defs/sourceTier"
+        },
+        "last_resort": {
+          "$ref": "#/$defs/sourceTier"
+        }
+      }
+    },
+    "stages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_discovery",
+        "policy_screening",
+        "static_adapter_review",
+        "connector_qualification",
+        "catalog_search",
+        "recording_identity",
+        "stream_resolution",
+        "media_inspection",
+        "quality_evidence",
+        "transport_verification",
+        "rechord_compatibility"
+      ],
+      "properties": {
+        "candidate_discovery": {
+          "$ref": "#/$defs/stage"
+        },
+        "policy_screening": {
+          "$ref": "#/$defs/stage"
+        },
+        "static_adapter_review": {
+          "$ref": "#/$defs/stage"
+        },
+        "connector_qualification": {
+          "$ref": "#/$defs/stage"
+        },
+        "catalog_search": {
+          "$ref": "#/$defs/stage"
+        },
+        "recording_identity": {
+          "$ref": "#/$defs/stage"
+        },
+        "stream_resolution": {
+          "$ref": "#/$defs/stage"
+        },
+        "media_inspection": {
+          "$ref": "#/$defs/stage"
+        },
+        "quality_evidence": {
+          "$ref": "#/$defs/stage"
+        },
+        "transport_verification": {
+          "$ref": "#/$defs/stage"
+        },
+        "rechord_compatibility": {
+          "$ref": "#/$defs/stage"
+        }
+      }
+    },
+    "providerHealth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "checkedInstances"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "healthy",
+            "degraded",
+            "unavailable",
+            "not_checked"
+          ]
+        },
+        "checkedInstances": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedInstances": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unavailableInstances": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "promotion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "not_evaluated",
+            "not_promoted",
+            "manual_review_required",
+            "promoted_to_experimental",
+            "approved_for_production"
+          ]
+        },
+        "sourceId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "gateFailures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sourceTier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "configuredSources",
+        "attemptedSources",
+        "qualifiedSources"
+      ],
+      "properties": {
+        "configuredSources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "attemptedSources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "qualifiedSources": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourceIds": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "inputCount",
+        "passedCount",
+        "rejectedCount",
+        "failedCount"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "passed",
+            "no_candidates",
+            "rejected",
+            "skipped",
+            "failed",
+            "blocked",
+            "not_tested"
+          ]
+        },
+        "inputCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejectedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failureCode": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,79}$"
+        },
+        "reasonCounts": {
+          "type": "object",
+          "maxProperties": 40,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,79}$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}
