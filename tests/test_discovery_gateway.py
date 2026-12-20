@@ -67,6 +67,7 @@ class DiscoveryManifestTests(unittest.TestCase):
         manifest = discovery.discovery_manifest()
         self.assertEqual(manifest["id"], "org.myaudiosources.discovery")
         self.assertEqual(manifest["resources"], ["search", "stream"])
+        self.assertTrue(manifest["searchMetadata"])
         self.assertFalse(manifest["bitchordAuth"])
 
 
