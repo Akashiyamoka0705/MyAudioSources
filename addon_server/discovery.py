@@ -259,7 +259,6 @@ async def discovery_stream(track_id: str):
         "codec": codec,
         "container": container,
         "manifest": str(probe.get("manifest_type") or "none")[:40],
-        "encrypted": False,
         "audioQuality": _audio_quality(integrity),
         "rangeSupport": range_state,
     }
