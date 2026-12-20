@@ -21,3 +21,19 @@ report = build_discovery_run_report(result, run_id="unique-run-id", trigger="man
 ```
 
 The returned dictionary conforms to the version-1 discovery report shape and can be persisted by a caller or uploaded as a CI artifact. Persistence and gateway integration are intentionally separate follow-up work.
+
+## Executable discovery-first pipeline
+
+`scripts/run_discovery_search.py` now runs a bounded end-to-end search using the reviewed Audius public-catalog adapter as the discovery tier and Internet Archive as the last-resort tier. It limits each source to at most five candidates, resolves only public streams, performs bounded media-prefix and non-zero Range probes, and returns the sanitized `discoveryReport` from the registry.
+
+Example:
+
+```bash
+python scripts/run_discovery_search.py --query "Yellow Coldplay" --title "Yellow" --artist "Coldplay" --album "Parachutes" --max-candidates 5
+```
+
+MusicBrainz enrichment is opt-in with `--metadata-enrichment` because it is a separate metadata service with its own usage policy and rate limit.
+
+The scheduled/manual workflow `.github/workflows/discovery-first-track-search.yml` runs a canary search and uploads the report artifact. A completed search with no qualified result is still a completed run; consumers must inspect `pipelineStatus` rather than interpreting a green workflow as proof of catalog coverage.
+
+This runner deliberately does not register Serein or Muzo. The known-provider fallback system remains a separate second-stage integration.
