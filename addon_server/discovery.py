@@ -10,8 +10,7 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
-from collections import deque
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -188,7 +187,7 @@ async def discovery_search(
         async with _search_semaphore:
             result = await registry.find_best_audio(
                 search_request,
-            probe_candidate=_probe_candidate,
+                probe_candidate=_probe_candidate,
                 report_trigger="live",
                 report_run_id="rechord-" + uuid4().hex,
             )
