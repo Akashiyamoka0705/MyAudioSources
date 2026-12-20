@@ -4,10 +4,26 @@ on:
   workflow_dispatch:
     inputs:
       query:
-        description: Track or artist to search on Audius
+        description: Search phrase
         required: true
         type: string
         default: Audius
+      title:
+        description: Expected exact recording title (enables identity scoring)
+        required: false
+        type: string
+      artist:
+        description: Expected primary artist (required with title for identity scoring)
+        required: false
+        type: string
+      duration:
+        description: Expected duration in seconds (optional)
+        required: false
+        type: string
+      isrc:
+        description: Expected ISRC (optional)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -28,9 +44,18 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}
           AUDIUS_API_KEY: ${{ secrets.AUDIUS_API_KEY }}
           AUDIUS_QUERY: ${{ inputs.query }}
+          EXPECTED_TITLE: ${{ inputs.title }}
+          EXPECTED_ARTIST: ${{ inputs.artist }}
+          EXPECTED_DURATION: ${{ inputs.duration }}
+          EXPECTED_ISRC: ${{ inputs.isrc }}
         run: |
           set -o pipefail
-          python scripts/audius_smoke_test.py --query "$AUDIUS_QUERY" | tee audius-smoke-report.json
+          ARGS=(--query "$AUDIUS_QUERY")
+          [[ -n "$EXPECTED_TITLE" ]] && ARGS+=(--title "$EXPECTED_TITLE")
+          [[ -n "$EXPECTED_ARTIST" ]] && ARGS+=(--artist "$EXPECTED_ARTIST")
+          [[ -n "$EXPECTED_DURATION" ]] && ARGS+=(--duration "$EXPECTED_DURATION")
+          [[ -n "$EXPECTED_ISRC" ]] && ARGS+=(--isrc "$EXPECTED_ISRC")
+          python scripts/audius_smoke_test.py "${ARGS[@]}" | tee audius-smoke-report.json
       - name: Upload sanitized Audius smoke report
         if: always()
         uses: actions/upload-artifact@v4
