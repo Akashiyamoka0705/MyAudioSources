@@ -3,16 +3,16 @@ name: Immediate Failure Recovery
 on:
   workflow_run:
     workflows:
-      - CI
-      - Daily Provider Health Report
-      - Discovery
-      - Gateway Smoke Test
-      - JioSaavn Monitor
-      - Live Serein Provider Probe
-      - Lossless Bridge Monitor
-      - Maintenance
-      - Provider Health Check
-      - Provider Validation
+      - Catalog validation
+      - Daily provider health report
+      - Automated candidate discovery
+      - Deployed gateway smoke check
+      - JioSaavn native source monitor
+      - Live Serein search and stream-resolution probe
+      - Lossless Bridge availability monitor
+      - Scheduled manifest maintenance
+      - Scheduled provider health check
+      - Allowlisted provider endpoint validation
     types: [completed]
 
 permissions:
@@ -79,5 +79,5 @@ jobs:
           if [ -n "$existing" ]; then
             gh issue comment "$existing" --repo "${GH_REPO}" --body "$body"
           else
-            gh issue create --repo "${GH_REPO}" --title "$title" --body "$body" --label "bug"
+            gh issue create --repo "${GH_REPO}" --title "$title" --body "$body"
           fi
