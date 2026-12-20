@@ -779,3 +779,9 @@ async def agent_status():
         },
     }
 
+
+
+# Discovery-only ReChord endpoints are isolated under /discovery. The existing
+# root manifest/search/stream routes continue to serve the known-provider gateway.
+from addon_server.discovery import router as discovery_router
+app.include_router(discovery_router, prefix="/discovery")
