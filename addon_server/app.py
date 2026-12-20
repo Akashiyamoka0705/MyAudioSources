@@ -13,6 +13,7 @@ import ssl
 import urllib.error
 import urllib.request
 import os
+import re
 import socket
 import time
 import urllib.parse
@@ -113,7 +114,12 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
             "streamErrors": 0, "avgSearchResponseMs": None, "avgStreamResponseMs": None, "lastOutcome": None,
             "lastChecked": None, "consecutiveFailures": 0, "totalFailureStreaks": 0,
             "cooldownUntil": None, "cooldownCount": 0, "lastFailure": None, "lastErrorCode": None,
+            "errorCodeCounts": {},
         })
+        # Backward-compatible migration for metrics written before error-code
+        # aggregation was introduced.
+        if not isinstance(row.get("errorCodeCounts"), dict):
+            row["errorCodeCounts"] = {}
         if event.startswith("search_"):
             row["searchAttempts"] += 1
             if event == "search_success":
@@ -140,7 +146,10 @@ async def _record_provider_event(upstream: "Upstream", event: str, elapsed_ms: f
             streak = int(row.get("consecutiveFailures", 0)) + 1
             row["consecutiveFailures"] = streak
             row["lastFailure"] = event
-            row["lastErrorCode"] = error_code or "upstream_error"
+            safe_code = error_code if isinstance(error_code, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,79}", error_code) else "upstream_error"
+            row["lastErrorCode"] = safe_code
+            counts = row["errorCodeCounts"]
+            counts[safe_code] = int(counts.get(safe_code, 0)) + 1
             if streak == 1:
                 row["totalFailureStreaks"] = int(row.get("totalFailureStreaks", 0)) + 1
             if streak >= PROVIDER_FAILURE_THRESHOLD:
@@ -606,6 +615,10 @@ async def status():
                 "cooldownCount": int(value.get("cooldownCount", 0)),
                 "lastFailure": value.get("lastFailure"),
                 "lastErrorCode": value.get("lastErrorCode"),
+                "errorCodeCounts": {
+                    code: int(count) for code, count in value.get("errorCodeCounts", {}).items()
+                    if isinstance(code, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,79}", code)
+                } if isinstance(value.get("errorCodeCounts", {}), dict) else {},
             } for key, value in getattr(app.state, "provider_metrics", {}).get("providers", {}).items()
         },
         "providerDatabase": {
