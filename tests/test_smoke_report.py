@@ -54,7 +54,7 @@ class SmokeReportTests(unittest.IsolatedAsyncioTestCase):
         })):
             report, code = await run_smoke_report(adapter, "Song", "fake")
         self.assertEqual(code, 0)
-        self.assertEqual(report["schema_version"], 2)
+        self.assertEqual(report["schema_version"], 3)
         self.assertEqual(report["results"][0]["probe"]["bytes_inspected"], 65536)
         self.assertEqual(report["seek_supported_count"], 1)
         self.assertEqual(report["results"][0]["seek_probe"]["range_start"], 1048576)
@@ -78,3 +78,61 @@ class SmokeReportTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SmokeReportIdentityGateTests(unittest.IsolatedAsyncioTestCase):
+    class IdentityAdapter:
+        source_id = "fake"
+        source_name = "Fake"
+        tier = "discovery"
+
+        def __init__(self, title="Example Song", artist="Example Artist"):
+            self.title = title
+            self.artist = artist
+
+        async def search(self, request):
+            return [{"id": "track-1", "title": self.title, "artist": self.artist}]
+
+        async def resolve(self, candidate):
+            return {"url": "https://cdn.example/audio", "codec": "mp3"}
+
+    async def _run(self, adapter, **kwargs):
+        with patch("scripts.smoke_report.probe_media_url_async", new=AsyncMock(return_value={
+            "integrity": "valid_media_container", "detected_codec": "mp3",
+            "detected_container": "mpeg_audio", "bytes_inspected": 1024,
+            "stream_probe": "prefix_valid", "http_status": 206,
+            "content_type": "audio/mpeg", "sample_rate": 44100,
+            "channels": 2, "bit_depth": None,
+        })), patch("scripts.smoke_report.probe_media_range_async", new=AsyncMock(return_value={
+            "status": "range_supported", "http_status": 206,
+            "range_start": 1048576, "bytes_inspected": 16384,
+        })):
+            return await run_smoke_report(adapter, "Example Song", "fake", **kwargs)
+
+    async def test_without_explicit_title_and_artist_is_transport_only(self):
+        report, code = await self._run(self.IdentityAdapter())
+        self.assertEqual(code, 0)
+        self.assertEqual(report["status"], "transport_only_identity_unverified")
+        self.assertFalse(report["identity_evaluated"])
+        self.assertEqual(report["results"][0]["identity"]["status"], "not_evaluated")
+
+    async def test_matching_title_and_artist_qualify_identity_separately(self):
+        report, code = await self._run(
+            self.IdentityAdapter(), title="Example Song", artist="Example Artist"
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(report["status"], "identity_and_transport_qualified")
+        self.assertEqual(report["identity_qualified_count"], 1)
+        self.assertEqual(report["results"][0]["identity"]["status"], "qualified")
+        self.assertEqual(report["results"][0]["seek_probe"]["status"], "range_supported")
+
+    async def test_version_mismatch_cannot_qualify_identity(self):
+        report, code = await self._run(
+            self.IdentityAdapter(title="Example Song - Live"),
+            title="Example Song", artist="Example Artist"
+        )
+        self.assertEqual(code, 0)  # Transport worked; the recording identity did not.
+        self.assertEqual(report["status"], "transport_only_identity_unverified")
+        self.assertEqual(report["identity_qualified_count"], 0)
+        self.assertEqual(report["identity_rejected_count"], 1)
+        self.assertEqual(report["results"][0]["identity"]["reason"], "version_mismatch")
