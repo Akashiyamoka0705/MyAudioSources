@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from fastapi import HTTPException
+from starlette.requests import Request
 
 from audio_engine.core import Candidate
 from addon_server import discovery
@@ -28,6 +29,12 @@ class FakeRegistry:
 
     def get(self, source_id):
         return self.adapter if source_id in {"audius", "internet-archive"} else None
+
+
+def request_context(client_ip="testclient"):
+    return Request({"type": "http", "method": "GET", "path": "/discovery/search",
+                    "headers": [], "query_string": b"", "client": (client_ip, 12345),
+                    "server": ("testserver", 443), "scheme": "https"})
 
 
 def candidate(track_id="raw-track-id"):
@@ -57,13 +64,15 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         with discovery._cache_lock:
             discovery._cache.clear()
+        with discovery._rate_lock:
+            discovery._rate_hits.clear()
 
     async def test_search_returns_only_qualified_candidates_with_opaque_ids(self):
         rows = [candidate(), candidate("raw-track-two")]
         fake = FakeRegistry(rows)
         with patch.object(discovery, "registry", fake):
             response = await discovery.discovery_search(
-                q="Song Artist", title="Song", artist="Artist", album="", duration=None, isrc=""
+                request_context=request_context(), q="Song Artist", title="Song", artist="Artist", album="", duration=None, isrc=""
             )
         self.assertEqual(len(response["tracks"]), 2)
         self.assertEqual(fake.last_request.title, "Song")
@@ -80,7 +89,7 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         fake = FakeRegistry([candidate()])
         with patch.object(discovery, "registry", fake):
             search = await discovery.discovery_search(
-                q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
+                request_context=request_context(), q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
             )
             token = search["tracks"][0]["id"]
             with patch.object(discovery, "probe_media_url_async", new=AsyncMock(return_value={
@@ -94,6 +103,13 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["sampleRate"], 44100)
         self.assertEqual(response["bitDepth"], 16)
         self.assertFalse(response["encrypted"])
+
+    async def test_search_rate_limit_is_enforced_per_client(self):
+        with patch.object(discovery, "MAX_SEARCHES_PER_MINUTE", 1):
+            discovery._enforce_search_rate_limit("rate-test-client")
+            with self.assertRaises(HTTPException) as caught:
+                discovery._enforce_search_rate_limit("rate-test-client")
+        self.assertEqual(caught.exception.status_code, 429)
 
     async def test_unknown_or_expired_search_token_is_rejected(self):
         with self.assertRaises(HTTPException) as caught:
