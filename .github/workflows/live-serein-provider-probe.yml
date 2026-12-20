@@ -78,19 +78,19 @@ jobs:
           health = status.get("providerHealth", {})
           outcomes = []
 
-          for provider, instance in (("serein", "alternate"), ("serein", "primary")):
+          for provider, instance in (("serein", "primary"), ("serein", "alternate")):
               # Prefer the known-working alternate. Skip the main endpoint
               # while alternate completes search, stream resolution, and transport.
-              if instance == "primary" and any(
-                  item.get("providerInstance") == "serein.alternate"
+              if instance == "alternate" and any(
+                  item.get("providerInstance") == "serein.primary"
                   and item.get("searchOutcome") == "success"
                   and item.get("streamOutcome") == "success"
                   and item.get("transportOutcome") in {"success", "segment_success"}
                   for item in outcomes
               ):
                   outcomes.append({
-                      "providerInstance": "serein.primary",
-                      "searchOutcome": "skipped_alternate_healthy",
+                      "providerInstance": "serein.alternate",
+                      "searchOutcome": "skipped_primary_healthy",
                       "streamOutcome": "not_attempted",
                       "transportOutcome": "not_attempted",
                       "searchResultCount": 0,
@@ -272,7 +272,7 @@ jobs:
               "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
-              "note": "Serein is probed alternate-first while the main portal is unavailable; the main endpoint remains a fallback. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
+              "note": "Serein is probed main-first; the alternate is checked automatically when main search, stream resolution, or transport fails. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
