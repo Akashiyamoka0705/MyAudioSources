@@ -77,6 +77,18 @@ class DiscoveryRunReportTests(unittest.TestCase):
         report = build_discovery_run_report(result, run_id="partial-run")
         self.assertEqual(report["pipelineStatus"], "partial")
 
+    def test_stream_resolution_failure_makes_run_partial(self):
+        result = {
+            "status": "no_verified_match", "sourceDiagnostics": [{
+                "sourceId": "a", "tier": "discovery", "status": "no_eligible_match",
+                "candidateCount": 2, "resolvedCount": 1, "resolveFailures": 1,
+                "probeCount": 1, "probeFailures": 0, "eligibleCount": 0,
+                "rejectedReasons": {"identity_below_threshold": 1},
+            }],
+        }
+        report = build_discovery_run_report(result, run_id="resolver-partial-run")
+        self.assertEqual(report["pipelineStatus"], "partial")
+
     def test_no_configured_sources_is_blocked(self):
         report = build_discovery_run_report(
             {"status": "no_verified_match", "sourceDiagnostics": []}, run_id="blocked-run",
