@@ -134,7 +134,7 @@ def build_discovery_run_report(
             pipeline_status = "blocked"
         elif search_errors and not search_successes:
             pipeline_status = "failed"
-        elif search_errors:
+        elif search_errors or resolve_failures or probe_failures or range_unverified:
             pipeline_status = "partial"
         else:
             pipeline_status = "completed_without_qualified_sources"
