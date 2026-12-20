@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T10:16:45+00:00",
-  "status": "partial",
-  "inspectedCount": 4,
+  "generatedAt": "2026-12-20T05:55:07+00:00",
+  "status": "completed",
+  "inspectedCount": 3,
   "inspections": [
     {
       "fullName": "aiskendi/pencarimovie-server",
@@ -23,48 +23,12 @@
       "reviewState": "not_approved"
     },
     {
-      "fullName": "abdoprogrammer2011/bitchord-quran-addon",
-      "inspectionStatus": "unavailable",
-      "riskLevel": "unknown",
-      "licenseSpdxId": null,
-      "fileCountInspected": 0,
-      "repositoryFileCount": 0,
-      "hasTests": false,
-      "hasManifestEvidence": false,
-      "findings": [
-        {
-          "code": "inspection_unavailable",
-          "severity": "review",
-          "detail": "http_409"
-        }
-      ],
-      "reviewState": "not_approved"
-    },
-    {
-      "fullName": "candraprasetya/cansic",
-      "inspectionStatus": "completed",
-      "riskLevel": "review",
-      "licenseSpdxId": "GPL-3.0",
-      "fileCountInspected": 6,
-      "repositoryFileCount": 1257,
-      "hasTests": true,
-      "hasManifestEvidence": true,
-      "findings": [
-        {
-          "code": "no_static_flags",
-          "severity": "review",
-          "detail": "No configured static indicators were found; this is not a security or compatibility certification."
-        }
-      ],
-      "reviewState": "not_approved"
-    },
-    {
-      "fullName": "queenofchess089-creator/bitchord-flac-addon",
+      "fullName": "emperorgosu21-coder/archive-lossless",
       "inspectionStatus": "completed",
       "riskLevel": "elevated",
       "licenseSpdxId": null,
       "fileCountInspected": 4,
-      "repositoryFileCount": 5,
+      "repositoryFileCount": 4,
       "hasTests": false,
       "hasManifestEvidence": true,
       "findings": [
@@ -77,6 +41,24 @@
           "code": "tests_not_found",
           "severity": "review",
           "detail": "No obvious test file or test directory was found in the repository tree."
+        }
+      ],
+      "reviewState": "not_approved"
+    },
+    {
+      "fullName": "abdoprogrammer2011/bitchord-quran-addon",
+      "inspectionStatus": "completed",
+      "riskLevel": "elevated",
+      "licenseSpdxId": null,
+      "fileCountInspected": 6,
+      "repositoryFileCount": 16,
+      "hasTests": true,
+      "hasManifestEvidence": true,
+      "findings": [
+        {
+          "code": "license_not_found",
+          "severity": "elevated",
+          "detail": "No repository license identifier or common LICENSE file was found."
         }
       ],
       "reviewState": "not_approved"
