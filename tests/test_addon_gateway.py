@@ -112,7 +112,7 @@ class GatewayDNSPinningTests(unittest.TestCase):
 
 
 class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
-    async def test_alternate_timeout_falls_through_to_primary_instance(self):
+    async def test_primary_timeout_falls_through_to_alternate_instance(self):
         from unittest.mock import AsyncMock
         import httpx
         from addon_server import app as gateway
@@ -129,14 +129,14 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
             patch.object(gateway, "_is_provider_cooling_down", return_value=False),
             patch.object(gateway, "_record_provider_event", new=AsyncMock()) as record,
             patch.object(gateway, "_get_json", new=AsyncMock(side_effect=[
-                httpx.ReadTimeout("alternate timed out"),
+                httpx.ReadTimeout("primary timed out"),
                 {"tracks": [{"id": "track-42", "title": "Test Track"}]},
             ])) as get_json,
         ):
             result = await gateway.search(q="Test Track", provider="serein")
         self.assertEqual(len(result["tracks"]), 1)
         self.assertEqual(_decode_track_id(result["tracks"][0]["id"]),
-                         ("serein", "primary", "track-42"))
+                         ("serein", "alternate", "track-42"))
         self.assertEqual(get_json.await_count, 2)
         self.assertEqual(record.await_count, 2)
 
@@ -166,7 +166,7 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(get_json.await_args.args[0].instance, "alternate")
         self.assertEqual(get_json.await_args.args[0].base_url, "https://serein-alt.gaury.dev/user-b")
 
-    async def test_alternate_first_with_results_prevents_extra_request(self):
+    async def test_primary_first_with_results_prevents_extra_request(self):
         from unittest.mock import AsyncMock
         from addon_server import app as gateway
 
@@ -188,7 +188,7 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
             result = await gateway.search(q="Test Track", provider="serein")
         self.assertEqual(len(result["tracks"]), 1)
         self.assertEqual(_decode_track_id(result["tracks"][0]["id"]),
-                         ("serein", "alternate", "primary-track"))
+                         ("serein", "primary", "primary-track"))
         get_json.assert_awaited_once()
 
 
