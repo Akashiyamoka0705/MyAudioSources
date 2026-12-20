@@ -6,6 +6,7 @@ from starlette.requests import Request
 
 from audio_engine.core import Candidate
 from addon_server import discovery
+from addon_server.app import app
 
 
 class FakeAdapter:
@@ -53,6 +54,15 @@ def candidate(track_id="raw-track-id"):
 
 
 class DiscoveryManifestTests(unittest.TestCase):
+    def test_discovery_routes_are_mounted_without_replacing_root_gateway(self):
+        paths = {route.path for route in app.routes}
+        self.assertIn("/discovery/manifest.json", paths)
+        self.assertIn("/discovery/search", paths)
+        self.assertIn("/discovery/stream/{track_id}", paths)
+        self.assertIn("/manifest.json", paths)
+        self.assertIn("/search", paths)
+        self.assertIn("/stream/{track_id}", paths)
+
     def test_manifest_is_separate_rechord_discovery_addon(self):
         manifest = discovery.discovery_manifest()
         self.assertEqual(manifest["id"], "org.myaudiosources.discovery")
