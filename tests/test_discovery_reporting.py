@@ -64,5 +64,3 @@ class DiscoveryRunReportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_discovery_run_report({}, run_id="")
 
-
-if __ (unittest.main())
