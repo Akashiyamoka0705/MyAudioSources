@@ -34,6 +34,9 @@ class RegistryRoutingTests(unittest.IsolatedAsyncioTestCase):
             return {"stream_probe": "unverified"}
         result = await registry.find_best_audio(SearchRequest("Song", title="Song", artist="Artist"), probe)
         self.assertEqual(result["stage"], "curated")
+        self.assertEqual(result["discoveryReport"]["pipelineStatus"], "completed_with_qualified_sources")
+        self.assertEqual(result["discoveryReport"]["selectedSourceId"], "curated")
+        self.assertNotIn("https://cdn.example/audio", str(result["discoveryReport"]))
         self.assertEqual(discovery.search_calls, 1)
         self.assertEqual(curated.search_calls, 1)
         self.assertEqual(last.search_calls, 0)
@@ -50,6 +53,8 @@ class RegistryRoutingTests(unittest.IsolatedAsyncioTestCase):
             return {"integrity": "verified_flac", "stream_probe": "range_supported"}
         result = await registry.find_best_audio(SearchRequest("Song", title="Song", artist="Artist"), probe)
         self.assertEqual(result["stage"], "discovery")
+        self.assertEqual(result["discoveryReport"]["selectedSourceId"], "broad")
+        self.assertEqual(result["discoveryReport"]["sourceTiers"]["curated"]["attemptedSources"], 0)
         self.assertEqual(curated.search_calls, 0)
         self.assertEqual(last.search_calls, 0)
 
