@@ -116,9 +116,13 @@ def match_score(request: SearchRequest, candidate: Candidate):
 def evidence_quality(candidate: Candidate):
     evidence = candidate.evidence
     integrity = evidence.get("integrity")
-    if integrity == "verified_flac": return 5, "payload_verified_flac"
-    if integrity == "verified_lossy": return 3, "payload_verified_lossy"
-    if integrity == "valid_media_container": return 2, "container_verified_codec_unknown"
+    if integrity == "verified_flac": return 5, "flac_streaminfo_verified"
+    if integrity == "verified_lossy": return 3, "mp3_frame_headers_verified"
+    if integrity == "valid_media_container":
+        codec = str(evidence.get("detected_codec") or "")
+        if codec:
+            return 2, "codec_signature_detected_unverified"
+        return 2, "container_verified_codec_unknown"
     if evidence.get("stream_probe") == "range_supported": return 1, "stream_reachable_range_supported_codec_unknown"
     if candidate.stream_url: return 0, "stream_url_unverified"
     return -1, "no_stream"

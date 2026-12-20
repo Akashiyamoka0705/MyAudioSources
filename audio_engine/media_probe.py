@@ -353,6 +353,99 @@ def probe_dash_manifest_segments(manifest_url: str) -> dict:
     }
 
 
+_MP3_BITRATES_MPEG1 = {
+    1: (0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448),
+    2: (0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384),
+    3: (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320),
+}
+_MP3_BITRATES_MPEG2 = {
+    1: (0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256),
+    2: (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160),
+    3: (0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160),
+}
+
+
+def _parse_mp3_frame_header(data: bytes, offset: int) -> dict | None:
+    if offset < 0 or offset + 4 > len(data):
+        return None
+    b0, b1, b2, b3 = data[offset:offset + 4]
+    if b0 != 0xFF or (b1 & 0xE0) != 0xE0:
+        return None
+    version_id = (b1 >> 3) & 0x03
+    layer_id = (b1 >> 1) & 0x03
+    bitrate_index = (b2 >> 4) & 0x0F
+    sample_index = (b2 >> 2) & 0x03
+    padding = (b2 >> 1) & 0x01
+    if version_id == 1 or layer_id == 0 or bitrate_index in (0, 15) or sample_index == 3:
+        return None
+    layer = 4 - layer_id
+    bitrate_table = _MP3_BITRATES_MPEG1 if version_id == 3 else _MP3_BITRATES_MPEG2
+    bitrate_kbps = bitrate_table[layer][bitrate_index]
+    if bitrate_kbps <= 0:
+        return None
+    sample_rate = (44100, 48000, 32000)[sample_index]
+    if version_id == 2:
+        sample_rate //= 2
+    elif version_id == 0:
+        sample_rate //= 4
+    if layer == 1:
+        frame_length = (12 * bitrate_kbps * 1000 // sample_rate + padding) * 4
+    elif layer == 3 and version_id == 3:
+        frame_length = 144 * bitrate_kbps * 1000 // sample_rate + padding
+    else:
+        frame_length = 72 * bitrate_kbps * 1000 // sample_rate + padding
+    channel_mode = (b3 >> 6) & 0x03
+    return {
+        "version_id": version_id,
+        "layer": layer,
+        "bitrate_kbps": bitrate_kbps,
+        "sample_rate": sample_rate,
+        "channels": 1 if channel_mode == 3 else 2,
+        "frame_length": frame_length,
+    }
+
+
+def _inspect_mp3(data: bytes) -> dict | None:
+    has_id3 = data.startswith(b"ID3")
+    start = 0
+    if has_id3:
+        if len(data) < 10 or any(value & 0x80 for value in data[6:10]):
+            return {"integrity": "valid_media_container", "detected_codec": "mp3"}
+        tag_size = ((data[6] & 0x7F) << 21) | ((data[7] & 0x7F) << 14) | ((data[8] & 0x7F) << 7) | (data[9] & 0x7F)
+        start = 10 + tag_size + (10 if data[5] & 0x10 else 0)
+        if start >= len(data) - 4:
+            return {"integrity": "valid_media_container", "detected_codec": "mp3"}
+
+    scan_end = min(len(data) - 3, start + 4096)
+    for offset in range(start, max(start, scan_end)):
+        first = _parse_mp3_frame_header(data, offset)
+        if first is None:
+            continue
+        second_offset = offset + first["frame_length"]
+        second = _parse_mp3_frame_header(data, second_offset)
+        same_stream = (
+            second is not None
+            and second["version_id"] == first["version_id"]
+            and second["layer"] == first["layer"]
+            and second["sample_rate"] == first["sample_rate"]
+        )
+        result = {
+            "integrity": "verified_lossy" if same_stream else "valid_media_container",
+            "detected_codec": "mp3",
+            "sample_rate": first["sample_rate"],
+            "channels": first["channels"],
+            "frame_bitrate_kbps": first["bitrate_kbps"],
+            "mpeg_version": {3: "1", 2: "2", 0: "2.5"}[first["version_id"]],
+            "layer": first["layer"],
+        }
+        if same_stream:
+            result["verified_frame_headers"] = 2
+        return result
+    if has_id3:
+        return {"integrity": "valid_media_container", "detected_codec": "mp3"}
+    return None
+
+
 def inspect_media_prefix(data: bytes) -> dict:
     if data.startswith(b"fLaC") and len(data) >= 42:
         header = data[4:8]
@@ -367,8 +460,9 @@ def inspect_media_prefix(data: bytes) -> dict:
                     "total_samples": packed & ((1 << 36) - 1)}
         return {"integrity": "valid_media_container", "detected_codec": "flac",
                 "codec_details": "streaminfo_missing_or_incomplete"}
-    if data.startswith(b"ID3") or (len(data) >= 2 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0):
-        return {"integrity": "valid_media_container", "detected_codec": "mp3"}
+    mp3 = _inspect_mp3(data)
+    if mp3 is not None:
+        return mp3
     if data.startswith(b"OggS"):
         return {"integrity": "valid_media_container", "detected_container": "ogg"}
     if len(data) >= 12 and data[4:8] == b"ftyp":

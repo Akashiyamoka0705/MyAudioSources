@@ -191,6 +191,26 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
                 discovery._require_public_https(url)
             self.assertEqual(caught.exception.status_code, 502)
 
+    async def test_mp3_stream_is_labeled_lossy_only_after_frame_header_verification(self):
+        item = candidate()
+        item.evidence.update({"integrity": "verified_lossy", "detected_codec": "mp3"})
+        fake = FakeRegistry([item])
+        with patch.object(discovery, "registry", fake):
+            search = await discovery.discovery_search(
+                request_context=request_context("mp3-test"), q="Song", title="Song", artist="Artist",
+                album="", duration=None, isrc=""
+            )
+            with patch.object(discovery, "probe_media_url_async", new=AsyncMock(return_value={
+                "integrity": "verified_lossy", "detected_codec": "mp3", "detected_container": "mp3",
+                "sample_rate": 44100, "channels": 2,
+            })), patch.object(discovery, "probe_media_range_async",
+                              new=AsyncMock(return_value={"status": "range_supported"})):
+                response = await discovery.discovery_stream(search["tracks"][0]["id"])
+        self.assertEqual(response["audioQuality"], "LOSSY")
+        self.assertIn("frame headers verified", response["quality"])
+        self.assertEqual(response["sampleRate"], 44100)
+        self.assertEqual(response["channels"], 2)
+
     async def test_unknown_or_expired_search_token_is_rejected(self):
         with self.assertRaises(HTTPException) as caught:
             await discovery.discovery_stream("0" * 32)

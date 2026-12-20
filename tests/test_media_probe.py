@@ -77,6 +77,34 @@ class MediaProbeTests(unittest.TestCase):
 
     def test_mp3_signature_detected_from_bytes(self):
         self.assertEqual(inspect_media_prefix(b"ID3" + bytes(32))["detected_codec"], "mp3")
+    def test_mp3_consecutive_frame_headers_verify_lossy_codec_and_properties(self):
+        # MPEG-1 Layer III, 128 kbps, 44.1 kHz, joint stereo.
+        header = bytes.fromhex("FF FB 90 64")
+        frame_length = 417
+        frame = header + bytes(frame_length - len(header))
+        result = inspect_media_prefix(frame + frame)
+        self.assertEqual(result["integrity"], "verified_lossy")
+        self.assertEqual(result["detected_codec"], "mp3")
+        self.assertEqual(result["sample_rate"], 44100)
+        self.assertEqual(result["channels"], 2)
+        self.assertEqual(result["frame_bitrate_kbps"], 128)
+        self.assertEqual(result["verified_frame_headers"], 2)
+
+    def test_mp3_id3_tag_is_skipped_before_frame_validation(self):
+        header = bytes.fromhex("FF FB 90 64")
+        frame = header + bytes(417 - len(header))
+        id3 = b"ID3" + bytes([4, 0, 0, 0, 0, 0, 0])
+        result = inspect_media_prefix(id3 + frame + frame)
+        self.assertEqual(result["integrity"], "verified_lossy")
+        self.assertEqual(result["detected_codec"], "mp3")
+
+    def test_mp3_single_frame_is_not_promoted_to_verified_lossy(self):
+        header = bytes.fromhex("FF FB 90 64")
+        frame = header + bytes(417 - len(header))
+        result = inspect_media_prefix(frame)
+        self.assertEqual(result["integrity"], "valid_media_container")
+        self.assertEqual(result["detected_codec"], "mp3")
+
     def test_unknown_prefix_is_not_promoted(self):
         self.assertEqual(inspect_media_prefix(b"not audio")["integrity"], "unknown")
     def test_rejects_non_https_and_credentials(self):
