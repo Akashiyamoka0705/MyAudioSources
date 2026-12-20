@@ -127,3 +127,8 @@ Serein remains primary. Muzo remains the existing last curated fallback. No chan
 ### Release-aware candidate tie-breaking
 
 The core matcher now records an album similarity score when both the request and provider candidate supply an album. This value is not added to the recording identity score and is never an eligibility condition. Ranking consults it only after measured media quality, transport evidence, and recording-match score are tied, allowing the requested album edition to win without excluding the same recording from a compilation or reissue. Regression tests cover both exact-album preference and continued compilation eligibility.
+
+
+### Identity-aware experimental source qualification
+
+The shared Audius and Internet Archive smoke-report runner now separates recording identity from transport reachability. A manual run can supply an expected title and artist (plus optional duration and ISRC); only then does the report apply the core identity matcher and explicit version/ISRC contradiction gates. Reports distinguish `identity_and_transport_qualified` from `transport_only_identity_unverified`. Omitting expected title/artist never upgrades a reachable stream into a recording match. Both states remain bounded diagnostics only: neither proves full-file integrity, rights, sustained playback, or ReChord playback/seeking. Manual workflow inputs expose these expected metadata fields, and regression tests cover unverified identity, a qualified match, and a live/studio version mismatch. Audius and Internet Archive remain experimental and unregistered.
