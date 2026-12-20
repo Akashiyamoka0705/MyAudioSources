@@ -126,11 +126,20 @@ def build_discovery_run_report(
     }
 
     status = result.get("status")
-    pipeline_status = (
-        "completed_with_qualified_sources" if status == "match_found"
-        else "completed_without_qualified_sources" if status == "no_verified_match"
-        else "partial"
-    )
+    if status == "match_found":
+        pipeline_status = "completed_with_qualified_sources"
+    elif status == "no_verified_match":
+        configured_total = sum(item["configuredSources"] for item in source_tiers.values())
+        if not diagnostics and configured_total == 0:
+            pipeline_status = "blocked"
+        elif search_errors and not search_successes:
+            pipeline_status = "failed"
+        elif search_errors:
+            pipeline_status = "partial"
+        else:
+            pipeline_status = "completed_without_qualified_sources"
+    else:
+        pipeline_status = "partial"
     timestamp = generated_at or datetime.now(timezone.utc)
     if timestamp.tzinfo is None:
         timestamp = timestamp.replace(tzinfo=timezone.utc)
