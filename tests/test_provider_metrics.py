@@ -17,7 +17,7 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
         )
         await gateway._record_provider_event(upstream, "search_success", 120)
         await gateway._record_provider_event(upstream, "search_empty", 80)
-        await gateway._record_provider_event(upstream, "stream_error", 200)
+        await gateway._record_provider_event(upstream, "stream_error", 200, "upstream_timeout")
 
         row = gateway.app.state.provider_metrics["providers"]["serein.alternate"]
         self.assertEqual(row["searchAttempts"], 2)
@@ -25,6 +25,8 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row["searchEmpty"], 1)
         self.assertEqual(row["streamAttempts"], 1)
         self.assertEqual(row["streamErrors"], 1)
+        self.assertEqual(row["errorCodeCounts"], {"upstream_timeout": 1})
+        self.assertEqual(row["lastErrorCode"], "upstream_timeout")
         self.assertEqual(row["avgSearchResponseMs"], 100.0)
         self.assertNotIn("query", row)
         self.assertNotIn("track", row)
