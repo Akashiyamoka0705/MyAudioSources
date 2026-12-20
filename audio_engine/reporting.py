@@ -135,7 +135,9 @@ def build_discovery_run_report(
     if timestamp.tzinfo is None:
         timestamp = timestamp.replace(tzinfo=timezone.utc)
     provider_health = {"status": "not_checked", "checkedInstances": 0}
-    return {
+    selected_candidate = result.get("selected")
+    selected_source_id = getattr(selected_candidate, "source_id", None)
+    report = {
         "schemaVersion": 1,
         "runId": run_id,
         "generatedAtUtc": timestamp.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
@@ -146,3 +148,6 @@ def build_discovery_run_report(
         "providerHealth": provider_health,
         "promotion": {"decision": "not_evaluated"},
     }
+    if isinstance(selected_source_id, str) and selected_source_id:
+        report["selectedSourceId"] = selected_source_id[:80]
+    return report
