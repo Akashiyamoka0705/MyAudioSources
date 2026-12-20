@@ -62,6 +62,16 @@ class FakeNoMatchRegistry:
                 "discoveryReport": {"pipelineStatus": self.pipeline_status}}
 
 
+class DiscoverySmokeWorkflowTests(unittest.TestCase):
+    def test_live_discovery_smoke_follows_successful_deployment_check(self):
+        from pathlib import Path
+        workflow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "discovery-rechord-endpoint-smoke.yml"
+        content = workflow.read_text(encoding="utf-8")
+        self.assertIn("workflow_run:", content)
+        self.assertIn('"Deployed gateway smoke check"', content)
+        self.assertIn("github.event.workflow_run.conclusion == 'success'", content)
+
+
 class DiscoveryManifestTests(unittest.IsolatedAsyncioTestCase):
     def test_discovery_routes_are_mounted_without_replacing_root_gateway(self):
         paths = {route.path for route in app.routes}
