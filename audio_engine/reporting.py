@@ -37,6 +37,7 @@ def build_discovery_run_report(
     run_id: str,
     trigger: str = "manual",
     generated_at: datetime | None = None,
+    configured_sources: Mapping[str, Sequence[str]] | None = None,
 ) -> dict[str, Any]:
     """Build a schema-v1 report from find_best_audio output.
 
@@ -54,11 +55,14 @@ def build_discovery_run_report(
     source_tiers = {}
     for tier, rows in by_tier.items():
         qualified = [row for row in rows if int(row.get("eligibleCount", 0) or 0) > 0]
+        configured_ids = configured_sources.get(tier, ()) if isinstance(configured_sources, Mapping) else ()
+        configured_ids = [str(value)[:80] for value in configured_ids if isinstance(value, str) and value]
+        attempted_ids = {str(row.get("sourceId", ""))[:80] for row in rows if row.get("sourceId")}
         source_tiers[tier] = {
-            "configuredSources": len(rows),
+            "configuredSources": len(set(configured_ids)) if configured_sources is not None else len(rows),
             "attemptedSources": len(rows),
             "qualifiedSources": len(qualified),
-            "sourceIds": sorted({str(row.get("sourceId", ""))[:80] for row in rows if row.get("sourceId")}),
+            "sourceIds": sorted(set(configured_ids) | attempted_ids),
         }
 
     candidate_count = sum(max(0, int(row.get("candidateCount", 0) or 0)) for row in diagnostics)
