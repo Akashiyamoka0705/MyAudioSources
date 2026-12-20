@@ -25,3 +25,5 @@ services:
         sync: false
       - key: MUSICBRAINZ_REDIS_URL
         sync: false
+      - key: AGENT_REPORT_TOKEN
+        sync: false
