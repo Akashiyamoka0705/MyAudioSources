@@ -67,6 +67,13 @@ def build_discovery_run_report(
     probe_count = sum(max(0, int(row.get("probeCount", 0) or 0)) for row in diagnostics)
     probe_failures = sum(max(0, int(row.get("probeFailures", 0) or 0)) for row in diagnostics)
     eligible_count = sum(max(0, int(row.get("eligibleCount", 0) or 0)) for row in diagnostics)
+    identity_passed = sum(max(0, int(row.get("identityQualifiedCount", 0) or 0)) for row in diagnostics)
+    identity_rejected = sum(max(0, int(row.get("identityRejectedCount", 0) or 0)) for row in diagnostics)
+    quality_inputs = sum(max(0, int(row.get("qualityEvidenceCount", 0) or 0)) for row in diagnostics)
+    quality_passed = sum(max(0, int(row.get("qualityQualifiedCount", 0) or 0)) for row in diagnostics)
+    quality_rejected = sum(max(0, int(row.get("qualityRejectedCount", 0) or 0)) for row in diagnostics)
+    range_supported = sum(max(0, int(row.get("rangeSupportedCount", 0) or 0)) for row in diagnostics)
+    range_ignored = sum(max(0, int(row.get("rangeIgnoredCount", 0) or 0)) for row in diagnostics)
     search_errors = sum(row.get("status") == "search_error" for row in diagnostics)
     search_successes = len(diagnostics) - search_errors
 
@@ -79,14 +86,11 @@ def build_discovery_run_report(
                     reasons[key[:80]] = reasons.get(key[:80], 0) + value
 
     search_status = "passed" if search_successes else ("failed" if search_errors else "no_candidates")
-    identity_rejected = reasons.get("identity_below_threshold", 0) + reasons.get("metadata_conflict", 0) + reasons.get("metadata_ambiguous", 0)
-    identity_passed = max(0, candidate_count - identity_rejected)
-    identity_status = "passed" if identity_passed else ("rejected" if candidate_count else "no_candidates")
+    identity_status = "passed" if identity_passed else ("rejected" if identity_rejected else "no_candidates")
     resolution_status = "passed" if resolved_count else ("failed" if resolve_failures else "no_candidates")
     media_passed = max(0, probe_count - probe_failures)
     media_status = "passed" if media_passed else ("failed" if probe_failures else "not_tested")
-    quality_rejected = reasons.get("media_unverified", 0)
-    quality_status = "passed" if eligible_count else ("rejected" if candidate_count else "no_candidates")
+    quality_status = "passed" if quality_passed else ("rejected" if quality_rejected else "no_candidates")
 
     selected = []
     for key in ("selected",):
@@ -96,14 +100,6 @@ def build_discovery_run_report(
     alternatives = result.get("alternatives", [])
     if isinstance(alternatives, list):
         selected.extend(alternatives)
-    range_supported = 0
-    range_ignored = 0
-    for item in selected:
-        evidence = getattr(item, "evidence", {})
-        if isinstance(evidence, dict):
-            state = evidence.get("stream_probe")
-            range_supported += state == "range_supported"
-            range_ignored += state == "range_ignored"
     transport_count = range_supported + range_ignored
     transport_status = "passed" if range_supported else ("rejected" if range_ignored else "not_tested")
 
@@ -118,10 +114,16 @@ def build_discovery_run_report(
         "stream_resolution": _stage(resolution_status, candidate_count, resolved_count,
                                      max(0, candidate_count - resolved_count - resolve_failures), resolve_failures),
         "media_inspection": _stage(media_status, probe_count, media_passed, 0, probe_failures),
-        "quality_evidence": _stage(quality_status, candidate_count, eligible_count,
-                                   max(0, candidate_count - eligible_count), 0,
-                                   {"media_unverified": quality_rejected} if quality_rejected else None),
-        "transport_verification": _stage(transport_status, transport_count, range_supported, range_ignored, 0),
+        "quality_evidence": _stage(quality_status, quality_inputs, quality_passed,
+                                   quality_rejected, 0,
+                                   {"media_unverified": reasons.get("media_unverified", 0)}
+                                   if reasons.get("media_unverified", 0) else None),
+        "transport_verification": _stage(
+            transport_status,
+            transport_count + sum(max(0, int(row.get("rangeUnverifiedCount", 0) or 0)) for row in diagnostics),
+            range_supported, range_ignored,
+            sum(max(0, int(row.get("rangeUnverifiedCount", 0) or 0)) for row in diagnostics),
+        ),
         "rechord_compatibility": _stage("not_tested"),
     }
 
