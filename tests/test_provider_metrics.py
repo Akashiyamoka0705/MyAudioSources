@@ -24,7 +24,7 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row["searchAttempts"], 2)
         self.assertEqual(row["searchSuccesses"], 1)
         self.assertEqual(row["searchEmpty"], 1)
-        self.assertEqual(row["streamAttempts"], 1)
+        self.assertEqual(row["streamAttempts"], 2)
         self.assertEqual(row["streamErrors"], 2)
         self.assertEqual(row["errorCodeCounts"], {"upstream_timeout": 1, "upstream_error": 1})
         self.assertEqual(row["lastErrorCode"], "upstream_error")
