@@ -581,11 +581,14 @@ async def status():
         try:
             manifest_data = await _get_json(upstream, "/manifest.json")
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
-                         "host": upstream.host, "manifest": "ok",
+                         "host": upstream.host, "manifest": "ok", "manifestErrorCode": None,
                          "name": str(manifest_data.get("name", ""))[:80]})
-        except (httpx.HTTPError, ValueError, OSError):
+        except (httpx.HTTPError, ValueError, OSError, asyncio.TimeoutError) as exc:
+            # Expose only a bounded diagnostic code. Never return exception text,
+            # private manifest paths, response bodies, or credentials.
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
-                         "host": upstream.host, "manifest": "unavailable"})
+                         "host": upstream.host, "manifest": "unavailable",
+                         "manifestErrorCode": _safe_upstream_error_code(exc)})
     database = getattr(app.state, "provider_database", _read_local_database())
     return {
         "providers": rows,
