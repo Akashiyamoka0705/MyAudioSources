@@ -74,8 +74,12 @@ class LocalAgentHeartbeatTests(unittest.IsolatedAsyncioTestCase):
                 headers={"Authorization": "Bearer test-secret"},
             )
             second = await self.request(
-                "POST", "/agent/heartbeat", json=invalid_measurement,
-                headers={"Authorization": "Bearer test-secret"},
+                "POST", "/agent/heartbeat",
+                content=__import__("json").dumps(invalid_measurement, allow_nan=True),
+                headers={
+                    "Authorization": "Bearer test-secret",
+                    "Content-Type": "application/json",
+                },
             )
         self.assertEqual(first.status_code, 400)
         self.assertEqual(second.status_code, 400)
