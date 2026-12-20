@@ -79,23 +79,8 @@ jobs:
           outcomes = []
 
           for provider, instance in (("serein", "primary"), ("serein", "alternate")):
-              # Prefer the known-working alternate. Skip the main endpoint
-              # while alternate completes search, stream resolution, and transport.
-              if instance == "alternate" and any(
-                  item.get("providerInstance") == "serein.primary"
-                  and item.get("searchOutcome") == "success"
-                  and item.get("streamOutcome") == "success"
-                  and item.get("transportOutcome") in {"success", "segment_success"}
-                  for item in outcomes
-              ):
-                  outcomes.append({
-                      "providerInstance": "serein.alternate",
-                      "searchOutcome": "skipped_primary_healthy",
-                      "streamOutcome": "not_attempted",
-                      "transportOutcome": "not_attempted",
-                      "searchResultCount": 0,
-                  })
-                  continue
+              # Probe both configured instances on every monitor run.
+              # This is diagnostic-only and does not alter production routing priority.
               if (provider, instance) not in configured:
                   outcomes.append({
                       "providerInstance": provider + "." + instance,
@@ -272,7 +257,7 @@ jobs:
               "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
-              "note": "Serein is probed main-first; the alternate is checked automatically when main search, stream resolution, or transport fails. The run passes if either instance completes all three stages, so a partial primary success cannot mask a fully working alternate. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
+              "note": "Both configured Serein instances are probed independently on every monitor run, even when the primary succeeds. This is diagnostic-only and does not change production routing priority (primary first, alternate fallback). The run passes if either instance completes search, stream resolution, and bounded transport inspection. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
