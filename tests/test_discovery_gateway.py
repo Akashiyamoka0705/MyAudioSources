@@ -61,7 +61,7 @@ class DiscoveryManifestTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("/discovery/stream/{track_id}", paths)
         self.assertIn("/manifest.json", paths)
         self.assertIn("/search", paths)
-        self.assertIn("/stream/{track_id}", paths)
+        self.assertIn("/stream/{track_id:path}", paths)
 
     async def test_manifest_is_separate_rechord_discovery_addon(self):
         manifest = await discovery.discovery_manifest()
