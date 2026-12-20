@@ -176,15 +176,14 @@ def _is_provider_cooling_down(upstream: "Upstream", now: float | None = None) ->
 
 
 def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
-    """Prefer the working Serein alternate, then main, then Muzo.
+    """Try Serein main first and automatically fall back to alternate on error/empty results.
 
-    The main Serein portal is currently unavailable. Keeping it as a fallback
-    allows automatic recovery if it returns, without making every search wait
-    on the known-down endpoint. Muzo remains last to protect its search credits.
+    Muzo remains last to protect its search credits. Health history never
+    permanently changes configured priority; each request can recover to main.
     """
     priority = {
-        ("serein", "alternate"): 0,
-        ("serein", "primary"): 1,
+        ("serein", "primary"): 0,
+        ("serein", "alternate"): 1,
         ("muzo", "primary"): 2,
     }
     original = {_metric_key(item): index for index, item in enumerate(upstreams)}
