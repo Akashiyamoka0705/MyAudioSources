@@ -145,7 +145,7 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         fake = FakeRegistry([candidate()])
         with patch.object(discovery, "registry", fake):
             search = await discovery.discovery_search(
-                q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
+                request_context=request_context(), q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
             )
             with patch.object(discovery, "probe_media_url_async", new=AsyncMock(return_value={
                 "integrity": "unknown", "detected_codec": "", "detected_container": "",
