@@ -69,6 +69,7 @@ jobs:
             --artist "$EXPECTED_ARTIST" \
             --album "$EXPECTED_ALBUM" \
             --max-candidates 5 \
+            --metadata-enrichment \
             --output discovery-run-report.json
       - name: Add sanitized discovery outcome to job summary
         if: always()
