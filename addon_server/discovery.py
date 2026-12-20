@@ -10,12 +10,13 @@ from __future__ import annotations
 import asyncio
 import threading
 import time
+from collections import deque
 from collections import OrderedDict
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from audio_engine import (
     AudiusSourceAdapter,
@@ -31,6 +32,8 @@ from audio_engine.media_range_probe import probe_media_range_async
 MAX_CANDIDATES_PER_SOURCE = 5
 CACHE_TTL_SECONDS = 30 * 60
 MAX_CACHED_TRACKS = 500
+MAX_SEARCHES_PER_MINUTE = 15
+MAX_SEARCH_CLIENTS = 1000
 
 router = APIRouter()
 
@@ -58,6 +61,9 @@ registry.register(_LimitedAdapter(InternetArchiveSourceAdapter()))
 
 _cache: OrderedDict[str, tuple[Candidate, float]] = OrderedDict()
 _cache_lock = threading.Lock()
+_rate_hits: dict[str, deque[float]] = {}
+_rate_lock = threading.Lock()
+_search_semaphore = asyncio.Semaphore(4)
 
 
 def _cache_candidate(candidate: Candidate) -> str:
@@ -82,6 +88,21 @@ def _get_cached_candidate(token: str) -> Candidate:
             raise HTTPException(status_code=404, detail="Discovery result expired or unknown")
         _cache.move_to_end(token)
         return item[0]
+
+
+def _enforce_search_rate_limit(client_key: str) -> None:
+    """Apply a small per-client in-memory limit; never persist client addresses."""
+    now = time.monotonic()
+    key = (client_key or "unknown")[:100]
+    with _rate_lock:
+        if key not in _rate_hits and len(_rate_hits) >= MAX_SEARCH_CLIENTS:
+            _rate_hits.pop(next(iter(_rate_hits)))
+        hits = _rate_hits.setdefault(key, deque())
+        while hits and now - hits[0] >= 60:
+            hits.popleft()
+        if len(hits) >= MAX_SEARCHES_PER_MINUTE:
+            raise HTTPException(status_code=429, detail="Discovery search rate limit exceeded")
+        hits.append(now)
 
 
 def _audio_quality(integrity: str) -> str:
@@ -141,6 +162,7 @@ async def discovery_manifest():
 
 @router.get("/search")
 async def discovery_search(
+    request_context: Request,
     q: str = Query(..., min_length=1, max_length=300),
     title: str = Query("", max_length=300),
     artist: str = Query("", max_length=300),
@@ -152,7 +174,9 @@ async def discovery_search(
     query = q.strip()
     if not query:
         raise HTTPException(status_code=400, detail="Search query is required")
-    request = SearchRequest(
+    client_key = request_context.client.host if request_context.client else "unknown"
+    _enforce_search_rate_limit(client_key)
+    search_request = SearchRequest(
         query=query,
         title=title.strip() or query,
         artist=artist.strip(),
@@ -161,12 +185,13 @@ async def discovery_search(
         isrc=isrc.strip().upper(),
     )
     try:
-        result = await registry.find_best_audio(
-            request,
+        async with _search_semaphore:
+            result = await registry.find_best_audio(
+                search_request,
             probe_candidate=_probe_candidate,
-            report_trigger="live",
-            report_run_id="rechord-" + uuid4().hex,
-        )
+                report_trigger="live",
+                report_run_id="rechord-" + uuid4().hex,
+            )
     except HTTPException:
         raise
     except Exception as exc:
