@@ -66,7 +66,6 @@ def build_discovery_run_report(
     resolve_failures = sum(max(0, int(row.get("resolveFailures", 0) or 0)) for row in diagnostics)
     probe_count = sum(max(0, int(row.get("probeCount", 0) or 0)) for row in diagnostics)
     probe_failures = sum(max(0, int(row.get("probeFailures", 0) or 0)) for row in diagnostics)
-    eligible_count = sum(max(0, int(row.get("eligibleCount", 0) or 0)) for row in diagnostics)
     identity_passed = sum(max(0, int(row.get("identityQualifiedCount", 0) or 0)) for row in diagnostics)
     identity_rejected = sum(max(0, int(row.get("identityRejectedCount", 0) or 0)) for row in diagnostics)
     quality_inputs = sum(max(0, int(row.get("qualityEvidenceCount", 0) or 0)) for row in diagnostics)
@@ -92,16 +91,14 @@ def build_discovery_run_report(
     media_status = "passed" if media_passed else ("failed" if probe_failures else "not_tested")
     quality_status = "passed" if quality_passed else ("rejected" if quality_rejected else "no_candidates")
 
-    selected = []
-    for key in ("selected",):
-        item = result.get(key)
-        if item is not None:
-            selected.append(item)
-    alternatives = result.get("alternatives", [])
-    if isinstance(alternatives, list):
-        selected.extend(alternatives)
-    transport_count = range_supported + range_ignored
-    transport_status = "passed" if range_supported else ("rejected" if range_ignored else "not_tested")
+    range_unverified = sum(max(0, int(row.get("rangeUnverifiedCount", 0) or 0)) for row in diagnostics)
+    transport_count = range_supported + range_ignored + range_unverified
+    transport_status = (
+        "passed" if range_supported
+        else "rejected" if range_ignored
+        else "failed" if range_unverified
+        else "not_tested"
+    )
 
     stages = {
         "candidate_discovery": _stage("not_tested"),
@@ -119,10 +116,7 @@ def build_discovery_run_report(
                                    {"media_unverified": reasons.get("media_unverified", 0)}
                                    if reasons.get("media_unverified", 0) else None),
         "transport_verification": _stage(
-            transport_status,
-            transport_count + sum(max(0, int(row.get("rangeUnverifiedCount", 0) or 0)) for row in diagnostics),
-            range_supported, range_ignored,
-            sum(max(0, int(row.get("rangeUnverifiedCount", 0) or 0)) for row in diagnostics),
+            transport_status, transport_count, range_supported, range_ignored, range_unverified,
         ),
         "rechord_compatibility": _stage("not_tested"),
     }
