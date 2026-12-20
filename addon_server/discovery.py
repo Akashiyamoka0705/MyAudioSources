@@ -195,7 +195,10 @@ async def discovery_search(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=502, detail="Discovery search is temporarily unavailable") from exc
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "discovery_search_internal_error", "errorType": type(exc).__name__},
+        ) from exc
 
     candidates = []
     selected = result.get("selected")
