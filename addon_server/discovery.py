@@ -195,7 +195,10 @@ async def discovery_search(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=502, detail="Discovery search is temporarily unavailable") from exc
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "discovery_search_internal_error", "errorType": type(exc).__name__},
+        ) from exc
 
     candidates = []
     selected = result.get("selected")
@@ -204,7 +207,23 @@ async def discovery_search(
     else:
         report = result.get("discoveryReport", {})
         if isinstance(report, dict) and report.get("pipelineStatus") in {"failed", "partial", "blocked"}:
-            raise HTTPException(status_code=503, detail="Discovery sources are temporarily unavailable")
+            stages = report.get("stages", {}) if isinstance(report.get("stages"), dict) else {}
+            detail = {
+                "code": "discovery_sources_unavailable",
+                "pipelineStatus": report.get("pipelineStatus"),
+            }
+            for key, output_key in (
+                ("catalog_search", "catalogSearch"),
+                ("stream_resolution", "streamResolution"),
+                ("media_inspection", "mediaInspection"),
+                ("transport_verification", "transportVerification"),
+            ):
+                stage = stages.get(key, {}) if isinstance(stages.get(key), dict) else {}
+                detail[output_key] = {
+                    "status": stage.get("status", "unknown"),
+                    "failedCount": int(stage.get("failedCount", 0) or 0),
+                }
+            raise HTTPException(status_code=503, detail=detail)
     alternatives = result.get("alternatives", [])
     if isinstance(alternatives, list):
         candidates.extend(item for item in alternatives if isinstance(item, Candidate))
