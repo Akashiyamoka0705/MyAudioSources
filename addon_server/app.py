@@ -91,8 +91,10 @@ def _safe_upstream_error_code(exc: BaseException) -> str:
         "upstream_json_invalid": "upstream_json_invalid",
         "upstream_json_root_invalid": "upstream_json_invalid",
         "upstream_response_too_large": "upstream_response_too_large",
+        "upstream_dns_failed": "upstream_dns_error",
         "upstream_dns_no_addresses": "upstream_dns_error",
         "upstream_dns_invalid_address": "upstream_dns_error",
+        "upstream_tls_failed": "upstream_tls_error",
         "upstream_connect_failed": "upstream_connect_error",
         "upstream_request_failed": "upstream_network_error",
     }
@@ -407,7 +409,28 @@ def _get_json_sync(url: str, params: dict[str, str] | None = None) -> dict[str, 
         if exc.code in (301, 302, 303, 307, 308):
             raise ValueError("upstream_redirect_refused") from exc
         raise ValueError(f"upstream_http_{exc.code}") from exc
-    except (urllib.error.URLError, OSError) as exc:
+    except urllib.error.URLError as exc:
+        # urllib wraps socket/TLS failures in URLError. Preserve only a
+        # coarse diagnostic class; never expose the reason or remote details.
+        reason = exc.reason
+        if isinstance(reason, socket.gaierror):
+            raise ValueError("upstream_dns_failed") from exc
+        if isinstance(reason, ssl.SSLError):
+            raise ValueError("upstream_tls_failed") from exc
+        if isinstance(reason, (TimeoutError, socket.timeout)):
+            raise TimeoutError("upstream_timeout") from exc
+        if isinstance(reason, ConnectionError):
+            raise ValueError("upstream_connect_failed") from exc
+        raise ValueError("upstream_request_failed") from exc
+    except ssl.SSLError as exc:
+        raise ValueError("upstream_tls_failed") from exc
+    except (TimeoutError, socket.timeout):
+        raise
+    except OSError as exc:
+        if isinstance(exc, socket.gaierror):
+            raise ValueError("upstream_dns_failed") from exc
+        if isinstance(exc, ConnectionError):
+            raise ValueError("upstream_connect_failed") from exc
         raise ValueError("upstream_request_failed") from exc
     if len(body) > MAX_JSON_BYTES:
         raise ValueError("upstream_response_too_large")
