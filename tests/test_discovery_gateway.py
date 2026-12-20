@@ -150,6 +150,8 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
                     artist="Artist", album="", duration=None, isrc=""
                 )
         self.assertEqual(caught.exception.status_code, 503)
+        self.assertEqual(caught.exception.detail["code"], "discovery_sources_unavailable")
+        self.assertEqual(caught.exception.detail["pipelineStatus"], "failed")
 
     async def test_search_rate_limit_is_enforced_per_client(self):
         with patch.object(discovery, "MAX_SEARCHES_PER_MINUTE", 1):
