@@ -689,7 +689,8 @@ def _validated_agent_report(payload: Any) -> dict[str, Any]:
     safe_storage: dict[str, float] = {}
     for key in ("total_gib", "used_gib", "free_gib", "free_percent", "threshold_gib"):
         value = storage.get(key)
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or value < 0 or value > 1_000_000 or not math.isfinite(float(value))):
             raise HTTPException(status_code=400, detail="Invalid storage measurement")
         if value < 0 or value > 1_000_000:
             raise HTTPException(status_code=400, detail="Storage measurement out of range")
@@ -741,11 +742,13 @@ async def agent_heartbeat(request: Request):
                 raise HTTPException(status_code=413, detail="Agent report too large")
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="Invalid content length") from exc
-    body = await request.body()
-    if len(body) > AGENT_MAX_BODY_BYTES:
-        raise HTTPException(status_code=413, detail="Agent report too large")
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > AGENT_MAX_BODY_BYTES:
+            raise HTTPException(status_code=413, detail="Agent report too large")
     try:
-        payload = json.loads(body)
+        payload = json.loads(bytes(body))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise HTTPException(status_code=400, detail="Invalid JSON report") from exc
     report = _validated_agent_report(payload)
