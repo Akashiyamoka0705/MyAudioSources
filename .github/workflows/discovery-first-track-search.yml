@@ -1,6 +1,15 @@
 name: Discovery-first track search and stream qualification
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "audio_engine/core.py"
+      - "audio_engine/registry.py"
+      - "audio_engine/reporting.py"
+      - "scripts/run_discovery_search.py"
+      - ".github/workflows/discovery-first-track-search.yml"
   workflow_dispatch:
     inputs:
       query:
