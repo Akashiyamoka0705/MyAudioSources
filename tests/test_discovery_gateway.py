@@ -53,7 +53,7 @@ def candidate(track_id="raw-track-id"):
     return item
 
 
-class DiscoveryManifestTests(unittest.TestCase):
+class DiscoveryManifestTests(unittest.IsolatedAsyncioTestCase):
     def test_discovery_routes_are_mounted_without_replacing_root_gateway(self):
         paths = {route.path for route in app.routes}
         self.assertIn("/discovery/manifest.json", paths)
@@ -63,8 +63,8 @@ class DiscoveryManifestTests(unittest.TestCase):
         self.assertIn("/search", paths)
         self.assertIn("/stream/{track_id}", paths)
 
-    def test_manifest_is_separate_rechord_discovery_addon(self):
-        manifest = discovery.discovery_manifest()
+    async def test_manifest_is_separate_rechord_discovery_addon(self):
+        manifest = await discovery.discovery_manifest()
         self.assertEqual(manifest["id"], "org.myaudiosources.discovery")
         self.assertEqual(manifest["resources"], ["search", "stream"])
         self.assertTrue(manifest["searchMetadata"])
