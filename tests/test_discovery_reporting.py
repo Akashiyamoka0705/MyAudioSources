@@ -50,11 +50,56 @@ class DiscoveryRunReportTests(unittest.TestCase):
                 "rangeSupportedCount": 0, "rangeIgnoredCount": 0, "rangeUnverifiedCount": 0,
             }],
         }
-        report = build_discovery_run_report(result, run_id="empty-run")
+        report = build_discovery_run_report(
+            result, run_id="empty-run",
+            configured_sources={"discovery": ["source-empty"], "curated": ["curated-source"], "last_resort": []},
+        )
         self.assertEqual(report["pipelineStatus"], "completed_without_qualified_sources")
+        self.assertEqual(report["sourceTiers"]["curated"]["configuredSources"], 1)
+        self.assertEqual(report["sourceTiers"]["curated"]["attemptedSources"], 0)
         self.assertEqual(report["stages"]["catalog_search"]["status"], "passed")
         self.assertEqual(report["stages"]["recording_identity"]["status"], "no_candidates")
         self.assertEqual(report["providerHealth"]["status"], "not_checked")
+
+    def test_total_search_outage_is_failed_not_empty_catalog(self):
+        result = {
+            "status": "no_verified_match", "sourceDiagnostics": [
+                {"sourceId": "a", "tier": "discovery", "status": "search_error"},
+                {"sourceId": "b", "tier": "last_resort", "status": "search_error"},
+            ],
+        }
+        report = build_discovery_run_report(result, run_id="outage-run")
+        self.assertEqual(report["pipelineStatus"], "failed")
+        self.assertEqual(report["stages"]["catalog_search"]["status"], "failed")
+
+    def test_partial_source_outage_is_not_reported_as_complete(self):
+        result = {
+            "status": "no_verified_match", "sourceDiagnostics": [
+                {"sourceId": "a", "tier": "discovery", "status": "no_candidates"},
+                {"sourceId": "b", "tier": "last_resort", "status": "search_error"},
+            ],
+        }
+        report = build_discovery_run_report(result, run_id="partial-run")
+        self.assertEqual(report["pipelineStatus"], "partial")
+
+    def test_stream_resolution_failure_makes_run_partial(self):
+        result = {
+            "status": "no_verified_match", "sourceDiagnostics": [{
+                "sourceId": "a", "tier": "discovery", "status": "no_eligible_match",
+                "candidateCount": 2, "resolvedCount": 1, "resolveFailures": 1,
+                "probeCount": 1, "probeFailures": 0, "eligibleCount": 0,
+                "rejectedReasons": {"identity_below_threshold": 1},
+            }],
+        }
+        report = build_discovery_run_report(result, run_id="resolver-partial-run")
+        self.assertEqual(report["pipelineStatus"], "partial")
+
+    def test_no_configured_sources_is_blocked(self):
+        report = build_discovery_run_report(
+            {"status": "no_verified_match", "sourceDiagnostics": []}, run_id="blocked-run",
+            configured_sources={"discovery": [], "curated": [], "last_resort": []},
+        )
+        self.assertEqual(report["pipelineStatus"], "blocked")
 
     def test_unexecuted_gates_are_explicitly_not_tested(self):
         report = build_discovery_run_report(

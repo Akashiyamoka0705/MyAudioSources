@@ -43,6 +43,7 @@ class AudioDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(diag["resolveFailures"], 1)
         self.assertEqual(diag["probeCount"], 0)
         self.assertEqual(diag["rejectedReasons"]["no_stream_url"], 1)
+        self.assertNotIn("media_unverified", diag["rejectedReasons"])
 
     async def test_probe_failure_is_distinguished_and_candidate_is_rejected(self):
         adapter = FakeAdapter("probe", rows=[{"id": "1", "title": "Song", "artist": "Artist"}])

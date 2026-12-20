@@ -142,3 +142,27 @@ The latest manual qualification runs were:
 - Internet Archive run #50585000677: three candidates were returned and all three failed the expected recording-identity check. No media streams were resolved or probed.
 
 Operational decision: do not optimize Internet Archive catalog recall or expand its smoke-test matrix at this stage. Keep it as a low-priority optional backup for older album material, behind the existing provider path, and never let it bypass identity, rights-metadata, or media-probe gates. Audius also remains isolated until exact-recording matches are demonstrated. Engineering priority stays on the Serein-first production path, Muzo fallback reliability, provider health reporting, and automated failure recovery. The production gateway order remains unchanged: Serein primary, Muzo fallback.
+
+
+### Discovery-first runtime milestone (2026-12-20)
+
+The project priority has now been explicitly reset to finish the independent search/discovery/stream engine before integrating the known-provider fallback system.
+
+Implemented in PR #9 (merged as `4d5ff5738b3740e220bb76fcafd653ba319cc53b`):
+
+- `SourceRegistry.find_best_audio()` now attaches a privacy-safe, versioned discovery-run report to every result.
+- Per-source diagnostics distinguish search, identity, stream resolution, media evidence, and byte-range outcomes.
+- `scripts/run_discovery_search.py` runs Audius as the experimental discovery tier and Internet Archive only as last resort, with at most five candidates per source and bounded prefix/non-zero Range probes.
+- A scheduled/manual canary workflow records stage-level results as an artifact.
+- Reports deliberately mark source-repository discovery, policy review, static adapter review, connector qualification, and real ReChord compatibility as `not_tested` until those separate gates actually run.
+
+First live canary: Actions run [#50627808450](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50627808450). Both catalog searches completed, four candidates were evaluated, three streams resolved, three bounded media probes completed, and all three non-zero Range probes succeeded. None passed the requested Yellow/Coldplay recording-identity gate. This is a successful technical pipeline run with no qualified recording match; it is not a production source qualification.
+
+Next gates:
+1. Improve catalog search recall while retaining the strict identity gate.
+2. Demonstrate at least one exact recording match from the discovery tier.
+3. Repeat bounded media and Range verification on that exact match.
+4. Complete real ReChord playback and seeking qualification before production promotion.
+5. Only after the discovery-first path is reliable, integrate Serein/Muzo as the separate known-provider fallback layer. Do not change their existing production order during this milestone.
+
+PR #10 adds more accurate empty/outage/partial status semantics, separates unresolved streams from failed media probes, and adds a bounded second Audius query variant.
