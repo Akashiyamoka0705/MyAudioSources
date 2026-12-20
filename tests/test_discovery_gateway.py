@@ -113,7 +113,7 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["audioQuality"], "LOSSLESS")
         self.assertEqual(response["sampleRate"], 44100)
         self.assertEqual(response["bitDepth"], 16)
-        self.assertFalse(response["encrypted"])
+        self.assertNotIn("encrypted", response)
 
     async def test_search_rate_limit_is_enforced_per_client(self):
         with patch.object(discovery, "MAX_SEARCHES_PER_MINUTE", 1):
