@@ -50,9 +50,32 @@ async def check(args) -> dict:
             )
             response.raise_for_status()
             payload = response.json()
-        except Exception:
-            report["search"] = "unavailable"
-            report["failureCode"] = "discovery_search_unavailable"
+        except httpx.HTTPStatusError as exc:
+            report["search"] = "http_error"
+            report["searchHttpStatus"] = exc.response.status_code
+            report["failureCode"] = "discovery_search_http_error"
+            try:
+                error_payload = exc.response.json()
+                detail = error_payload.get("detail") if isinstance(error_payload, dict) else None
+                if isinstance(detail, dict):
+                    report["pipelineStatus"] = detail.get("pipelineStatus")
+                    report["stageDiagnostics"] = {
+                        key: detail[key] for key in (
+                            "catalogSearch", "streamResolution", "mediaInspection", "transportVerification"
+                        ) if key in detail
+                    }
+            except (ValueError, TypeError):
+                pass
+            return report
+        except httpx.RequestError as exc:
+            report["search"] = "transport_error"
+            report["failureCode"] = "discovery_search_transport_error"
+            report["errorType"] = type(exc).__name__
+            return report
+        except Exception as exc:
+            report["search"] = "invalid_response"
+            report["failureCode"] = "discovery_search_invalid_response"
+            report["errorType"] = type(exc).__name__
             return report
 
         tracks = payload.get("tracks", []) if isinstance(payload, dict) else []
