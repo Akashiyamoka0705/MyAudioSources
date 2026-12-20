@@ -82,9 +82,11 @@ class SourceRegistry:
             minimum_match=minimum_match,
             metadata_enricher=metadata_enricher,
         )
+        configured = {tier: [adapter.source_id for adapter in self.adapters_for(tier)] for tier in VALID_TIERS}
         result["discoveryReport"] = build_discovery_run_report(
             result,
             run_id=report_run_id or str(uuid4()),
             trigger=report_trigger,
+            configured_sources=configured,
         )
         return result
