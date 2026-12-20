@@ -146,6 +146,17 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
                 discovery._enforce_search_rate_limit("rate-test-client")
         self.assertEqual(caught.exception.status_code, 429)
 
+    async def test_media_url_must_be_public_https_without_credentials_or_custom_port(self):
+        for url in (
+            "http://cdn.example/audio",
+            "https://user:pass@cdn.example/audio",
+            "https://cdn.example:8443/audio",
+            "https://cdn.example/audio#fragment",
+        ):
+            with self.subTest(url=url), self.assertRaises(HTTPException) as caught:
+                discovery._require_public_https(url)
+            self.assertEqual(caught.exception.status_code, 502)
+
     async def test_unknown_or_expired_search_token_is_rejected(self):
         with self.assertRaises(HTTPException) as caught:
             await discovery.discovery_stream("0" * 32)
