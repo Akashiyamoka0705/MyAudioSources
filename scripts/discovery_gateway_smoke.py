@@ -58,6 +58,8 @@ async def check(args) -> dict:
                 error_payload = exc.response.json()
                 detail = error_payload.get("detail") if isinstance(error_payload, dict) else None
                 if isinstance(detail, dict):
+                    report["detailCode"] = detail.get("code")
+                    report["errorType"] = detail.get("errorType")
                     report["pipelineStatus"] = detail.get("pipelineStatus")
                     report["stageDiagnostics"] = {
                         key: detail[key] for key in (
