@@ -6,6 +6,7 @@ third-party code. Adapters must be registered by trusted application code.
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable
+from uuid import uuid4
 
 from .core import SourceAdapter
 
@@ -62,10 +63,17 @@ class SourceRegistry:
                      for adapter in self._adapters.values())
 
     async def find_best_audio(self, request, probe_candidate=None, minimum_match: float = 0.78,
-                              metadata_enricher=None):
-        """Run the registered source tiers, optionally corroborating candidates with metadata."""
+                              metadata_enricher=None, report_trigger: str = "manual",
+                              report_run_id: str | None = None):
+        """Search the registered tiers and attach a privacy-safe evidence report.
+
+        Reporting is additive: selected candidate ranking and fallback order are
+        unchanged. Callers can persist the returned discoveryReport separately.
+        """
         from .core import find_best_audio
-        return await find_best_audio(
+        from .reporting import build_discovery_run_report
+
+        result = await find_best_audio(
             request,
             self.adapters_for("discovery"),
             self.adapters_for("curated"),
@@ -74,3 +82,9 @@ class SourceRegistry:
             minimum_match=minimum_match,
             metadata_enricher=metadata_enricher,
         )
+        result["discoveryReport"] = build_discovery_run_report(
+            result,
+            run_id=report_run_id or str(uuid4()),
+            trigger=report_trigger,
+        )
+        return result
