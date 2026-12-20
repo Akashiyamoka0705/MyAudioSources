@@ -63,11 +63,11 @@ class LocalAgentHeartbeatTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("warnings", status.json())
         self.assertNotIn("required_directories", status.json())
 
-    async def test_rejects_invalid_schema_and_nonfinite_storage(self):
+    async def test_rejects_invalid_schema_and_out_of_range_storage(self):
         invalid_schema = self.report()
         invalid_schema["schema_version"] = 2
         invalid_measurement = self.report()
-        invalid_measurement["storage"]["free_gib"] = float("nan")
+        invalid_measurement["storage"]["free_gib"] = 1_000_001
         with patch.dict(os.environ, {"AGENT_REPORT_TOKEN": "test-secret"}):
             first = await self.request(
                 "POST", "/agent/heartbeat", json=invalid_schema,
