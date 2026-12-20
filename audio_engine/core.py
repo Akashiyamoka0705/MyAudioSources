@@ -246,13 +246,14 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                     quality_ok = int(candidate.evidence.get("qualityRank", -1)) >= 1
                     diagnostic["qualityQualifiedCount"] += int(quality_ok)
                     diagnostic["qualityRejectedCount"] += int(not quality_ok)
-                range_state = candidate.evidence.get("stream_probe")
-                if range_state == "range_supported":
-                    diagnostic["rangeSupportedCount"] += 1
-                elif range_state == "range_ignored":
-                    diagnostic["rangeIgnoredCount"] += 1
-                else:
-                    diagnostic["rangeUnverifiedCount"] += 1
+                if candidate.stream_url:
+                    range_state = candidate.evidence.get("stream_probe")
+                    if range_state == "range_supported":
+                        diagnostic["rangeSupportedCount"] += 1
+                    elif range_state == "range_ignored":
+                        diagnostic["rangeIgnoredCount"] += 1
+                    else:
+                        diagnostic["rangeUnverifiedCount"] += 1
             for candidate in output:
                 if candidate.evidence.get("eligible"):
                     continue
