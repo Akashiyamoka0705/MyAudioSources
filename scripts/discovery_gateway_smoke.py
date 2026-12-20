@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""Sanitized live smoke test for the isolated ReChord discovery endpoint."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import sys
+from urllib.parse import urlsplit
+
+import httpx
+
+
+DEFAULT_BASE_URL = "https://myaudiosources-rechord.onrender.com"
+
+
+async def check(args) -> dict:
+    base = args.base_url.rstrip("/")
+    report = {
+        "manifest": "not_checked",
+        "search": "not_checked",
+        "qualifiedResults": 0,
+        "stream": "not_tested",
+        "outcome": "failed",
+    }
+    timeout = httpx.Timeout(90.0, connect=20.0)
+    async with httpx.AsyncClient(timeout=timeout, follow_redirects=False) as client:
+        try:
+            response = await client.get(base + "/discovery/manifest.json")
+            response.raise_for_status()
+            manifest = response.json()
+        except Exception:
+            report["failureCode"] = "discovery_manifest_unavailable"
+            return report
+        if (manifest.get("id") != "org.myaudiosources.discovery"
+                or "search" not in manifest.get("resources", [])
+                or "stream" not in manifest.get("resources", [])
+                or manifest.get("searchMetadata") is not True):
+            report["manifest"] = "invalid"
+            report["failureCode"] = "discovery_manifest_contract_invalid"
+            return report
+        report["manifest"] = "ok"
+
+        try:
+            response = await client.get(
+                base + "/discovery/search",
+                params={"q": args.query, "title": args.title, "artist": args.artist},
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except Exception:
+            report["search"] = "unavailable"
+            report["failureCode"] = "discovery_search_unavailable"
+            return report
+
+        tracks = payload.get("tracks", []) if isinstance(payload, dict) else []
+        if not isinstance(tracks, list):
+            report["search"] = "invalid"
+            report["failureCode"] = "discovery_search_contract_invalid"
+            return report
+        report["search"] = "ok"
+        report["qualifiedResults"] = len(tracks)
+        if not tracks:
+            report["outcome"] = "no_qualified_match"
+            return report
+
+        first = tracks[0]
+        token = first.get("id") if isinstance(first, dict) else None
+        if not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{32}", token):
+            report["failureCode"] = "discovery_track_id_invalid"
+            return report
+        try:
+            response = await client.get(base + "/discovery/stream/" + token)
+            response.raise_for_status()
+            stream = response.json()
+        except Exception:
+            report["stream"] = "unavailable"
+            report["failureCode"] = "discovery_stream_unavailable"
+            return report
+
+        url = stream.get("url") if isinstance(stream, dict) else None
+        parsed = urlsplit(url) if isinstance(url, str) else None
+        if (not parsed or parsed.scheme != "https" or not parsed.hostname
+                or parsed.username or parsed.password):
+            report["stream"] = "invalid"
+            report["failureCode"] = "discovery_stream_url_invalid"
+            return report
+        report["stream"] = "ok"
+        report["format"] = str(stream.get("format", "unknown"))[:40]
+        report["audioQuality"] = str(stream.get("audioQuality", "UNKNOWN"))[:20]
+        report["outcome"] = "qualified_stream"
+        return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base-url", default=os.environ.get("MYAUDIOSOURCES_BASE_URL", DEFAULT_BASE_URL))
+    parser.add_argument("--query", default="Yellow Coldplay")
+    parser.add_argument("--title", default="Yellow")
+    parser.add_argument("--artist", default="Coldplay")
+    args = parser.parse_args()
+    result = asyncio.run(check(args))
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 1 if result.get("outcome") == "failed" else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
