@@ -21,6 +21,9 @@ class DiscoveryRunReportTests(unittest.TestCase):
                 "resolvedCount": 2, "probeCount": 2, "probeFailures": 0,
                 "resolveFailures": 1, "eligibleCount": 1, "rejectedCount": 2,
                 "rejectedReasons": {"identity_below_threshold": 1, "media_unverified": 1},
+                "identityQualifiedCount": 2, "identityRejectedCount": 1,
+                "qualityEvidenceCount": 2, "qualityQualifiedCount": 1, "qualityRejectedCount": 1,
+                "rangeSupportedCount": 1, "rangeIgnoredCount": 0, "rangeUnverifiedCount": 1,
             }],
         }
         report = build_discovery_run_report(
@@ -42,6 +45,9 @@ class DiscoveryRunReportTests(unittest.TestCase):
                 "sourceId": "source-empty", "tier": "discovery", "status": "no_candidates",
                 "candidateCount": 0, "resolvedCount": 0, "probeCount": 0,
                 "eligibleCount": 0, "rejectedReasons": {},
+                "identityQualifiedCount": 0, "identityRejectedCount": 0,
+                "qualityEvidenceCount": 0, "qualityQualifiedCount": 0, "qualityRejectedCount": 0,
+                "rangeSupportedCount": 0, "rangeIgnoredCount": 0, "rangeUnverifiedCount": 0,
             }],
         }
         report = build_discovery_run_report(result, run_id="empty-run")
