@@ -1,6 +1,15 @@
 name: Discovery ReChord endpoint smoke test
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "addon_server/app.py"
+      - "addon_server/discovery.py"
+      - "audio_engine/**"
+      - "scripts/discovery_gateway_smoke.py"
+      - ".github/workflows/discovery-rechord-endpoint-smoke.yml"
   workflow_dispatch:
   workflow_run:
     workflows:

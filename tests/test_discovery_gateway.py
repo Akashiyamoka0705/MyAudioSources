@@ -68,6 +68,8 @@ class DiscoverySmokeWorkflowTests(unittest.TestCase):
         workflow = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "discovery-rechord-endpoint-smoke.yml"
         content = workflow.read_text(encoding="utf-8")
         self.assertIn("workflow_run:", content)
+        self.assertIn("  push:", content)
+        self.assertIn('"addon_server/discovery.py"', content)
         self.assertIn('"Deployed gateway smoke check"', content)
         self.assertIn("github.event.workflow_run.conclusion == 'success'", content)
 
