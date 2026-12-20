@@ -4,10 +4,26 @@ on:
   workflow_dispatch:
     inputs:
       query:
-        description: Track, artist, or recording to search on Internet Archive
+        description: Search phrase
         required: true
         type: string
         default: public domain music
+      title:
+        description: Expected exact recording title (enables identity scoring)
+        required: false
+        type: string
+      artist:
+        description: Expected primary artist (required with title for identity scoring)
+        required: false
+        type: string
+      duration:
+        description: Expected duration in seconds (optional)
+        required: false
+        type: string
+      isrc:
+        description: Expected ISRC (optional)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -27,9 +43,18 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
           IA_QUERY: ${{ inputs.query }}
+          EXPECTED_TITLE: ${{ inputs.title }}
+          EXPECTED_ARTIST: ${{ inputs.artist }}
+          EXPECTED_DURATION: ${{ inputs.duration }}
+          EXPECTED_ISRC: ${{ inputs.isrc }}
         run: |
           set -o pipefail
-          python scripts/internet_archive_smoke_test.py --query "$IA_QUERY" | tee internet-archive-smoke-report.json
+          ARGS=(--query "$IA_QUERY")
+          [[ -n "$EXPECTED_TITLE" ]] && ARGS+=(--title "$EXPECTED_TITLE")
+          [[ -n "$EXPECTED_ARTIST" ]] && ARGS+=(--artist "$EXPECTED_ARTIST")
+          [[ -n "$EXPECTED_DURATION" ]] && ARGS+=(--duration "$EXPECTED_DURATION")
+          [[ -n "$EXPECTED_ISRC" ]] && ARGS+=(--isrc "$EXPECTED_ISRC")
+          python scripts/internet_archive_smoke_test.py "${ARGS[@]}" | tee internet-archive-smoke-report.json
       - name: Upload sanitized Internet Archive smoke report
         if: always()
         uses: actions/upload-artifact@v4
