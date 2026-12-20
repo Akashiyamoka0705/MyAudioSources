@@ -1,0 +1,133 @@
+import unittest
+from unittest.mock import AsyncMock, patch
+
+from fastapi import HTTPException
+
+from audio_engine.core import Candidate
+from addon_server import discovery
+
+
+class FakeAdapter:
+    async def resolve(self, candidate):
+        return {"url": "https://cdn.example/audio.flac", "codec": "flac"}
+
+
+class FakeRegistry:
+    def __init__(self, candidates):
+        self.candidates = candidates
+        self.adapter = FakeAdapter()
+        self.last_request = None
+
+    async def find_best_audio(self, request, **kwargs):
+        self.last_request = request
+        return {
+            "status": "match_found",
+            "selected": self.candidates[0],
+            "alternatives": self.candidates[1:],
+        }
+
+    def get(self, source_id):
+        return self.adapter if source_id in {"audius", "internet-archive"} else None
+
+
+def candidate(track_id="raw-track-id"):
+    item = Candidate(
+        "audius", "Audius", "discovery", track_id, "Song", "Artist",
+        "Album", 180, stream_url="https://cdn.example/audio.flac",
+    )
+    item.evidence.update({
+        "integrity": "verified_flac",
+        "detected_codec": "flac",
+        "detected_container": "flac",
+        "stream_probe": "range_supported",
+        "eligible": True,
+    })
+    return item
+
+
+class DiscoveryManifestTests(unittest.TestCase):
+    def test_manifest_is_separate_rechord_discovery_addon(self):
+        manifest = discovery.discovery_manifest()
+        self.assertEqual(manifest["id"], "org.myaudiosources.discovery")
+        self.assertEqual(manifest["resources"], ["search", "stream"])
+        self.assertFalse(manifest["bitchordAuth"])
+
+
+class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        with discovery._cache_lock:
+            discovery._cache.clear()
+
+    async def test_search_returns_only_qualified_candidates_with_opaque_ids(self):
+        rows = [candidate(), candidate("raw-track-two")]
+        fake = FakeRegistry(rows)
+        with patch.object(discovery, "registry", fake):
+            response = await discovery.discovery_search(
+                q="Song Artist", title="Song", artist="Artist", album="", duration=None, isrc=""
+            )
+        self.assertEqual(len(response["tracks"]), 2)
+        self.assertEqual(fake.last_request.title, "Song")
+        self.assertEqual(fake.last_request.artist, "Artist")
+        for row in response["tracks"]:
+            self.assertEqual(len(row["id"]), 32)
+            self.assertNotIn("raw-track", row["id"])
+            self.assertEqual(row["audioQuality"], "LOSSLESS")
+            self.assertEqual(row["format"], "flac")
+            self.assertNotIn("streamURL", row)
+            self.assertNotIn("url", row)
+
+    async def test_stream_re_resolves_and_reprobes_before_returning_url(self):
+        fake = FakeRegistry([candidate()])
+        with patch.object(discovery, "registry", fake):
+            search = await discovery.discovery_search(
+                q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
+            )
+            token = search["tracks"][0]["id"]
+            with patch.object(discovery, "probe_media_url_async", new=AsyncMock(return_value={
+                "integrity": "verified_flac", "detected_codec": "flac",
+                "detected_container": "flac", "sample_rate": 44100, "bit_depth": 16,
+            })), patch.object(discovery, "probe_media_range_async",
+                              new=AsyncMock(return_value={"status": "range_supported"})):
+                response = await discovery.discovery_stream(token)
+        self.assertEqual(response["url"], "https://cdn.example/audio.flac")
+        self.assertEqual(response["audioQuality"], "LOSSLESS")
+        self.assertEqual(response["sampleRate"], 44100)
+        self.assertEqual(response["bitDepth"], 16)
+        self.assertFalse(response["encrypted"])
+
+    async def test_unknown_or_expired_search_token_is_rejected(self):
+        with self.assertRaises(HTTPException) as caught:
+            await discovery.discovery_stream("0" * 32)
+        self.assertEqual(caught.exception.status_code, 404)
+
+    async def test_unsafe_stream_url_is_rejected(self):
+        class UnsafeAdapter:
+            async def resolve(self, candidate):
+                return {"url": "http://cdn.example/audio"}
+        fake = FakeRegistry([candidate()])
+        fake.adapter = UnsafeAdapter()
+        with patch.object(discovery, "registry", fake):
+            search = await discovery.discovery_search(
+                q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
+            )
+            with self.assertRaises(HTTPException) as caught:
+                await discovery.discovery_stream(search["tracks"][0]["id"])
+        self.assertEqual(caught.exception.status_code, 502)
+
+    async def test_stream_fails_closed_if_fresh_media_and_range_evidence_are_insufficient(self):
+        fake = FakeRegistry([candidate()])
+        with patch.object(discovery, "registry", fake):
+            search = await discovery.discovery_search(
+                q="Song", title="Song", artist="Artist", album="", duration=None, isrc=""
+            )
+            with patch.object(discovery, "probe_media_url_async", new=AsyncMock(return_value={
+                "integrity": "unknown", "detected_codec": "", "detected_container": "",
+            })), patch.object(discovery, "probe_media_range_async",
+                              new=AsyncMock(return_value={"status": "range_ignored"})):
+                with self.assertRaises(HTTPException) as caught:
+                    await discovery.discovery_stream(search["tracks"][0]["id"])
+        self.assertEqual(caught.exception.status_code, 502)
+
+
+if __name__ == "__main__":
+    unittest.main()
