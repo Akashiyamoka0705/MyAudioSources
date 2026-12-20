@@ -53,6 +53,30 @@ class AudiusAdapterTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.aclose()
 
+    async def test_search_expands_title_artist_variants_and_deduplicates(self):
+        seen = []
+        def handler(request):
+            query = request.url.params["query"]
+            seen.append(query)
+            if query == "Yellow Coldplay":
+                return httpx.Response(200, json={"data": [
+                    {"id": "loose", "title": "Yellow Submarine", "user": {"name": "Other Artist"}},
+                ]})
+            return httpx.Response(200, json={"data": [
+                {"id": "loose", "title": "Yellow Submarine", "user": {"name": "Other Artist"}},
+                {"id": "exact", "title": "Yellow", "user": {"name": "Coldplay"}, "duration": 269},
+            ]})
+        client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        try:
+            adapter = AudiusSourceAdapter(client)
+            rows = await adapter.search(SearchRequest(
+                query="Yellow Coldplay", title="Yellow", artist="Coldplay"
+            ))
+            self.assertEqual(seen, ["Yellow Coldplay", "Yellow"])
+            self.assertEqual([row["id"] for row in rows], ["exact", "loose"])
+        finally:
+            await client.aclose()
+
     async def test_resolve_uses_official_stream_endpoint_and_declares_not_verifies_mp3(self):
         adapter = AudiusSourceAdapter()
         result = await adapter.resolve(Candidate("audius", "Audius", "discovery", "abc123", "Song"))
