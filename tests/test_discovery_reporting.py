@@ -50,8 +50,13 @@ class DiscoveryRunReportTests(unittest.TestCase):
                 "rangeSupportedCount": 0, "rangeIgnoredCount": 0, "rangeUnverifiedCount": 0,
             }],
         }
-        report = build_discovery_run_report(result, run_id="empty-run")
+        report = build_discovery_run_report(
+            result, run_id="empty-run",
+            configured_sources={"discovery": ["source-empty"], "curated": ["curated-source"], "last_resort": []},
+        )
         self.assertEqual(report["pipelineStatus"], "completed_without_qualified_sources")
+        self.assertEqual(report["sourceTiers"]["curated"]["configuredSources"], 1)
+        self.assertEqual(report["sourceTiers"]["curated"]["attemptedSources"], 0)
         self.assertEqual(report["stages"]["catalog_search"]["status"], "passed")
         self.assertEqual(report["stages"]["recording_identity"]["status"], "no_candidates")
         self.assertEqual(report["providerHealth"]["status"], "not_checked")
