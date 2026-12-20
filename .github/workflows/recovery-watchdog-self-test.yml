@@ -13,14 +13,9 @@ jobs:
   controlled-failure:
     runs-on: ubuntu-latest
     steps:
-      - name: Fail once, then pass on automatic retry
-        env:
-          RUN_ATTEMPT: ${{ github.run_attempt }}
+      - name: TEMPORARY escalation test — fail on every attempt
         run: |
           set -euo pipefail
-          echo "Recovery watchdog self-test; run attempt: ${RUN_ATTEMPT}"
-          if [ "${RUN_ATTEMPT}" = "1" ]; then
-            echo "Intentional first-attempt failure to test the recovery trigger."
-            exit 1
-          fi
-          echo "Automatic retry detected. Self-test passes on retry."
+          echo "Controlled persistent-failure test for the recovery watchdog."
+          echo "This is intentional and must be reverted after the escalation issue is verified."
+          exit 1
