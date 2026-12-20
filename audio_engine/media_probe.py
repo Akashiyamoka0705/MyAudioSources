@@ -264,13 +264,13 @@ def resolve_dash_probe_urls(data: bytes, manifest_url: str) -> dict:
     return {"initialization_url": init_url, "media_url": media_url}
 
 
-def probe_dash_segment_url(url: str, max_bytes: int = 8192) -> dict:
-    """Fetch only a small prefix of one DASH segment; never return its URL."""
-    if max_bytes < 512 or max_bytes > 16384:
+def probe_dash_segment_url(url: str, max_bytes: int = 8192, start_byte: int = 0) -> dict:
+    """Fetch a bounded byte range from one DASH segment; never return its URL."""
+    if max_bytes < 512 or max_bytes > 16384 or start_byte < 0 or start_byte > 16 * 1024 * 1024:
         raise MediaProbeError("invalid_dash_segment_probe_bounds")
     _validate_public_https(url)
     request = Request(url, headers={
-        "Range": f"bytes=0-{max_bytes - 1}",
+        "Range": f"bytes={start_byte}-{start_byte + max_bytes - 1}",
         "Accept": "*/*",
         "User-Agent": USER_AGENT,
     })
@@ -294,24 +294,24 @@ def probe_dash_segment_url(url: str, max_bytes: int = 8192) -> dict:
             raise MediaProbeError("dash_segment_empty")
         if status == 206:
             header = response.headers.get("Content-Range", "")
-            if not header:
-                raise MediaProbeError("dash_segment_content_range_missing")
-            match = re.fullmatch(r"bytes 0-(\d+)/(\d+|\*)", header.strip())
+            match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+|\*)", header.strip())
             if not match:
-                raise MediaProbeError("dash_segment_content_range_malformed_" + re.sub(r"[^0-9A-Za-z*/= -]", "", header)[:48].replace(" ", "_"))
-            if int(match.group(1)) + 1 != len(body):
+                raise MediaProbeError("dash_segment_content_range_malformed")
+            returned_start, returned_end = int(match.group(1)), int(match.group(2))
+            if returned_start != start_byte or returned_end - returned_start + 1 != len(body):
                 raise MediaProbeError("dash_segment_body_length_mismatch")
         info = inspect_media_prefix(body)
         return {
             "http_status": status,
             "bytes_inspected": len(body),
             "range_supported": status == 206,
+            "range_start": start_byte,
+            "range_end": start_byte + len(body) - 1,
             "content_type": response.headers.get("Content-Type", "").split(";", 1)[0][:100],
             "integrity": info.get("integrity", "unknown"),
             "detected_codec": info.get("detected_codec"),
             "detected_container": info.get("detected_container"),
         }
-
 
 
 def probe_dash_manifest_segments(manifest_url: str) -> dict:
@@ -344,10 +344,12 @@ def probe_dash_manifest_segments(manifest_url: str) -> dict:
     urls = resolve_dash_probe_urls(data, manifest_url)
     initialization = probe_dash_segment_url(urls["initialization_url"])
     media = probe_dash_segment_url(urls["media_url"])
+    media_nonzero_range = probe_dash_segment_url(urls["media_url"], max_bytes=4096, start_byte=1024)
     return {
         "status": "segments_probed",
         "initialization": initialization,
         "media": media,
+        "media_nonzero_range": media_nonzero_range,
     }
 
 
