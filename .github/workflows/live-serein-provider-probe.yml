@@ -89,8 +89,8 @@ jobs:
                   for item in outcomes
               ):
                   outcomes.append({
-                      "providerInstance": "serein.alternate",
-                      "searchOutcome": "skipped_primary_healthy",
+                      "providerInstance": "serein.primary",
+                      "searchOutcome": "skipped_alternate_healthy",
                       "streamOutcome": "not_attempted",
                       "transportOutcome": "not_attempted",
                       "searchResultCount": 0,
