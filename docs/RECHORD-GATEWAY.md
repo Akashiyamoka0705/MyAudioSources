@@ -197,7 +197,7 @@ The discovery endpoint currently registers only:
 
 Serein and Muzo are deliberately not registered in this router. They remain in the separate existing gateway until the discovery path is qualified.
 
-Search returns only candidates that pass the recording-identity threshold and bounded media evidence gate. It accepts optional `title`, `artist`, `album`, `duration`, and `isrc` query parameters in addition to `q`. When the ReChord client supports metadata-enabled search, pass the separate title and artist fields; otherwise the complete `q` value is used as the title comparison input, which can be stricter for queries containing both title and artist.
+Search returns only candidates that pass the recording-identity threshold and bounded media evidence gate. Its manifest advertises `searchMetadata: true`, so ReChord sends its separate `title` and `artist` hints alongside `q`. The endpoint also accepts optional `album`, `duration`, and `isrc` parameters for controlled tests. If a client omits title/artist hints, the complete `q` value is used as the title comparison input, which can be stricter for queries containing both title and artist.
 
 Search-result IDs are random, process-local tokens retained for up to 30 minutes. They are not source track IDs and cannot be used to resolve arbitrary catalog items. The endpoint limits each client to 15 searches per minute and caps concurrent discovery runs. The stream route re-resolves the selected public item and repeats bounded media/Range checks before returning its HTTPS URL and only measured codec/container metadata. It never downloads a full track.
 
