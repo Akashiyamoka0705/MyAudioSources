@@ -214,6 +214,8 @@ async def discovery_stream(track_id: str):
         range_state = "range_probe_error"
 
     integrity = str(probe.get("integrity", ""))
+    if integrity not in {"verified_flac", "verified_lossy", "valid_media_container"} and range_state != "range_supported":
+        raise HTTPException(status_code=502, detail="Selected stream no longer meets media qualification")
     codec = str(probe.get("detected_codec") or "")[:40]
     container = str(probe.get("detected_container") or "")[:40]
     if integrity == "verified_flac":
