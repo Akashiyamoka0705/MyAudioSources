@@ -153,3 +153,29 @@ when a diagnostic is needed. The workflow records result count and basic stream
 metadata, but never logs signed media URLs, track titles, identifiers, or
 credentials. It does not download audio bytes and therefore does not prove
 uninterrupted playback or audio-file integrity.
+
+
+## Authenticated local desktop agent
+
+The optional local Windows agent reports health to `POST /agent/heartbeat`.
+Configure a dedicated, randomly generated `AGENT_REPORT_TOKEN` in the Render
+service environment. Do not reuse provider credentials, Google OAuth credentials,
+or a GitHub token. The local agent must send it as
+`Authorization: Bearer <token>` over HTTPS.
+
+The endpoint is separate from all ReChord routes. It accepts only schema-versioned
+health metadata, limits request bodies to 16 KiB, validates timestamps and bounded
+storage measurements, and projects only approved fields. It does not accept file
+uploads, shell commands, paths, provider URLs, media URLs, or credentials. Missing
+server-side token configuration disables reporting; invalid tokens are rejected.
+
+`GET /agent/status` exposes only a coarse latest-heartbeat state, age, agent
+version, and free-storage summary. The current implementation keeps the latest
+heartbeat in Render process memory; it is not durable across service restarts and
+may be unavailable while a free Render instance is asleep. A stale or missing
+heartbeat means the desktop agent is offline or has not reported; it does not
+mean provider discovery or ReChord playback has failed.
+
+The endpoint does not alter provider selection, Google Drive storage, or live
+playback. Configure the same dedicated token privately on the local agent only
+after the endpoint is deployed and verified.
