@@ -1,0 +1,83 @@
+name: Immediate Failure Recovery
+
+on:
+  workflow_run:
+    workflows:
+      - CI
+      - Daily Provider Health Report
+      - Discovery
+      - Gateway Smoke Test
+      - JioSaavn Monitor
+      - Live Serein Provider Probe
+      - Lossless Bridge Monitor
+      - Maintenance
+      - Provider Health Check
+      - Provider Validation
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+concurrency:
+  group: failure-recovery-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retry failed jobs once
+        if: github.event.workflow_run.run_attempt == 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/${GH_REPO}/actions/runs/${RUN_ID}/rerun-failed-jobs"
+          echo "Submitted one automatic retry for failed jobs in run ${RUN_ID}."
+
+      - name: Escalate persistent failure to GitHub issue
+        if: github.event.workflow_run.run_attempt >= 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          WORKFLOW_NAME: ${{ github.event.workflow.name }}
+          BRANCH_NAME: ${{ github.event.workflow_run.head_branch }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          ACTOR: ${{ github.event.workflow_run.actor.login }}
+        run: |
+          set -euo pipefail
+          title="[OpenAI intervention needed] ${WORKFLOW_NAME} failed after automatic retry"
+          body=$(cat <<EOF
+          ## Persistent GitHub Actions failure
+
+          The workflow failed again after GitHub's one automatic retry of failed jobs.
+
+          - **Workflow:** ${WORKFLOW_NAME}
+          - **Run:** [${RUN_ID}](${RUN_URL})
+          - **Branch:** ${BRANCH_NAME}
+          - **Commit:** ${COMMIT_SHA}
+          - **Triggered by:** ${ACTOR}
+          - **Run attempt:** ${{ github.event.workflow_run.run_attempt }}
+
+          ### Requested response
+          Please inspect the failed job and logs, identify whether this is a code/configuration issue or an external dependency/credential issue, and propose a minimal fix.
+
+          ### Safety boundary
+          Do not expose secrets or tokens. Do not rotate credentials, change provider routing, alter production deployment settings, or modify external account permissions automatically. If a GitHub-side code fix is safe, make it in a separate commit/PR and run CI. If user/OpenAI intervention is required (for example OAuth reconnection, secret renewal, or external service access), state the exact required action and evidence.
+
+          This issue is the escalation signal for the connected ChatGPT project audit to investigate promptly.
+          EOF
+          )
+          existing=$(gh issue list --repo "${GH_REPO}" --state open --search "in:title ${title}" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "${GH_REPO}" --body "$body"
+          else
+            gh issue create --repo "${GH_REPO}" --title "$title" --body "$body" --label "bug"
+          fi
