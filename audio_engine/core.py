@@ -260,10 +260,10 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                 reasons = []
                 if not candidate.stream_url:
                     reasons.append("no_stream_url")
+                elif int(candidate.evidence.get("qualityRank", -1)) < 1:
+                    reasons.append("media_unverified")
                 if float(candidate.evidence.get("matchScore", 0)) < minimum_match:
                     reasons.append("identity_below_threshold")
-                if int(candidate.evidence.get("qualityRank", -1)) < 1:
-                    reasons.append("media_unverified")
                 if candidate.evidence.get("metadataConflict"):
                     reasons.append("metadata_conflict")
                 if candidate.evidence.get("metadataAmbiguous"):
