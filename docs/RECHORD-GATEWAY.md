@@ -179,3 +179,26 @@ mean provider discovery or ReChord playback has failed.
 The endpoint does not alter provider selection, Google Drive storage, or live
 playback. Configure the same dedicated token privately on the local agent only
 after the endpoint is deployed and verified.
+
+
+## Discovery-only ReChord staging endpoint
+
+A separate discovery-only add-on is mounted under `/discovery`:
+
+- Manifest: `/discovery/manifest.json`
+- Search: `/discovery/search?q=...`
+- Stream: `/discovery/stream/{opaque-track-id}`
+
+To test this path in ReChord, add the base URL with the `/discovery` suffix. The root `/manifest.json`, `/search`, and `/stream` routes remain the existing known-provider gateway and are not changed by this feature.
+
+The discovery endpoint currently registers only:
+- Audius as the experimental discovery tier.
+- Internet Archive as a last-resort tier, attempted only when Audius has no identity- and media-qualified result.
+
+Serein and Muzo are deliberately not registered in this router. They remain in the separate existing gateway until the discovery path is qualified.
+
+Search returns only candidates that pass the recording-identity threshold and bounded media evidence gate. It accepts optional `title`, `artist`, `album`, `duration`, and `isrc` query parameters in addition to `q`. When the ReChord client supports metadata-enabled search, pass the separate title and artist fields; otherwise the complete `q` value is used as the title comparison input, which can be stricter for queries containing both title and artist.
+
+Search-result IDs are random, process-local tokens retained for up to 30 minutes. They are not source track IDs and cannot be used to resolve arbitrary catalog items. The stream route re-resolves the selected public item and repeats bounded media/Range checks before returning its HTTPS URL and only measured codec/container metadata. It never downloads a full track.
+
+This is a staging/qualification endpoint, not production promotion. A successful search/stream response still requires real ReChord playback and seeking verification before the discovery source can be considered production-qualified.
