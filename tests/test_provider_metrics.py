@@ -116,6 +116,18 @@ class ProviderMetricsTests(unittest.IsolatedAsyncioTestCase):
             "upstream_redirect_refused",
         )
         self.assertEqual(
+            gateway._safe_upstream_error_code(ValueError("upstream_dns_failed")),
+            "upstream_dns_error",
+        )
+        self.assertEqual(
+            gateway._safe_upstream_error_code(ValueError("upstream_tls_failed")),
+            "upstream_tls_error",
+        )
+        self.assertEqual(
+            gateway._safe_upstream_error_code(ValueError("upstream_connect_failed")),
+            "upstream_connect_error",
+        )
+        self.assertEqual(
             gateway._safe_upstream_error_code(ValueError("https://example.invalid/private/token")),
             "upstream_error",
         )
