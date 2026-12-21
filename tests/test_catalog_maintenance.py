@@ -57,6 +57,74 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["updated"],0)
         probe.assert_awaited_once()
 
+    async def test_bounded_discovery_adds_only_revalidated_cc0_references(self):
+        class Discover(Adapter):
+            async def search(self, request):
+                if request.query == "Goldberg Variations":
+                    return [{"id": ident, "title":"Goldberg Variations", "artist":"Test Performer",
+                             "duration":180} for ident in ("123", "124", "125")]
+                return []
+            async def lookup_public_track(self, ident):
+                if ident == ID:
+                    return await super().lookup_public_track(ident)
+                # One candidate drifts; one is qualified. Third is beyond budget.
+                return dict(id=ident, title="Different Song" if ident=="124" else "Goldberg Variations",
+                            artist="Test Performer", duration=180,
+                            file_title="File:Recording.flac")
+        probe=AsyncMock(return_value=PROBE)
+        seek=AsyncMock(return_value={"status":"range_supported"})
+        result=await maintain(self.store,adapter=Discover(),media_probe=probe,range_probe=seek)
+        self.assertEqual(result["record_count"],2)
+        self.assertEqual(result["discovery_attempted"],2)
+        self.assertEqual(result["discovery_added"],1)
+        self.assertEqual(result["discovery_rejected"],1)
+        self.assertEqual(result["unqualified"],0)
+        data,_=self.store.latest()
+        rows=parse_snapshot(data)["records"]
+        self.assertEqual({row["native_id"] for row in rows},{ID,"123"})
+        self.assertTrue(all(row["state"]=="server_qualified" for row in rows))
+        self.assertNotIn("https://",data.decode())
+        self.assertEqual(probe.await_count,2)
+        self.assertEqual(seek.await_count,2)
+
+    async def test_discovery_does_not_write_unreviewed_provider_or_failed_media(self):
+        class Discover(Adapter):
+            async def search(self, request):
+                return [{"id":"123","title":"Goldberg Variations","artist":"Test Performer","duration":180}]
+            async def lookup_public_track(self,ident):
+                if ident == ID:
+                    return await super().lookup_public_track(ident)
+                return dict(id=ident,title="Goldberg Variations",artist="Test Performer",
+                            duration=180,file_title="File:Recording.flac")
+        probe=AsyncMock(return_value=PROBE)
+        seek=AsyncMock(side_effect=[{"status":"range_supported"},{"status":"range_ignored"}])
+        result=await maintain(self.store,adapter=Discover(),media_probe=probe,range_probe=seek)
+        self.assertEqual(result["record_count"],1)
+        self.assertEqual(result["discovery_rejected"],1)
+        private=Discover()
+        private.source_id="han-hires"
+        with self.assertRaisesRegex(RuntimeError,"Only Wikimedia Commons"):
+            await maintain(self.store,adapter=private,media_probe=probe,range_probe=seek)
+        self.assertEqual(parse_snapshot(self.store.latest()[0])["records"][0]["native_id"],ID)
+
+    async def test_discovered_native_references_are_rechecked_when_stale(self):
+        from datetime import datetime, timezone, timedelta
+        from addon_server.audius_catalog import now_text
+        old=(datetime.now(timezone.utc)-timedelta(days=4)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.store.bootstrap()
+        self.store.publish(snapshot_bytes([dict(source_id="wikimedia-commons",native_id="123",
+            title="Test Aria",artist="Test Artist",state="server_qualified",updated_at=old,
+            server_verified_at=old,permitted_access=True,identity="metadata_matched",
+            integrity="verified_flac",codec="flac",sample_rate=96000,bit_depth=24,channels=2,
+            duration_seconds=180,range_support="range_supported")],2))
+        result=await maintain(self.store,adapter=Adapter(),media_probe=AsyncMock(return_value=PROBE),
+                              range_probe=AsyncMock(return_value={"status":"range_supported"}))
+        records=parse_snapshot(self.store.latest()[0])["records"]
+        row=next(row for row in records if row["native_id"]=="123")
+        self.assertGreater(row["server_verified_at"],old)
+        self.assertEqual(result["record_count"],2)
+        self.assertEqual(row["playback_success_count"],0)
+
     async def test_rejected_transport_and_license_do_not_publish(self):
         probe=AsyncMock(return_value=PROBE)
         seek=AsyncMock(return_value={"status":"range_ignored"})
