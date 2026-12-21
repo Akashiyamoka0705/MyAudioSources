@@ -29,7 +29,7 @@ from audio_engine import (
 from audio_engine.media_range_probe import probe_media_range_async
 from audio_engine.core import media_qualification
 from audio_engine.search_diagnostics import public_source_search
-from audio_engine.commercial_metadata import commercial_search
+from audio_engine.commercial_metadata import commercial_search, _musicbrainz_cache
 from audio_engine.metadata import ISRC_RE
 from audio_engine.wikimedia import WikimediaSourceAdapter
 from audio_engine.openverse import OpenverseCatalog, OpenverseError
@@ -232,6 +232,7 @@ async def discovery_search(
                 result = await registry.find_best_audio(
                     search_request,
                     probe_candidate=_probe_candidate,
+                    metadata_enricher=_musicbrainz_cache(),
                     report_trigger="live",
                     report_run_id="rechord-" + uuid4().hex,
                 )
