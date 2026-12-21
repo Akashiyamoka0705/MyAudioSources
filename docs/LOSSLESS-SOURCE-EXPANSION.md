@@ -86,3 +86,18 @@ https://devportal.jamendo.com/api_terms_of_use
 Commercial metadata from iTunes/MusicBrainz remains metadata-only.
 Full mainstream commercial playback still requires an authorized catalog
 or playback integration.
+
+
+### Search-backend overload handling
+
+A bounded diagnostic on 2026-12-21 UTC returned HTTP 200 with
+`cirrussearch-too-busy-error` from the documented simple Commons search API.
+The adapter now treats this as upstream unavailability and suspends text
+search locally for at least five minutes (or longer Retry-After). Native
+file-ID metadata lookups remain subject to the normal shared request budget;
+they are not disabled by a text-search-only overload. HTTP 429/503 and
+maxlag/ratelimited retain whole-API cooldown, honoring Retry-After. There are
+no retries, alternative hosts, or relaxed recording/license gates.
+The process-local cooldown is not a distributed limiter. Live FLAC smoke is
+manual dispatch after recovery rather than on each commit; the existing
+automatic repository tests and private catalog maintenance remain active.

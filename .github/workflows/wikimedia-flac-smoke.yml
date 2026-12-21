@@ -1,11 +1,8 @@
 name: Wikimedia original FLAC validation
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - audio_engine/wikimedia.py
-      - scripts/wikimedia_flac_smoke.py
-      - .github/workflows/wikimedia-flac-smoke.yml
+  # Live qualification is on demand after CirrusSearch recovers.
+  # Repository unit tests remain automatic.
 permissions:
   contents: read
 concurrency:
@@ -22,3 +19,4 @@ jobs:
           python-version: '3.12'
       - run: pip install -r addon_server/requirements.txt
       - run: python -m scripts.wikimedia_flac_smoke
+
