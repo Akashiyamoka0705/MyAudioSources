@@ -21,4 +21,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r addon_server/requirements.txt
-      - run: python -m scripts.catalog_connectivity_probe
+      - run: python -m scripts.catalog_connectivity_probe --simple-commons

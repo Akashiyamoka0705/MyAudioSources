@@ -38,3 +38,13 @@ class CatalogConnectivityProbeTests(unittest.IsolatedAsyncioTestCase):
             result = await probe(client, "internet-archive", SEARCH_URL, ARCHIVE_PARAMS)
         self.assertEqual(result["http_status"], 302)
         self.assertNotIn("private", str(result))
+
+    async def test_simple_search_response_and_unknown_error_codes(self):
+        for payload, expected in (
+                ({"query": {"search": [{"pageid": 1}]}}, "ok"),
+                ({"error": {"code": "https://example.invalid/private"}}, "api_error")):
+            async with httpx.AsyncClient(transport=httpx.MockTransport(
+                    lambda req: httpx.Response(200, json=payload))) as client:
+                result = await probe(client, "wikimedia-commons", COMMONS_API, {"list": "search"})
+            self.assertEqual(result["status"], expected)
+            self.assertNotIn("private", str(result))

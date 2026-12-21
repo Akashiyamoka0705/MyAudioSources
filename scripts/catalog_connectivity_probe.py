@@ -1,9 +1,11 @@
 """Read-only, one-request-per-provider diagnostic; no media or credentials."""
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import socket
+import re
 
 import httpx
 
@@ -30,6 +32,18 @@ COMMONS_CODES = frozenset({
     "missingparam", "unknown_parameter", "permissiondenied", "assertuserfailed",
     "internal_api_error", "invalidtitle", "badtitle",
 })
+
+
+# The diagnostic inputs are fixed public terms, not user searches. Only a
+# bounded machine code composed of identifier characters is emitted.
+def _commons_error_code(value):
+    if isinstance(value, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,47}", value):
+        if value in COMMONS_CODES or value.startswith(("internal_api_error_", "cirrussearch-", "search-")):
+            return value
+        # Unknown codes: only ordinary hyphenated or underscored identifiers.
+        if "-" in value or "_" in value:
+            return value
+    return "other"
 
 
 def _transport_code(exc):
@@ -77,9 +91,9 @@ async def probe(client, source, url, params):
                     err = payload["error"]
                     code = err.get("code") if isinstance(err, dict) else None
                     return {**base, "status": "api_error",
-                            "error_code": code if isinstance(code, str) and code in COMMONS_CODES else "other"}
+                            "error_code": _commons_error_code(code)}
                 query = payload.get("query")
-                rows = query.get("pages") if isinstance(query, dict) else None
+                rows = query.get("search" if "list" in params else "pages") if isinstance(query, dict) else None
                 # A documented empty generator result has batchcomplete and no query.
                 if rows is None and query is None and "batchcomplete" in payload:
                     rows = []
@@ -97,15 +111,26 @@ async def probe(client, source, url, params):
         return {**base, "status": "invalid_json"}
 
 
-async def main():
+async def main(simple_commons=False):
     async with httpx.AsyncClient(timeout=8, trust_env=False, follow_redirects=False) as client:
-        result = await asyncio.gather(
-            probe(client, "wikimedia-commons", COMMONS_API, COMMONS_PARAMS),
-            probe(client, "internet-archive", SEARCH_URL, ARCHIVE_PARAMS),
-        )
+        if simple_commons:
+            # Separate documented search module, no generator or imageinfo.
+            result = [await probe(client, "wikimedia-commons", COMMONS_API, {
+                "action": "query", "format": "json", "formatversion": "2",
+                "list": "search", "srnamespace": "6", "srlimit": "5",
+                "srsearch": "Goldberg Variations", "maxlag": "5",
+            })]
+        else:
+            result = await asyncio.gather(
+                probe(client, "wikimedia-commons", COMMONS_API, COMMONS_PARAMS),
+                probe(client, "internet-archive", SEARCH_URL, ARCHIVE_PARAMS),
+            )
     print(json.dumps({"diagnostic_only": True, "requests": result}, sort_keys=True))
     return 0 if all(row["status"] == "ok" for row in result) else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(asyncio.run(main()))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--simple-commons", action="store_true")
+    args = parser.parse_args()
+    raise SystemExit(asyncio.run(main(args.simple_commons)))
