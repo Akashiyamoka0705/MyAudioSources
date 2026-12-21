@@ -1,3 +1,4 @@
+import asyncio
 import unittest
 from unittest.mock import AsyncMock,patch
 from types import SimpleNamespace
@@ -41,6 +42,67 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["tracks"][0]["sourceTier"],"discovery")
         self.assertEqual(len(result["tracks"][0]["id"]),32)
         self.known.assert_not_awaited()
+
+    async def test_slow_discovery_does_not_block_qualified_fallback(self):
+        async def slow(*args,**kwargs):
+            await asyncio.sleep(10)
+        self.known.return_value={"tracks":[known_row()]}
+        with patch.object(discovery,"search_discovery",side_effect=slow), \
+             patch("addon_server.unified.DISCOVERY_HEAD_START",0.01), \
+             patch("addon_server.unified.DISCOVERY_GRACE",0.02):
+            found=await asyncio.wait_for(self.service.search(context(),req(),"LOSSLESS",""),0.5)
+        self.assertEqual(found["tracks"][0]["sourceTier"],"known_provider")
+        self.known.assert_awaited_once()
+
+    async def test_discovery_wins_within_grace_after_fallback_ready(self):
+        async def slower(*args,**kwargs):
+            await asyncio.sleep(0.03)
+            return {"tracks":[known_row(audioQuality="LOSSLESS")]}
+        self.known.return_value={"tracks":[known_row()]}
+        with patch.object(discovery,"search_discovery",side_effect=slower), \
+             patch.object(discovery,"_get_cached_candidate",return_value=item()), \
+             patch("addon_server.unified.DISCOVERY_HEAD_START",0.001), \
+             patch("addon_server.unified.DISCOVERY_GRACE",0.1):
+            found=await self.service.search(context(),req(),"LOSSLESS","")
+        self.assertEqual(found["tracks"][0]["sourceTier"],"discovery")
+        self.known.assert_awaited_once()
+
+    async def test_duplicate_inflight_searches_share_one_lookup(self):
+        started=asyncio.Event()
+        release=asyncio.Event()
+        async def blocked(**kwargs):
+            started.set()
+            await release.wait()
+            return {"tracks":[known_row()]}
+        self.known.side_effect=blocked
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[]})):
+            first=asyncio.create_task(self.service.search(context(),req(),"",""))
+            await started.wait()
+            second=asyncio.create_task(self.service.search(context(),req(),"",""))
+            await asyncio.sleep(0)
+            first.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await first
+            release.set()
+            result=await second
+        self.assertEqual(result["tracks"][0]["sourceTier"],"known_provider")
+        self.known.assert_awaited_once()
+
+    async def test_global_deadline_reports_unavailable_not_empty(self):
+        async def slow(*args,**kwargs):
+            await asyncio.sleep(10)
+        self.known.side_effect=slow
+        with patch.object(discovery,"search_discovery",side_effect=slow), \
+             patch("addon_server.unified.SEARCH_BUDGET",0.05), \
+             patch("addon_server.unified.DISCOVERY_HEAD_START",0.001):
+            with self.assertRaises(HTTPException) as exc:
+                await asyncio.wait_for(self.service.search(context(),req(),"",""),0.5)
+        self.assertEqual(exc.exception.status_code,503)
+        self.known.side_effect=None
+        self.known.return_value={"tracks":[known_row()]}
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[]})):
+            found=await self.service.search(context(),req(),"","")
+        self.assertEqual(found["tracks"][0]["sourceTier"],"known_provider")
 
     async def test_lossy_discovery_does_not_block_lossless_fallback(self):
         self.known.return_value={"tracks":[known_row()]}

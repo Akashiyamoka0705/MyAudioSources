@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 import os
+import time
 import json
 import re
 from urllib.parse import urlsplit
@@ -34,11 +35,13 @@ def emit_readiness(state):
                          "- Root production activation: **not authorized by this workflow**\n")
 
 
-async def check_fallback(client):
+async def check_fallback(client, *, repeat=False):
     """Check one exact known-provider result without logging credentials or URLs."""
     try:
+        started = time.monotonic()
         search = await client.get(BASE+"/unified/search", params={
             "q": "Yellow Coldplay", "quality": "LOSSLESS"})
+        print(json.dumps({"fallbackSearchSeconds":round(time.monotonic()-started,3)}),flush=True)
         if not search.is_success:
             print(json.dumps({"commercialQuery": "Yellow Coldplay", "http": search.status_code}), flush=True)
             return "fallback_unavailable"
@@ -73,6 +76,22 @@ async def check_fallback(client):
                 or not isinstance(evidence, dict) or evidence.get("status") != "header_verified"
                 or media.get("audioQuality") != "LOSSLESS"):
             return "fallback_media_unverified"
+        if repeat and candidate.get("source") in {"serein.primary", "serein.alternate"}:
+            # One repeat with the same request, not evidence of a cold cache
+            # on a shared deployment. No second media request.
+            started=time.monotonic()
+            again=await client.get(BASE+"/unified/search",params={"q":"Yellow Coldplay","quality":"LOSSLESS"})
+            repeated=again.json().get("tracks",[]) if again.is_success else []
+            if not isinstance(repeated,list):
+                return "identity_or_contract_failed"
+            matched=sum(isinstance(row,dict) and expected_identity("yellow coldplay",row) for row in repeated)
+            print(json.dumps({"repeatSearchSeconds":round(time.monotonic()-started,3),
+                              "repeatHttp":again.status_code,"repeatResultCount":len(repeated),
+                              "repeatExactCount":matched}),flush=True)
+            if matched!=len(repeated):
+                return "identity_or_contract_failed"
+            if not repeated:
+                return "fallback_unavailable"
         return "server_qualified"
     except httpx.HTTPError:
         return "fallback_unavailable"
@@ -89,7 +108,7 @@ async def main(strict=False):
                 catalog=await client.get(BASE+"/discovery/catalog/status")
                 catalog.raise_for_status()
                 receipt=catalog.json()
-                if (r.json().get("id")=="org.myaudiosources.unified" and r.json().get("version")=="0.2.1" and receipt.get("state")=="ready"
+                if (r.json().get("id")=="org.myaudiosources.unified" and r.json().get("version")=="0.2.2" and receipt.get("state")=="ready"
                         and receipt.get("revision",0)>=2 and receipt.get("record_count",0)>=1):
                     print(json.dumps({"manifest":"ok","catalogRevision":receipt["revision"],"catalogRecords":receipt["record_count"]}),flush=True)
                     break
@@ -101,8 +120,10 @@ async def main(strict=False):
             emit_readiness("deployment_or_catalog_not_ready")
             return 1
         try:
+            started=time.monotonic()
             response=await client.get(BASE+"/unified/search",params={
                 "q":"Goldberg Variations BWV 988 01 Aria","quality":"LOSSLESS"})
+            print(json.dumps({"discoverySearchSeconds":round(time.monotonic()-started,3)}),flush=True)
             response.raise_for_status()
             rows=response.json().get("tracks",[])
             first=next((row for row in rows if row.get("sourceTier")=="discovery" and row.get("audioQuality")=="LOSSLESS"),None)
@@ -124,7 +145,7 @@ async def main(strict=False):
             if not qualified:
                 emit_readiness("discovery_unqualified")
                 return 1
-            state = await check_fallback(client)
+            state = await check_fallback(client, repeat=True)
             # Availability failures are not deployment incidents. A strict release
             # check fails closed; ordinary monitoring still fails on wrong identity.
             emit_readiness(state)

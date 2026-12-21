@@ -149,16 +149,17 @@ def _browse_lucene(query):
 class IntentLookup:
     """Bounded, metadata-only consensus; never merge cross-catalog IDs."""
 
-    def __init__(self, itunes=None, musicbrainz=None):
+    def __init__(self, itunes=None, musicbrainz=None, *, timeout=7.0):
         self.itunes = itunes
         self.musicbrainz = musicbrainz
+        self.timeout = timeout
 
     async def search(self, query, *, limit=10):
         async def get(adapter, text):
             if not text:
                 return ()
             try:
-                return tuple(await asyncio.wait_for(adapter.search(text, limit=limit), 7.0))
+                return tuple(await asyncio.wait_for(adapter.search(text, limit=limit), self.timeout))
             except Exception:
                 return ()
         batches = await asyncio.gather(

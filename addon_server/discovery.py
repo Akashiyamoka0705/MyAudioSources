@@ -223,7 +223,7 @@ async def discovery_search(
     return await search_discovery(request_context, search_request)
 
 
-async def search_discovery(request_context, search_request):
+async def search_discovery(request_context, search_request, *, deadline=None):
     client_key = request_context.client.host if request_context.client else "unknown"
     _enforce_search_rate_limit(client_key)
     try:
@@ -240,6 +240,7 @@ async def search_discovery(request_context, search_request):
                     metadata_enricher=_musicbrainz_cache(),
                     report_trigger="live",
                     report_run_id="rechord-" + uuid4().hex,
+                    **({"deadline":deadline} if deadline is not None else {}),
                 )
             finally:
                 catalog_task.reset(context)
