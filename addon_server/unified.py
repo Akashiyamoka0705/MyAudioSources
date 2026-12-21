@@ -15,6 +15,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from audio_engine.core import Candidate, SearchRequest, match_score
+from audio_engine.known_media import verify_known_media
 from . import discovery
 
 ORDER=(("serein","primary"),("serein","alternate"),("muzo","primary"))
@@ -95,10 +96,11 @@ class Entry:
 
 
 class Unified:
-    def __init__(self, known_search, known_stream, configured):
+    def __init__(self, known_search, known_stream, configured, media_verifier=verify_known_media):
         self.known_search=known_search
         self.known_stream=known_stream
         self.configured=configured
+        self.media_verifier=media_verifier
         self.entries=OrderedDict()
         self.lock=threading.Lock()
         self.semaphore=asyncio.Semaphore(3)
@@ -195,19 +197,39 @@ class Unified:
                 raise HTTPException(503,"No qualified result; one or more sources unavailable")
             return {"tracks":[]}
 
-    async def _resolve_known(self, ident, quality, atmos):
+    async def _resolve_known(self, ident, quality, atmos, identity):
         response=await asyncio.wait_for(self.known_stream(ident,quality=quality,atmos=atmos),STREAM_BUDGET)
         payload=json.loads(response.body) if hasattr(response,"body") else response
         if not isinstance(payload,dict):
             raise HTTPException(502,"Known provider returned an invalid stream")
         url=discovery._require_public_https(payload.get("url"))
-        # The root provider path remains responsible for its existing protocol.
-        # This route does not assert independent quality evidence for provider streams.
-        # Explicit quality requirements are checked against provider declarations.
+        # Keep existing provider protocol, adding independent bounded evidence.
+        # Unsupported/encrypted streams retain explicit provider-reported status.
         mode=_mode(quality)
         labels=" ".join(str(payload.get(k,"")) for k in ("audioQuality","quality","format","codec")).casefold()
         declared_lossless=("lossless" in labels or bool(re.search(r"\bflac\b|\balac\b",labels))) and not any(
             negative in labels for negative in ("lossy","not lossless","non-lossless","unknown lossless"))
+        evidence=await self.media_verifier(url,identity,payload)
+        if evidence.get("status")=="rejected":
+            raise HTTPException(502,"Provider media failed recording qualification")
+        verified=evidence.get("status")=="header_verified"
+        if verified:
+            measured=evidence.get("quality")
+            if declared_lossless and measured=="LOSSY":
+                raise HTTPException(502,"Provider lossless declaration conflicts with media")
+            if mode in {"lossless","hires","lossy"} and not _quality_ok(mode,measured,
+                    evidence.get("sample_rate"),evidence.get("bit_depth")):
+                raise HTTPException(502,"Provider media does not meet requested quality")
+            if _atmos(atmos) and evidence.get("codec")!="eac3":
+                raise HTTPException(502,"Provider media does not match requested Atmos codec family")
+            # Evidence establishes EAC3 family only, not JOC extensions.
+            if not _atmos(atmos):
+                result={**payload,"url":url,"sourceTier":"known_provider",
+                        "audioQuality":measured,"qualityEvidence":"media_header",
+                        "mediaVerification":evidence}
+                for source,target in (("sample_rate","sampleRate"),("bit_depth","bitDepth"),("channels","channels")):
+                    if type(evidence.get(source)) is int: result[target]=evidence[source]
+                return result
         if mode=="lossless" and not declared_lossless:
             raise HTTPException(502,"Provider did not declare requested lossless quality")
         if mode=="hires" and not (declared_lossless and _quality_ok("hires","LOSSLESS",
@@ -217,7 +239,7 @@ class Unified:
             raise HTTPException(502,"Provider did not declare requested lossy quality")
         if _atmos(atmos) and not any(term in labels for term in ("atmos","eac3-joc","e-ac-3-joc")):
             raise HTTPException(502,"Provider did not declare requested Atmos quality")
-        return {**payload,"url":url,"sourceTier":"known_provider","qualityEvidence":"provider_reported"}
+        return {**payload,"url":url,"sourceTier":"known_provider","qualityEvidence":"provider_reported","mediaVerification":evidence}
 
     async def stream(self, token, quality, atmos):
         entry=self._read(token)
@@ -230,7 +252,7 @@ class Unified:
         async with self.semaphore:
             try:
                 if entry.tier=="known_provider":
-                    return await self._resolve_known(entry.inner_id,quality,atmos)
+                    return await self._resolve_known(entry.inner_id,quality,atmos,entry.identity)
                 if _atmos(atmos) or _mode(quality)=="other": raise HTTPException(502,"Discovery does not support selected quality")
                 payload=await asyncio.wait_for(discovery.discovery_stream(entry.inner_id),STREAM_BUDGET)
                 required=_mode(quality)
@@ -251,7 +273,7 @@ class Unified:
                 if _mode(quality)=="auto" and entry.discovery_quality=="LOSSLESS": quality="LOSSLESS"
                 rows,_=await self._known(identity,quality,atmos,after=entry.position)
                 if rows:
-                    try: return await self._resolve_known(rows[0][0]["id"],quality,atmos)
+                    try: return await self._resolve_known(rows[0][0]["id"],quality,atmos,identity)
                     except Exception: pass
                 raise HTTPException(502,"Selected recording unavailable; no verified identity fallback") from None
 

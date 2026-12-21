@@ -12,6 +12,7 @@ import urllib.parse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .recording_media import mp3_duration_tag, inspect_adts
+from .mp4_audio_init import inspect_mp4_audio_init, has_fragment_prefix
 
 MAX_PREFIX_BYTES = 65536
 TIMEOUT_SECONDS = 8
@@ -252,6 +253,8 @@ def resolve_dash_probe_urls(data: bytes, manifest_url: str) -> dict:
                 raise MediaProbeError("dash_template_value_missing")
             result = substitutions[key]
             if width and key in ("Number", "Time", "Bandwidth"):
+                if len(width)>2 or int(width)>12:
+                    raise MediaProbeError("dash_template_width_unsupported")
                 result = result.zfill(int(width))
             return result
         value = pattern.sub(replace, value).replace(sentinel, "$")
@@ -313,6 +316,7 @@ def probe_dash_segment_url(url: str, max_bytes: int = 8192, start_byte: int = 0)
             "integrity": info.get("integrity", "unknown"),
             "detected_codec": info.get("detected_codec"),
             "detected_container": info.get("detected_container"),
+            **({"audio_init":inspect_mp4_audio_init(body), "fragment_prefix":has_fragment_prefix(body)} if start_byte==0 else {}),
         }
 
 
