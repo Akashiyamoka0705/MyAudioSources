@@ -155,12 +155,15 @@ class Unified:
                     artist=request.artist,quality=quality,atmos=atmos,provider=provider,instance=instance),KNOWN_BUDGET)
                 rows=payload.get("tracks",[]) if isinstance(payload,dict) else []
                 eligible=[]
+                seen_ids=set()
                 for row in rows[:30] if isinstance(rows,list) else []:
                     if not isinstance(row,dict) or row.get("preview_only") is True or row.get("is_preview") is True: continue
                     ident=row.get("id")
                     if not isinstance(ident,str) or len(ident)>1000 or not ident.startswith(f"{provider}.{instance}."): continue
                     item=_candidate(row,provider)
                     if not item.title or not item.artist or match_score(request,item)[0]<.78: continue
+                    if ident in seen_ids: continue
+                    seen_ids.add(ident)
                     eligible.append((row,item,position))
                 if eligible: return eligible,unavailable
             except (HTTPException,TimeoutError,ValueError,OSError):
