@@ -72,10 +72,13 @@ class ITunesMetadataAdapter:
 
 async def commercial_search(request, *, itunes=None, musicbrainz=None):
     async def apple():
-        return await (itunes or ITunesMetadataAdapter()).search(request.query)
+        query = " ".join(part for part in (request.title, request.artist, request.album) if part) or request.query
+        return await (itunes or ITunesMetadataAdapter()).search(query)
     async def mb():
         adapter = musicbrainz or MusicBrainzMetadataAdapter()
         try:
+            if request.isrc:
+                return await adapter.lookup_isrc(request.isrc, limit=20)
             # Quoted field values, never accept raw Lucene syntax from a user.
             def escape(value):
                 return value.replace("\\", " ").replace('"', " ")
@@ -103,16 +106,24 @@ async def commercial_search(request, *, itunes=None, musicbrainz=None):
     seen = set()
     for source,status,rows in batches:
         for row in rows:
-            item = Candidate(source, source, "metadata",row.record_id,row.title,row.artist,row.album,row.duration_seconds,
-                             row.isrcs[0] if len(row.isrcs)==1 else "")
-            score, evidence = match_score(request,item)
+            # An exact requested ISRC may be present among several IDs on the same record.
+            confirmed_isrc = (request.isrc if request.isrc and request.isrc in row.isrcs
+                              else row.isrcs[0] if len(row.isrcs) == 1 else "")
+            albums = [row.album]
+            if request.album:
+                albums.extend(release.title for release in row.releases)
+            matches = [(*match_score(request, Candidate(source, source, "metadata", row.record_id,
+                        row.title, row.artist, album, row.duration_seconds, confirmed_isrc)), album)
+                       for album in albums]
+            score, evidence, matched_album = max(matches, key=lambda match: match[0])
             if score < 0.78:
                 continue
-            key = (source,row.title.casefold(),row.artist.casefold(),row.album.casefold())
+            key = (source, row.record_id)
             if key in seen:
                 continue
             seen.add(key)
-            results.append((score,{"source":source,"title":row.title,"artist":row.artist,"album":row.album,
+            results.append((score,{"source":source,"title":row.title,"artist":row.artist,"album":matched_album,
+                                  "recordId":row.record_id,"isrcs":list(row.isrcs),
                                   "duration":row.duration_seconds,"identity":evidence["identity"],
                                   "playable":False,"metadataOnly":True}))
     results.sort(key=lambda pair:-pair[0])

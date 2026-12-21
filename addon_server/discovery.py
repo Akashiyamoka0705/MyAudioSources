@@ -29,6 +29,7 @@ from audio_engine import (
 from audio_engine.media_range_probe import probe_media_range_async
 from audio_engine.core import media_qualification
 from audio_engine.commercial_metadata import commercial_search
+from audio_engine.metadata import ISRC_RE
 from audio_engine.wikimedia import WikimediaSourceAdapter
 from audio_engine.openverse import OpenverseCatalog, OpenverseError
 from .discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
@@ -357,13 +358,24 @@ async def discovery_stream(track_id: str):
 
 
 @router.get("/metadata/search")
-async def discovery_metadata_search(request_context: Request, q: str = Query(..., min_length=1, max_length=300)):
+async def discovery_metadata_search(
+    request_context: Request, q: str = Query(..., min_length=1, max_length=300),
+    title: str = Query("", max_length=300), artist: str = Query("", max_length=300),
+    album: str = Query("", max_length=300), duration: float | None = Query(None, gt=0, le=86400),
+    isrc: str = Query("", max_length=12),
+):
     query = q.strip()
     if not query:
         raise HTTPException(status_code=400, detail="Search query is required")
     _enforce_search_rate_limit(request_context.client.host if request_context.client else "unknown")
     async with _search_semaphore:
-        return await commercial_search(SearchRequest(query, browse=True, strict_identity=True))
+        title, artist, album, isrc = title.strip(), artist.strip(), album.strip(), isrc.strip().upper()
+        if (artist or album or duration is not None or isrc) and not title:
+            raise HTTPException(status_code=400, detail="Title is required with recording identity filters")
+        if isrc and not ISRC_RE.fullmatch(isrc):
+            raise HTTPException(status_code=400, detail="Invalid ISRC")
+        return await commercial_search(SearchRequest(query, title=title, artist=artist, album=album,
+            duration_seconds=duration, isrc=isrc, browse=not bool(title), strict_identity=True))
 
 
 @router.get("/leads/search")

@@ -299,7 +299,7 @@ class MusicBrainzMetadataAdapter:
             raise MetadataAdapterError("invalid_isrc")
         safe_limit = max(1, min(int(limit), MAX_RESULTS))
         payload = await self._get_json(f"isrc/{quote(normalized, safe='')}", {
-            "fmt": "json", "inc": "artist-credits+releases",
+            "fmt": "json", "inc": "artist-credits+releases+isrcs",
         })
         rows = payload.get("recordings") or []
         if not isinstance(rows, list):

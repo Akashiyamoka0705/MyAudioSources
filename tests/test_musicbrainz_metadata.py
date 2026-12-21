@@ -415,9 +415,10 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
                 self.reservations = []
             async def eval(self, script, numkeys, key, interval_ms):
                 async with self.lock:
-                    now = asyncio.get_running_loop().time() * 1000
+                    # Match Redis TIME/Lua integer millisecond arithmetic.
+                    now = int(asyncio.get_running_loop().time() * 1000)
                     if self.next_at > now:
-                        return int(self.next_at - now)
+                        return self.next_at - now
                     self.reservations.append(now)
                     self.next_at = now + interval_ms
                     return 0
@@ -426,7 +427,7 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         worker_b = DistributedMusicBrainzRequestGate(shared)
         await asyncio.gather(worker_a.wait_turn(), worker_b.wait_turn())
         self.assertEqual(len(shared.reservations), 2)
-        self.assertGreaterEqual(shared.reservations[1] - shared.reservations[0], 900)
+        self.assertGreaterEqual(shared.reservations[1] - shared.reservations[0], 1000)
 
 
     async def test_candidate_enrichment_marks_equally_strong_recordings_ambiguous(self):
