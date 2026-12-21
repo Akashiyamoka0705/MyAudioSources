@@ -26,6 +26,8 @@ from audio_engine import (
     probe_media_url_async,
 )
 from audio_engine.media_range_probe import probe_media_range_async
+from audio_engine.commercial_metadata import commercial_search
+from .discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
 
 
 MAX_CANDIDATES_PER_SOURCE = 5
@@ -47,7 +49,7 @@ class _LimitedAdapter:
         self.enabled = getattr(adapter, "enabled", True)
 
     async def search(self, request: SearchRequest):
-        rows = await self._adapter.search(request)
+        rows = await search_with_catalog(self._adapter, request)
         return list(rows[:MAX_CANDIDATES_PER_SOURCE]) if isinstance(rows, list) else []
 
     async def resolve(self, candidate: Candidate):
@@ -153,7 +155,7 @@ async def discovery_manifest():
     return {
         "id": "org.myaudiosources.discovery",
         "name": "MyAudioSources Discovery",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "resources": ["search", "stream"],
         "searchMetadata": True,
         "bitchordAuth": False,
@@ -183,15 +185,27 @@ async def discovery_search(
         album=album.strip(),
         duration_seconds=duration,
         isrc=isrc.strip().upper(),
+        browse=not any((title.strip(), artist.strip(), album.strip(), duration, isrc.strip())),
+        strict_identity=True,
     )
     try:
         async with _search_semaphore:
-            result = await registry.find_best_audio(
-                search_request,
-                probe_candidate=_probe_candidate,
-                report_trigger="live",
-                report_run_id="rechord-" + uuid4().hex,
-            )
+            app = request_context.scope.get("app")
+            runtime = getattr(app.state, "audius_catalog", None) if app is not None else None
+            task = asyncio.create_task(lookup_catalog(runtime, search_request))
+            context = catalog_task.set(task)
+            try:
+                result = await registry.find_best_audio(
+                    search_request,
+                    probe_candidate=_probe_candidate,
+                    report_trigger="live",
+                    report_run_id="rechord-" + uuid4().hex,
+                )
+            finally:
+                catalog_task.reset(context)
+                if not task.done():
+                    task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
     except HTTPException:
         raise
     except Exception as exc:
@@ -262,7 +276,7 @@ async def discovery_stream(track_id: str):
         range_state = "range_probe_error"
 
     integrity = str(probe.get("integrity", ""))
-    if integrity not in {"verified_flac", "verified_lossy", "valid_media_container"} and range_state != "range_supported":
+    if integrity not in {"verified_flac", "verified_lossy", "valid_media_container"}:
         raise HTTPException(status_code=502, detail="Selected stream no longer meets media qualification")
     codec = str(probe.get("detected_codec") or "")[:40]
     container = str(probe.get("detected_container") or "")[:40]
@@ -295,3 +309,14 @@ async def discovery_stream(track_id: str):
     if isinstance(channels, int) and not isinstance(channels, bool):
         payload["channels"] = channels
     return payload
+
+
+
+@router.get("/metadata/search")
+async def discovery_metadata_search(request_context: Request, q: str = Query(..., min_length=1, max_length=300)):
+    query = q.strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="Search query is required")
+    _enforce_search_rate_limit(request_context.client.host if request_context.client else "unknown")
+    async with _search_semaphore:
+        return await commercial_search(SearchRequest(query, browse=True, strict_identity=True))
