@@ -172,15 +172,15 @@ class IntentLookup:
         if len(known) == 1:
             return known[0][1]
         if any(intent.kind == "ambiguous" for intent, _ in known):
-            return tuple(r for intent, _ in known for r in intent.records[:10])
+            return tuple(r for intent, _ in known for r in intent.records[:20])
         kinds = {intent.kind for intent, _ in known}
         if len(kinds) != 1:
-            return tuple(r for intent, _ in known for r in intent.records[:10])
+            return tuple(r for intent, _ in known for r in intent.records[:20])
         if kinds & {"title", "recording"}:
             identities = {(_browse_norm(intent.records[0].title), _browse_norm(intent.records[0].artist))
                           for intent, _ in known}
             if len(identities) != 1:
-                return tuple(r for intent, _ in known for r in intent.records[:10])
+                return tuple(r for intent, _ in known for r in intent.records[:20])
         # Prefer MusicBrainz when both agree; each source retains its own IDs.
         return known[-1][1]
 
