@@ -3,7 +3,7 @@ import asyncio
 import json
 
 from audio_engine.core import Candidate, SearchRequest
-from audio_engine.wikimedia import WikimediaSourceAdapter, _record
+from audio_engine.wikimedia import WikimediaSourceAdapter, _record, _safe_media, _meta, _plain, CC0_URLS
 from audio_engine.media_probe import probe_media_url_async
 from audio_engine.media_range_probe import probe_media_range_async
 
@@ -19,7 +19,20 @@ async def main():
             pages=await adapter._pages({"titles":title})
             rec=_record(pages[0]) if len(pages)==1 else None
             if not rec:
-                print(json.dumps({"fixture":title,"license_metadata":"not_qualified"}),flush=True)
+                page=pages[0] if len(pages)==1 else {}
+                info=page.get("imageinfo",[{}])[0] if page.get("imageinfo") else {}
+                meta=info.get("extmetadata",{})
+                # Public fixture metadata only, no URLs or arbitrary content.
+                print(json.dumps({"fixture":title,"license_metadata":"not_qualified",
+                    "ns":page.get("ns"),"pageid_present":bool(page.get("pageid")),
+                    "mime":info.get("mime"),"mediatype":info.get("mediatype"),
+                    "original_url_safe":_safe_media(info.get("url")),
+                    "license_url_exact":_meta(meta,"LicenseUrl") in CC0_URLS,
+                    "license_short_name":_plain(_meta(meta,"LicenseShortName"))[:30],
+                    "restrictions_type":type(_meta(meta,"Restrictions")).__name__,
+                    "restrictions_empty":not bool(_meta(meta,"Restrictions")),
+                    "creator_present":bool(_plain(_meta(meta,"Artist"))),
+                    "title_present":bool(_plain(_meta(meta,"ObjectName")))}),flush=True)
                 continue
             candidate=Candidate.from_mapping(rec,adapter.source_id,adapter.source_name,adapter.tier)
             resolved=await adapter.resolve(candidate)
