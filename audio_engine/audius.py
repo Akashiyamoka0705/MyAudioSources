@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 import httpx
 
-from .core import Candidate, SearchRequest
+from .core import Candidate, SearchRequest, match_score
 
 API_BASE = "https://api.audius.co/v1"
 API_HOST = "api.audius.co"
@@ -144,6 +144,9 @@ class AudiusSourceAdapter:
         wanted_title = (request.title or request.query).casefold().strip()
         wanted_artist = request.artist.casefold().strip()
         def relevance(row):
+            if request.strict_identity:
+                item = Candidate.from_mapping(row, self.source_id, self.source_name, self.tier)
+                return match_score(request, item)[0]
             title_score = SequenceMatcher(None, wanted_title, row["title"].casefold()).ratio()
             artist_score = (SequenceMatcher(None, wanted_artist, row["artist"].casefold()).ratio()
                             if wanted_artist else 0.5)
@@ -151,6 +154,24 @@ class AudiusSourceAdapter:
         return [row for _, row in sorted(
             enumerate(results), key=lambda pair: (-relevance(pair[1]), pair[0])
         )]
+
+    async def lookup_public_track(self, track_id: str) -> dict[str, Any]:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", track_id):
+            raise AudiusAdapterError("invalid_audius_track_id")
+        payload = await self._request_json(f"/tracks/{quote(track_id, safe='')}", {})
+        track = payload.get("data") if isinstance(payload, Mapping) else None
+        if (not isinstance(track, Mapping) or str(track.get("id")) != track_id
+                or track.get("is_stream_gated") is True or track.get("is_unlisted") is True
+                or not isinstance(track.get("title"), str) or not track["title"].strip()):
+            raise AudiusAdapterError("cached_track_not_public_or_unavailable")
+        user = track.get("user") if isinstance(track.get("user"), Mapping) else {}
+        duration = track.get("duration")
+        return {"id": track_id, "title": track["title"][:300],
+                "artist": str(user.get("name") or user.get("handle") or "")[:300],
+                "duration": duration if isinstance(duration, (int, float)) and not isinstance(duration, bool) else None,
+                "isrc": str(track.get("isrc") or "").upper()[:20],
+                "album": str(track.get("album", {}).get("name") or "")[:300]
+                         if isinstance(track.get("album"), Mapping) else ""}
 
     async def resolve(self, candidate: Candidate) -> dict[str, Any]:
         track_id = str(candidate.track_id)
@@ -164,3 +185,4 @@ class AudiusSourceAdapter:
             "quality": "Audius public stream endpoint (MP3; unverified)",
             "evidence": {"source_protocol": "audius_public_api", "access_class": "public_only"},
         }
+

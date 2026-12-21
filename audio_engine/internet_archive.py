@@ -13,7 +13,7 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
-from .core import Candidate, SearchRequest
+from .core import Candidate, SearchRequest, match_score
 
 SEARCH_URL = "https://archive.org/advancedsearch.php"
 METADATA_BASE = "https://archive.org/metadata"
@@ -160,7 +160,9 @@ class InternetArchiveSourceAdapter:
         # Archive search can return loosely related collections and podcasts.
         # Keep all valid rows for recall, but put the closest title/artist matches
         # first so bounded smoke probes and later resolution spend their budget well.
-        results.sort(key=lambda row: (-_relevance(request, row), row["id"]))
+        results.sort(key=lambda row: (-(match_score(request, Candidate.from_mapping(
+            row, self.source_id, self.source_name, self.tier))[0] if request.strict_identity
+            else _relevance(request, row)), row["id"]))
         return results
 
     async def resolve(self, candidate: Candidate) -> dict[str, Any]:
@@ -187,7 +189,7 @@ class InternetArchiveSourceAdapter:
                 continue
             name = _text(item.get("name"), 500)
             suffix = ("." + name.rsplit(".", 1)[-1].lower()) if "." in name else ""
-            if suffix not in AUDIO_EXTENSIONS or item.get("private") == "true":
+            if suffix not in AUDIO_EXTENSIONS or item.get("private") in ("true", True):
                 continue
             try:
                 size = int(item.get("size", 0))
@@ -198,6 +200,11 @@ class InternetArchiveSourceAdapter:
             choices.append((0 if suffix == ".flac" else 1, name, suffix, size))
         if not choices:
             raise InternetArchiveError("internet_archive_original_audio_missing")
+        # An item can be an entire album; do not arbitrarily stream its first
+        # original file as though it were the requested recording.
+        stems = {name.rsplit(".", 1)[0].casefold() for _, name, _, _ in choices}
+        if len(stems) != 1:
+            raise InternetArchiveError("internet_archive_multi_track_item_ambiguous")
         choices.sort()
         _, filename, suffix, size = choices[0]
         url = f"https://archive.org/download/{quote(identifier, safe='')}/{quote(filename, safe='')}"
@@ -214,3 +221,4 @@ class InternetArchiveSourceAdapter:
                 "file_origin": "original",
             },
         }
+

@@ -18,6 +18,8 @@ class SearchRequest:
     album: str = ""
     duration_seconds: float | None = None
     isrc: str = ""
+    browse: bool = False
+    strict_identity: bool = False
 
 @dataclass
 class Candidate:
@@ -74,7 +76,31 @@ def _version_markers(value: str) -> tuple[str, ...]:
     return tuple(sorted(term for term in _VERSION_TERMS
                         if re.search(r"\b" + re.escape(term) + r"\b", normalized)))
 
+def _browse_norm(value):
+    text = unicodedata.normalize("NFKC", value or "").casefold()
+    return " ".join(re.findall(r"[^\W_]+", text, flags=re.UNICODE))
+
+def browse_match(request, candidate):
+    query = _browse_norm(request.query)
+    title = _browse_norm(candidate.title)
+    artist = _browse_norm(candidate.artist)
+    if not query or not title or not artist:
+        return 0.0, {"identity": "browse_no_match", "reasons": ["browse_no_match"]}
+    # Exact normalized phrases only; never turn a related title into a match.
+    combined = {f"{title} {artist}", f"{artist} {title}", f"{title} by {artist}"}
+    if query in combined:
+        score, kind = 0.99, "browse_title_artist"
+    elif query == title:
+        score, kind = 0.86, "browse_title"
+    elif query == artist:
+        score, kind = 0.80, "browse_artist"
+    else:
+        score, kind = 0.0, "browse_no_match"
+    return score, {"identity": kind, "reasons": [kind]}
+
 def match_score(request: SearchRequest, candidate: Candidate):
+    if request.browse and not any((request.artist, request.album, request.duration_seconds, request.isrc)):
+        return browse_match(request, candidate)
     reasons = []
     wanted_title, got_title = _norm(request.title or request.query), _norm(candidate.title)
     wanted_artist, got_artist = _norm(request.artist), _norm(candidate.artist)
@@ -88,7 +114,7 @@ def match_score(request: SearchRequest, candidate: Candidate):
         return 0.0, {"identity": "isrc_mismatch", "reasons": ["isrc_mismatch"]}
     album_score = (SequenceMatcher(None, _norm(request.album), _norm(candidate.album)).ratio()
                    if request.album and candidate.album else 0.0)
-    if request.isrc and candidate.isrc and request.isrc.upper() == candidate.isrc.upper():
+    if request.isrc and candidate.isrc and request.isrc.upper() == candidate.isrc.upper() and (not request.strict_identity or valid_isrc(request.isrc)):
         title_score = SequenceMatcher(None, wanted_title, got_title).ratio() if wanted_title and got_title else 1.0
         artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio() if wanted_artist and got_artist else 1.0
         duration_delta = abs(request.duration_seconds - candidate.duration_seconds) if request.duration_seconds and candidate.duration_seconds else 0
@@ -101,6 +127,10 @@ def match_score(request: SearchRequest, candidate: Candidate):
                      "reasons": ["isrc_exact"]}
     title_score = SequenceMatcher(None, wanted_title, got_title).ratio() if wanted_title and got_title else 0.0
     artist_score = SequenceMatcher(None, wanted_artist, got_artist).ratio() if wanted_artist and got_artist else (0.5 if not wanted_artist else 0.0)
+    if request.strict_identity and (title_score < 0.90 or (wanted_artist and artist_score < 0.90)
+            or (request.duration_seconds and candidate.duration_seconds
+                and abs(request.duration_seconds - candidate.duration_seconds) > 12)):
+        return 0.0, {"identity": "strict_metadata_mismatch", "reasons": ["strict_metadata_mismatch"]}
     score = title_score * 0.72 + artist_score * 0.28
     if title_score >= 0.92: reasons.append("title_close")
     if artist_score >= 0.90: reasons.append("artist_close")
@@ -145,7 +175,8 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
                               "metadataConflict": bool(metadata_conflict),
                               "metadataAmbiguous": bool(metadata_ambiguous),
                               "eligible": bool(item.stream_url and score >= minimum_match and quality_rank >= 1
-                                               and not metadata_conflict and not metadata_ambiguous)})
+                                               and not metadata_conflict and not metadata_ambiguous
+                                               and (not request.strict_identity or quality_rank >= 2))})
         if item.evidence["eligible"]: eligible.append(item)
     return sorted(eligible, key=lambda x: (-int(x.evidence["qualityRank"]), -int(x.evidence["transportRank"]),
                                           -float(x.evidence["matchScore"]),
@@ -178,6 +209,12 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                 if not candidate.track_id or not candidate.title:
                     continue
                 diagnostic["candidateCount"] += 1
+                if request.strict_identity:
+                    candidate.stream_url = ""
+                if request.strict_identity and match_score(request, candidate)[0] < minimum_match:
+                    candidate.stream_url = ""
+                    output.append(candidate)
+                    continue
                 try:
                     resolved = await asyncio.wait_for(adapter.resolve(candidate), timeout=RESOLVE_TIMEOUT_SECONDS)
                     if isinstance(resolved, Mapping):
@@ -247,7 +284,7 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                 diagnostic["identityRejectedCount"] += int(not identity_ok)
                 if candidate.stream_url:
                     diagnostic["qualityEvidenceCount"] += 1
-                    quality_ok = int(candidate.evidence.get("qualityRank", -1)) >= 1
+                    quality_ok = int(candidate.evidence.get("qualityRank", -1)) >= (2 if request.strict_identity else 1)
                     diagnostic["qualityQualifiedCount"] += int(quality_ok)
                     diagnostic["qualityRejectedCount"] += int(not quality_ok)
                 if candidate.stream_url:
@@ -264,7 +301,7 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                 reasons = []
                 if not candidate.stream_url:
                     reasons.append("no_stream_url")
-                elif int(candidate.evidence.get("qualityRank", -1)) < 1:
+                elif int(candidate.evidence.get("qualityRank", -1)) < (2 if request.strict_identity else 1):
                     reasons.append("media_unverified")
                 if float(candidate.evidence.get("matchScore", 0)) < minimum_match:
                     reasons.append("identity_below_threshold")
@@ -307,3 +344,4 @@ async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[S
                     "sourceDiagnostics": source_diagnostics}
     return {"status": "no_verified_match", "stage": "complete", "selected": None,
             "alternatives": [], "searchedSources": searched, "sourceDiagnostics": source_diagnostics}
+
