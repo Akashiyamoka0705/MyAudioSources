@@ -1,0 +1,31 @@
+name: Authorized positive discovery smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/discovery_positive_smoke.py"
+      - ".github/workflows/discovery-positive-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: authorized-positive-discovery
+  cancel-in-progress: false
+
+jobs:
+  positive-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r addon_server/requirements.txt
+      - name: Verify authorized positive discovery
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python scripts/discovery_positive_smoke.py
