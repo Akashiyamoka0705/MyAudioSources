@@ -58,6 +58,9 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
         def handler(req):
             seen.append(req.url.params)
             self.assertEqual(req.url.host,"commons.wikimedia.org")
+            if req.url.params.get("list")=="search":
+                self.assertNotIn("prop",req.url.params)
+                return httpx.Response(200,json={"query":{"search":[{"ns":6,"pageid":123}]}})
             return httpx.Response(200,json={"query":{"pages":[page]}})
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             adapter=WikimediaSourceAdapter(client,Gate())
@@ -69,14 +72,17 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
             result=await adapter.resolve(candidate)
             self.assertEqual(result["codec"],"flac")
             self.assertEqual(seen[1]["pageids"],"123")
-            self.assertIn("filetype:audio",seen[0]["gsrsearch"])
-            self.assertIn("filemime:flac",seen[0]["gsrsearch"])
+            self.assertEqual(seen[2]["pageids"],"123")
+            self.assertIn("filetype:audio",seen[0]["srsearch"])
+            self.assertIn("filemime:flac",seen[0]["srsearch"])
             page["imageinfo"][0]["extmetadata"]["LicenseShortName"]["value"]="CC BY"
             with self.assertRaises(WikimediaError):
                 await adapter.resolve(candidate)
 
     async def test_no_album_isrc_or_wrong_duration_substitution(self):
         def handler(req):
+            if req.url.params.get("list")=="search":
+                return httpx.Response(200,json={"query":{"search":[{"ns":6,"pageid":123}]}})
             return httpx.Response(200,json={"query":{"pages":[fixture()]}})
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
             adapter=WikimediaSourceAdapter(client,Gate())
@@ -126,7 +132,7 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_empty_and_invalid_payloads_are_distinct(self):
         for payload,expected in (({"batchcomplete":True},None),
-                                 ({"query":{"pages":[]}},None),
+                                 ({"query":{"search":[]}},None),
                                  ({"query":[]}, "commons_invalid_response"),
                                  ({"error":{"code":"search-error","info":"private detail"}},"commons_api_search_error"),
                                  ({"error":{"code":"badvalue"}},"commons_api_invalid_parameter"),
@@ -151,3 +157,21 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(WikimediaError,"^commons_timeout$") as caught:
                 await WikimediaSourceAdapter(client,Gate()).search(SearchRequest("Test",browse=True))
             self.assertEqual(failure_reason(caught.exception),"commons_timeout")
+
+    async def test_search_hydrates_only_valid_native_ids(self):
+        seen=[]
+        def handler(req):
+            seen.append(req.url.params)
+            if req.url.params.get("list")=="search":
+                return httpx.Response(200,json={"query":{"search":[
+                    {"ns":6,"pageid":123},{"ns":6,"pageid":123},{"ns":0,"pageid":456},
+                    {"ns":6,"pageid":"789"}]}})
+            extra=fixture()
+            extra["pageid"]=999
+            return httpx.Response(200,json={"query":{"pages":[fixture(),extra]}})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            rows=await WikimediaSourceAdapter(client,Gate()).search(
+                SearchRequest("Test Song Test Artist",browse=True,strict_identity=True))
+        self.assertEqual([row["id"] for row in rows],["123"])
+        self.assertEqual(len(seen),2)
+        self.assertEqual(seen[1]["pageids"],"123")

@@ -38,7 +38,8 @@ including Han HiRes, which is restricted to personal add-on use under its
 published terms (https://hanhires.my.id/terms). No private URL is stored.
 Other catalogs require explicit qualification and permission before adoption.
 
-Catalog search uses Wikimedia's FLAC MIME search filter while retaining all
+Catalog search separates the documented list=search query from native image
+metadata hydration, uses Wikimedia's FLAC MIME search filter and retains all
 native-file and CC0 verification. The private maintenance report distinguishes
 empty successful searches, timeouts, transport failures, upstream errors,
 local cooldowns and qualification rejection. HTTP 429/503, API maxlag,

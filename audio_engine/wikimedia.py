@@ -193,15 +193,13 @@ class WikimediaSourceAdapter:
         self.gate=gate or _GATE
         self.lead_catalog=lead_catalog
 
-    async def _pages(self, params):
+    async def _request_query(self, params):
         await self.gate.enter()
         client=self.client or httpx.AsyncClient(timeout=6,trust_env=False,follow_redirects=False)
         try:
             async with client.stream("GET",API,params={
-                "action":"query","format":"json","formatversion":"2","prop":"imageinfo",
-                "iiprop":"url|mime|mediatype|size|extmetadata",
-                "iiextmetadatafilter":"LicenseUrl|LicenseShortName|Restrictions|ObjectName|Artist",
-                "iilimit":"1","maxlag":"5",**params},
+                "action":"query","format":"json","formatversion":"2",
+                "maxlag":"5",**params},
                 headers={"User-Agent":USER_AGENT,"Accept":"application/json"},
                 follow_redirects=False) as response:
                 retry = _retry_after(response.headers.get("Retry-After"))
@@ -239,10 +237,10 @@ class WikimediaSourceAdapter:
                 raise WikimediaError("commons_api_error")
             query=payload.get("query")
             if query is None and payload.get("batchcomplete") is True:
-                return []
-            if not isinstance(query,dict) or not isinstance(query.get("pages"),list):
+                return {}
+            if not isinstance(query,dict):
                 raise WikimediaError("commons_invalid_response")
-            return query["pages"][:MAX_RESULTS]
+            return query
         except WikimediaError:
             raise
         except httpx.TimeoutException:
@@ -252,6 +250,32 @@ class WikimediaSourceAdapter:
         finally:
             if self.client is None:
                 await client.aclose()
+
+    async def _pages(self, params):
+        query=await self._request_query({
+            "prop":"imageinfo","iiprop":"url|mime|mediatype|size|extmetadata",
+            "iiextmetadatafilter":"LicenseUrl|LicenseShortName|Restrictions|ObjectName|Artist",
+            "iilimit":"1",**params})
+        pages=query.get("pages",[] if not query else None)
+        if not isinstance(pages,list):
+            raise WikimediaError("commons_invalid_response")
+        return pages[:MAX_RESULTS]
+
+    async def _search_ids(self, phrase):
+        # Separate the documented list=search call from image metadata lookup.
+        # A failed list request is never retried via a different search endpoint.
+        query=await self._request_query({"list":"search","srnamespace":"6",
+            "srlimit":str(MAX_RESULTS),"srsearch":phrase,"srprop":""})
+        rows=query.get("search",[] if not query else None)
+        if not isinstance(rows,list):
+            raise WikimediaError("commons_invalid_response")
+        ids=[]
+        for row in rows[:MAX_RESULTS]:
+            if isinstance(row,dict) and row.get("ns")==6 and type(row.get("pageid")) is int and row["pageid"]>0:
+                ident=str(row["pageid"])
+                if re.fullmatch(r"[1-9][0-9]{0,15}",ident) and ident not in ids:
+                    ids.append(ident)
+        return ids
 
     async def search(self, request: SearchRequest):
         # Commons lacks commercial ISRC/album guarantees. Do not substitute a
@@ -264,8 +288,10 @@ class WikimediaSourceAdapter:
         query="filetype:audio filemime:flac " + " ".join('"'+t+'"' for t in tokens)
         # Preserve direct search. A bounded index lookup is optional and may
         # never override an eligible native result or suppress a direct error.
-        pages=await self._pages({"generator":"search","gsrnamespace":"6","gsrlimit":str(MAX_RESULTS),"gsrsearch":query})
-        rows=self._eligible(pages,request)
+        ids=await self._search_ids(query)
+        pages=await self._pages({"pageids":"|".join(ids)}) if ids else []
+        rows=self._eligible([page for page in pages if isinstance(page,dict)
+                             and str(page.get("pageid")) in ids],request)
         if rows or self.lead_catalog is None:
             return rows
         try:

@@ -43,8 +43,8 @@ class OpenverseTests(unittest.IsolatedAsyncioTestCase):
             if req.url.host=="api.openverse.org":
                 return httpx.Response(200,json={"results":[lead()]})
             self.assertEqual(req.url.host,"commons.wikimedia.org")
-            if "generator" in req.url.params:
-                return httpx.Response(200,json={"query":{"pages":[]}})
+            if req.url.params.get("list")=="search":
+                return httpx.Response(200,json={"query":{"search":[]}})
             self.assertEqual(req.url.params["titles"],"File:Test Song.flac")
             return httpx.Response(200,json={"query":{"pages":[page]}})
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
