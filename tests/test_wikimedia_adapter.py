@@ -1,0 +1,85 @@
+import unittest
+from copy import deepcopy
+import httpx
+
+from audio_engine.core import Candidate, SearchRequest
+from audio_engine.wikimedia import WikimediaSourceAdapter, WikimediaError, _record
+
+
+class Gate:
+    async def enter(self): pass
+    def cooldown(self): pass
+
+
+def fixture():
+    return {"pageid":123,"ns":6,"title":"File:Test Song.flac","imageinfo":[{
+        "mediatype":"AUDIO","mime":"audio/flac","url":"https://upload.wikimedia.org/wikipedia/commons/a/ab/Test_Song.flac",
+        "duration":180,"extmetadata":{
+          "LicenseUrl":{"value":"https://creativecommons.org/publicdomain/zero/1.0/"},
+          "LicenseShortName":{"value":"CC0"},"Restrictions":{"value":""},
+          "ObjectName":{"value":"Test Song"},"Artist":{"value":"<a href='/wiki/User:Test'>Test Artist</a>"},
+        }}]}
+
+
+class CommonsTests(unittest.IsolatedAsyncioTestCase):
+    def test_reject_non_primary_or_wrong_license(self):
+        for changes in (
+            {"url":"https://upload.wikimedia.org.evil.example/wikipedia/commons/a/ab/Test.flac"},
+            {"url":"https://upload.wikimedia.org/wikipedia/commons/a/ab/Test.flac?token=x"},
+            {"mime":"audio/mpeg"},{"mediatype":"VIDEO"},{"filehidden":True},
+        ):
+            page=fixture()
+            page["imageinfo"][0].update(changes)
+            self.assertIsNone(_record(page))
+        for key,value in (("LicenseUrl","https://creativecommons.org/licenses/by/4.0/"),
+                          ("LicenseShortName","Public domain"),("Restrictions","restricted"),
+                          ("Artist","Unknown")):
+            page=fixture()
+            page["imageinfo"][0]["extmetadata"][key]["value"]=value
+            self.assertIsNone(_record(page))
+
+    async def test_search_and_fresh_resolution(self):
+        seen=[]
+        page=fixture()
+        def handler(req):
+            seen.append(req.url.params)
+            self.assertEqual(req.url.host,"commons.wikimedia.org")
+            return httpx.Response(200,json={"query":{"pages":[page]}})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            adapter=WikimediaSourceAdapter(client,Gate())
+            rows=await adapter.search(SearchRequest("Test Song Test Artist",browse=True,strict_identity=True))
+            self.assertEqual(len(rows),1)
+            self.assertNotIn("_media",rows[0])
+            self.assertNotIn("url",rows[0])
+            candidate=Candidate.from_mapping(rows[0],adapter.source_id,adapter.source_name,adapter.tier)
+            result=await adapter.resolve(candidate)
+            self.assertEqual(result["codec"],"flac")
+            self.assertEqual(seen[1]["pageids"],"123")
+            self.assertIn("filetype:audio",seen[0]["gsrsearch"])
+            page["imageinfo"][0]["extmetadata"]["LicenseShortName"]["value"]="CC BY"
+            with self.assertRaises(WikimediaError):
+                await adapter.resolve(candidate)
+
+    async def test_no_album_isrc_or_wrong_duration_substitution(self):
+        def handler(req):
+            return httpx.Response(200,json={"query":{"pages":[fixture()]}})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            adapter=WikimediaSourceAdapter(client,Gate())
+            for req in (SearchRequest("Test Song",title="Test Song",artist="Test Artist",isrc="USAAA1234567"),
+                        SearchRequest("Test Song",title="Test Song",artist="Test Artist",album="Album"),
+                        SearchRequest("Test Song",title="Test Song",artist="Wrong Artist"),
+                        SearchRequest("Test Song",title="Test Song",artist="Test Artist",duration_seconds=200)):
+                self.assertEqual(await adapter.search(req),[])
+
+    async def test_upstream_throttling_has_no_retry(self):
+        class G(Gate):
+            cooled=False
+            def cooldown(self): self.cooled=True
+        gate=G()
+        def handler(req):
+            return httpx.Response(429)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            adapter=WikimediaSourceAdapter(client,gate)
+            with self.assertRaises(WikimediaError):
+                await adapter.search(SearchRequest("Test Song",browse=True))
+        self.assertTrue(gate.cooled)

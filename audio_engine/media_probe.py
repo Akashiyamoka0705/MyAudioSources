@@ -13,7 +13,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 MAX_PREFIX_BYTES = 65536
 TIMEOUT_SECONDS = 8
-USER_AGENT = "MyAudioSources-MediaProbe/0.1"
+USER_AGENT = "MyAudioSources-MediaProbe/0.1 (https://github.com/Akashiyamoka0705/MyAudioSources)"
 
 class MediaProbeError(ValueError):
     pass
@@ -519,3 +519,4 @@ def probe_media_url(url: str) -> dict:
 
 async def probe_media_url_async(url: str) -> dict:
     return await asyncio.to_thread(probe_media_url, url)
+

@@ -1,0 +1,24 @@
+name: Wikimedia original FLAC validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - audio_engine/wikimedia.py
+      - scripts/wikimedia_flac_smoke.py
+      - .github/workflows/wikimedia-flac-smoke.yml
+permissions:
+  contents: read
+concurrency:
+  group: wikimedia-flac-validation
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r addon_server/requirements.txt
+      - run: python -m scripts.wikimedia_flac_smoke
