@@ -43,3 +43,38 @@ class QueryIntentTests(unittest.TestCase):
         rows = [record("1", "Decode", "Paramore", "Brand New Eyes")]
         self.assertEqual(classify_query("Brand New Eyes", rows).kind, "album")
         self.assertEqual(classify_query("unrelated", rows).kind, "unknown")
+
+
+class MetadataPreflightTests(unittest.IsolatedAsyncioTestCase):
+    async def test_exact_combined_query(self):
+        from unittest.mock import AsyncMock
+        from audio_engine.core import SearchRequest
+        from audio_engine.query_intent import resolve_request_intent
+        adapter = AsyncMock()
+        adapter.search.return_value = [record("1", "Yellow", "Coldplay")]
+        request = SearchRequest("Yellow Coldplay", browse=True)
+        result = await resolve_request_intent(request, adapter)
+        self.assertEqual((result.title, result.artist), ("Yellow", "Coldplay"))
+        self.assertTrue(result.strict_identity)
+        self.assertFalse(result.browse)
+
+    async def test_ambiguous_and_unavailable_preserve_query(self):
+        from unittest.mock import AsyncMock
+        from audio_engine.core import SearchRequest
+        from audio_engine.query_intent import resolve_request_intent
+        adapter = AsyncMock()
+        request = SearchRequest("Yellow Coldplay", browse=True)
+        adapter.search.return_value = [record("1", "Yellow", "Coldplay"),
+                                       record("2", "Yellow", "Coldplay")]
+        self.assertIs(await resolve_request_intent(request, adapter), request)
+        adapter.search.side_effect = RuntimeError("unavailable")
+        self.assertIs(await resolve_request_intent(request, adapter), request)
+
+    async def test_structured_request_skips_lookup(self):
+        from unittest.mock import AsyncMock
+        from audio_engine.core import SearchRequest
+        from audio_engine.query_intent import resolve_request_intent
+        adapter = AsyncMock()
+        request = SearchRequest("Yellow", title="Yellow", artist="Coldplay")
+        self.assertIs(await resolve_request_intent(request, adapter), request)
+        adapter.search.assert_not_awaited()
