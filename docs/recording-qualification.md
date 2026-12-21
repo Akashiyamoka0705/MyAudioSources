@@ -9,7 +9,7 @@ Non-strict matching retains existing behavior.
 A discovery FLAC probe checks plausible STREAMINFO fields, derives duration from
 sample count/sample rate, and rejects a measured duration inconsistent with
 catalog duration. Search and playback re-resolution apply the same check before
-seek probing. Missing catalog length, zero total samples, and non-FLAC formats
+seek probing. Missing catalog length, zero total samples, and formats without supported duration evidence
 remain explicitly duration-unverified; this is not proof of a full recording.
 Header inspection does not establish original encoding provenance, detect all
 lossy-to-lossless transcodes, or verify the entire file. No source is promoted to

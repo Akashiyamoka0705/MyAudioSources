@@ -150,11 +150,24 @@ def _require_public_https(url: Any) -> str:
     return url
 
 
+def _discovery_codec_evidence(media: dict[str, Any]) -> dict[str, Any]:
+    if (media.get("detected_codec") == "aac" and media.get("integrity") == "valid_media_container"
+            and media.get("aac_adts_verified_headers") == 2):
+        media = dict(media)
+        media["integrity"] = "verified_lossy"
+        media["sample_rate"] = media.get("aac_adts_sample_rate")
+        # Channel configuration 7 denotes 8 channels; no claim about SBR.
+        config = media.get("aac_adts_channel_configuration")
+        if type(config) is int and 1 <= config <= 7:
+            media["channels"] = 8 if config == 7 else config
+    return media
+
+
 async def _probe_candidate(candidate: Candidate) -> dict[str, Any]:
     preflight = media_qualification(candidate, {}, candidate.evidence.get("resolverEvidence"))
     if preflight["status"] == "rejected":
         return {"mediaQualification": preflight}
-    media = await probe_media_url_async(candidate.stream_url)
+    media = _discovery_codec_evidence(await probe_media_url_async(candidate.stream_url))
     media["mediaQualification"] = media_qualification(candidate, media, candidate.evidence.get("resolverEvidence"))
     if media["mediaQualification"]["status"] == "rejected":
         return media
@@ -284,7 +297,7 @@ async def discovery_stream(track_id: str):
         if media_qualification(candidate, {}, resolved.get("evidence"))["status"] == "rejected":
             raise HTTPException(status_code=502, detail="Selected stream is a preview")
         media_url = _require_public_https(resolved.get("url"))
-        probe = await probe_media_url_async(media_url)
+        probe = _discovery_codec_evidence(await probe_media_url_async(media_url))
     except HTTPException:
         raise
     except Exception as exc:
