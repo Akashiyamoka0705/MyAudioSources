@@ -17,6 +17,9 @@ _CODES = {
     "openverse_local_budget": "local_budget",
     "commons_api_error": "api_error",
     "commons_api_maxlag": "upstream_unavailable",
+    "commons_api_ratelimited": "rate_limited",
+    "commons_search_busy": "upstream_unavailable",
+    "commons_search_cooldown": "local_budget",
     "commons_invalid_response": "invalid_response",
     "commons_response_too_large": "invalid_response",
     "audius_json_invalid": "invalid_response",
@@ -98,3 +101,4 @@ def public_source_search(rows):
             item["failureCode"] = code if isinstance(code, str) and code in SEARCH_FAILURES else "internal_error"
         result[source] = item
     return [result[key] for key in sorted(result)]
+

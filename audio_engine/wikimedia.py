@@ -12,6 +12,7 @@ import re
 import threading
 import time
 import unicodedata
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit, unquote, parse_qsl, urlunsplit
 
 import httpx
@@ -48,12 +49,42 @@ class _Gate:
         if delay:
             await asyncio.sleep(delay)
 
-    def cooldown(self):
+    def cooldown(self, seconds=60):
         with self.lock:
-            self.next_at = max(self.next_at, time.monotonic() + 60)
+            self.next_at = max(self.next_at, time.monotonic() + max(60, seconds))
 
 
 _GATE = _Gate()
+
+
+def _retry_after(value, minimum=60):
+    try:
+        if isinstance(value, str) and value.isdecimal() and len(value) <= 12:
+            return max(minimum, int(value))
+        if value:
+            return max(minimum, parsedate_to_datetime(value).timestamp() - time.time())
+    except (TypeError, ValueError, OverflowError):
+        pass
+    return minimum
+
+
+class _SearchCooldown:
+    """CirrusSearch overload must not disable native ID metadata lookups."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.until = 0.0
+
+    def check(self):
+        with self.lock:
+            if time.monotonic() < self.until:
+                raise WikimediaError("commons_search_cooldown")
+
+    def block(self, seconds):
+        with self.lock:
+            self.until = max(self.until, time.monotonic() + max(300, seconds))
+
+
+_SEARCH_COOLDOWN = _SearchCooldown()
 
 
 def _plain(value):
@@ -146,13 +177,19 @@ class WikimediaSourceAdapter:
     tier="discovery"
     enabled=True
 
-    def __init__(self, client=None, gate=None, lead_catalog=None):
+    def __init__(self, client=None, gate=None, lead_catalog=None, search_cooldown=None):
         self.client=client
         self.gate=gate or _GATE
         self.lead_catalog=lead_catalog
+        self.search_cooldown=search_cooldown or _SEARCH_COOLDOWN
 
     async def _pages(self, params):
+        is_search = params.get("generator") == "search" or params.get("list") == "search"
+        if is_search:
+            self.search_cooldown.check()
         await self.gate.enter()
+        if is_search:
+            self.search_cooldown.check()
         client=self.client or httpx.AsyncClient(timeout=6,trust_env=False,follow_redirects=False)
         try:
             async with client.stream("GET",API,params={
@@ -162,8 +199,12 @@ class WikimediaSourceAdapter:
                 "iilimit":"1","maxlag":"5",**params},
                 headers={"User-Agent":USER_AGENT,"Accept":"application/json"},
                 follow_redirects=False) as response:
+                retry_after = response.headers.get("Retry-After")
                 if response.status_code in (429,503):
-                    self.gate.cooldown()
+                    if retry_after:
+                        self.gate.cooldown(_retry_after(retry_after))
+                    else:
+                        self.gate.cooldown()
                 response.raise_for_status()
                 data=bytearray()
                 async for chunk in response.aiter_bytes():
@@ -171,14 +212,27 @@ class WikimediaSourceAdapter:
                     if len(data)>MAX_BYTES:
                         raise WikimediaError("commons_response_too_large")
                 payload=json.loads(data)
-            if not isinstance(payload,dict) or "error" in payload:
-                if isinstance(payload,dict) and isinstance(payload.get("error"),dict) and payload["error"].get("code")=="maxlag":
-                    self.gate.cooldown()
+            if not isinstance(payload,dict):
+                raise WikimediaError("commons_invalid_response")
+            if "error" in payload:
+                err = payload["error"]
+                code = err.get("code") if isinstance(err,dict) else None
+                if code == "maxlag" or code == "ratelimited":
+                    if retry_after:
+                        self.gate.cooldown(_retry_after(retry_after))
+                    else:
+                        self.gate.cooldown()
+                    raise WikimediaError("commons_api_maxlag" if code == "maxlag" else "commons_api_ratelimited")
+                if code == "cirrussearch-too-busy-error" and is_search:
+                    self.search_cooldown.block(_retry_after(retry_after, minimum=300))
+                    raise WikimediaError("commons_search_busy")
                 raise WikimediaError("commons_api_error")
             pages=payload.get("query",{}).get("pages",[])
             if not isinstance(pages,list):
                 raise WikimediaError("commons_invalid_response")
             return pages[:MAX_RESULTS]
+        except WikimediaError:
+            raise
         except (httpx.HTTPError,ValueError) as exc:
             raise WikimediaError("commons_request_failed") from exc
         finally:
@@ -252,3 +306,4 @@ class WikimediaSourceAdapter:
             raise WikimediaError("commons_recording_or_license_changed")
         return {"url":row["_media"],"codec":"flac","quality":"Original FLAC (media probe required)",
                 "evidence":{"access_class":"cc0_recording","source_page":"https://commons.wikimedia.org/?curid="+row["id"]}}
+
