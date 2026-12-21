@@ -3,12 +3,12 @@ from copy import deepcopy
 import httpx
 
 from audio_engine.core import Candidate, SearchRequest
-from audio_engine.wikimedia import WikimediaSourceAdapter, WikimediaError, _record
+from audio_engine.wikimedia import WikimediaSourceAdapter, WikimediaError, _record, _Gate, failure_reason
 
 
 class Gate:
     async def enter(self): pass
-    def cooldown(self): pass
+    def cooldown(self, seconds=60): pass
 
 
 def fixture():
@@ -70,6 +70,7 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result["codec"],"flac")
             self.assertEqual(seen[1]["pageids"],"123")
             self.assertIn("filetype:audio",seen[0]["gsrsearch"])
+            self.assertIn("filemime:flac",seen[0]["gsrsearch"])
             page["imageinfo"][0]["extmetadata"]["LicenseShortName"]["value"]="CC BY"
             with self.assertRaises(WikimediaError):
                 await adapter.resolve(candidate)
@@ -88,7 +89,7 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
     async def test_upstream_throttling_has_no_retry(self):
         class G(Gate):
             cooled=False
-            def cooldown(self): self.cooled=True
+            def cooldown(self, seconds=60): self.cooled=True
         gate=G()
         def handler(req):
             return httpx.Response(429)
@@ -97,3 +98,54 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(WikimediaError):
                 await adapter.search(SearchRequest("Test Song",browse=True))
         self.assertTrue(gate.cooled)
+
+    async def test_specific_failure_reason_and_no_followup_during_cooldown(self):
+        for response,expected in ((httpx.Response(429,headers={"Retry-After":"180"}),"commons_http_429"),
+                                  (httpx.Response(503),"commons_http_503"),
+                                  (httpx.Response(403),"commons_http_403"),
+                                  (httpx.Response(200,json={"error":{"code":"maxlag","info":"private host"}},
+                                                  headers={"Retry-After":"180"}),"commons_maxlag"),
+                                  (httpx.Response(200,json={"error":{"code":"ratelimited"}}),"commons_api_rate_limited")):
+            with self.subTest(expected=expected):
+                calls=[]
+                gate=_Gate()
+                def handler(req):
+                    calls.append(req)
+                    return response
+                async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                    adapter=WikimediaSourceAdapter(client,gate)
+                    with self.assertRaisesRegex(WikimediaError,expected) as caught:
+                        await adapter.search(SearchRequest("Test Song",browse=True))
+                    self.assertEqual(failure_reason(caught.exception),expected)
+                    with self.assertRaisesRegex(WikimediaError,"commons_cooldown"):
+                        await adapter.search(SearchRequest("Other Song",browse=True))
+                self.assertEqual(len(calls),1)
+                if expected in ("commons_http_429","commons_maxlag"):
+                    import time
+                    self.assertGreater(gate.cooldown_until-time.monotonic(),175)
+
+    async def test_empty_and_invalid_payloads_are_distinct(self):
+        for payload,expected in (({"batchcomplete":True},None),
+                                 ({"query":{"pages":[]}},None),
+                                 ({"query":[]}, "commons_invalid_response"),
+                                 ({"error":{"code":"something","info":"private detail"}},"commons_api_error")):
+            async with httpx.AsyncClient(transport=httpx.MockTransport(
+                    lambda req:httpx.Response(200,json=payload))) as client:
+                adapter=WikimediaSourceAdapter(client,Gate())
+                if expected:
+                    with self.assertRaisesRegex(WikimediaError,expected):
+                        await adapter.search(SearchRequest("Test",browse=True))
+                else:
+                    self.assertEqual(await adapter.search(SearchRequest("Test",browse=True)),[])
+        async with httpx.AsyncClient(transport=httpx.MockTransport(
+                lambda req:httpx.Response(200,text="not JSON"))) as client:
+            with self.assertRaisesRegex(WikimediaError,"commons_invalid_json"):
+                await WikimediaSourceAdapter(client,Gate()).search(SearchRequest("Test",browse=True))
+
+    async def test_transport_failure_never_exposes_raw_request(self):
+        def handler(req):
+            raise httpx.ReadTimeout("private request details", request=req)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            with self.assertRaisesRegex(WikimediaError,"^commons_timeout$") as caught:
+                await WikimediaSourceAdapter(client,Gate()).search(SearchRequest("Test",browse=True))
+            self.assertEqual(failure_reason(caught.exception),"commons_timeout")

@@ -4,7 +4,7 @@ import json
 from urllib.parse import urlsplit
 
 from audio_engine.core import Candidate, SearchRequest
-from audio_engine.wikimedia import WikimediaSourceAdapter, _record, _safe_media, _meta, _plain, CC0_URLS
+from audio_engine.wikimedia import WikimediaSourceAdapter, _record, _safe_media, _meta, _plain, CC0_URLS, failure_reason, STOP_CODES
 from audio_engine.media_probe import probe_media_url_async
 from audio_engine.media_range_probe import probe_media_range_async
 
@@ -54,7 +54,10 @@ async def main():
             print(json.dumps(summary),flush=True)
             verified+=int(summary["integrity"]=="verified_flac" and summary["range"]=="range_supported" and summary["search_match"])
         except Exception as exc:
-            print(json.dumps({"fixture":title,"stage":"qualification","error_type":type(exc).__name__}),flush=True)
+            reason=failure_reason(exc)
+            print(json.dumps({"fixture":title,"stage":"qualification","reason":reason}),flush=True)
+            if reason in STOP_CODES:
+                break
     print(json.dumps({"verified_search_resolve_flac_range":verified}),flush=True)
     return 0 if verified else 1
 

@@ -13,6 +13,7 @@ import threading
 import time
 import unicodedata
 from urllib.parse import urlsplit, unquote, parse_qsl, urlunsplit
+from email.utils import parsedate_to_datetime
 
 import httpx
 
@@ -32,25 +33,65 @@ class WikimediaError(ValueError):
     pass
 
 
+# Fixed categories only: never expose a request URL, raw API error, or query.
+FAILURE_CODES = frozenset({
+    "commons_rate_limited_locally", "commons_cooldown", "commons_http_429",
+    "commons_http_503", "commons_http_403", "commons_http_error",
+    "commons_maxlag", "commons_api_rate_limited", "commons_api_error",
+    "commons_response_too_large", "commons_invalid_response",
+    "commons_invalid_json", "commons_timeout", "commons_transport_error",
+    "commons_invalid_page_id", "commons_recording_or_license_changed",
+})
+STOP_CODES = frozenset({"commons_cooldown", "commons_rate_limited_locally",
+    "commons_http_429", "commons_http_503", "commons_http_403",
+    "commons_maxlag", "commons_api_rate_limited"})
+
+
+def failure_reason(exc):
+    if isinstance(exc, WikimediaError) and str(exc) in FAILURE_CODES:
+        return str(exc)
+    if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+        return "commons_timeout"
+    return "commons_unexpected_error"
+
+
+def _retry_after(value):
+    try:
+        if isinstance(value, str) and value.isdecimal() and len(value) <= 12:
+            return max(60, int(value))
+        if value:
+            return max(60, parsedate_to_datetime(value).timestamp() - time.time())
+    except (ValueError, TypeError, OverflowError):
+        pass
+    return 60
+
+
 class _Gate:
     """Process-wide no-burst admission and bounded response to upstream throttling."""
     def __init__(self):
         self.lock = threading.Lock()
         self.next_at = 0.0
+        self.cooldown_until = 0.0
 
     async def enter(self):
         with self.lock:
             now = time.monotonic()
+            if now < self.cooldown_until:
+                raise WikimediaError("commons_cooldown")
             delay = max(0.0, self.next_at - now)
             if delay > 2.0:
                 raise WikimediaError("commons_rate_limited_locally")
             self.next_at = now + delay + 1.0
         if delay:
             await asyncio.sleep(delay)
+            with self.lock:
+                if time.monotonic() < self.cooldown_until:
+                    raise WikimediaError("commons_cooldown")
 
-    def cooldown(self):
+    def cooldown(self, seconds=60):
         with self.lock:
-            self.next_at = max(self.next_at, time.monotonic() + 60)
+            self.cooldown_until = max(self.cooldown_until, time.monotonic() + max(60, seconds))
+            self.next_at = max(self.next_at, self.cooldown_until)
 
 
 _GATE = _Gate()
@@ -162,25 +203,44 @@ class WikimediaSourceAdapter:
                 "iilimit":"1","maxlag":"5",**params},
                 headers={"User-Agent":USER_AGENT,"Accept":"application/json"},
                 follow_redirects=False) as response:
-                if response.status_code in (429,503):
-                    self.gate.cooldown()
-                response.raise_for_status()
+                retry = _retry_after(response.headers.get("Retry-After"))
+                status = response.status_code
+                if status in (429,503,403):
+                    self.gate.cooldown(retry)
+                    raise WikimediaError(f"commons_http_{status}")
+                if status != 200:
+                    raise WikimediaError("commons_http_error")
                 data=bytearray()
                 async for chunk in response.aiter_bytes():
                     data.extend(chunk)
                     if len(data)>MAX_BYTES:
                         raise WikimediaError("commons_response_too_large")
-                payload=json.loads(data)
-            if not isinstance(payload,dict) or "error" in payload:
-                if isinstance(payload,dict) and isinstance(payload.get("error"),dict) and payload["error"].get("code")=="maxlag":
-                    self.gate.cooldown()
-                raise WikimediaError("commons_api_error")
-            pages=payload.get("query",{}).get("pages",[])
-            if not isinstance(pages,list):
+                try:
+                    payload=json.loads(data)
+                except (ValueError, UnicodeError):
+                    raise WikimediaError("commons_invalid_json") from None
+            if not isinstance(payload,dict):
                 raise WikimediaError("commons_invalid_response")
-            return pages[:MAX_RESULTS]
-        except (httpx.HTTPError,ValueError) as exc:
-            raise WikimediaError("commons_request_failed") from exc
+            if "error" in payload:
+                error=payload.get("error")
+                code=error.get("code") if isinstance(error,dict) else None
+                if code in ("maxlag","ratelimited"):
+                    self.gate.cooldown(retry)
+                    raise WikimediaError("commons_maxlag" if code=="maxlag"
+                                         else "commons_api_rate_limited")
+                raise WikimediaError("commons_api_error")
+            query=payload.get("query")
+            if query is None and payload.get("batchcomplete") is True:
+                return []
+            if not isinstance(query,dict) or not isinstance(query.get("pages"),list):
+                raise WikimediaError("commons_invalid_response")
+            return query["pages"][:MAX_RESULTS]
+        except WikimediaError:
+            raise
+        except httpx.TimeoutException:
+            raise WikimediaError("commons_timeout") from None
+        except httpx.HTTPError:
+            raise WikimediaError("commons_transport_error") from None
         finally:
             if self.client is None:
                 await client.aclose()
@@ -193,7 +253,7 @@ class WikimediaSourceAdapter:
         tokens=re.findall(r"[^\W_]+",request.query,flags=re.UNICODE)[:12]
         if not tokens:
             return []
-        query="filetype:audio " + " ".join('"'+t+'"' for t in tokens)
+        query="filetype:audio filemime:flac " + " ".join('"'+t+'"' for t in tokens)
         # Preserve direct search. A bounded index lookup is optional and may
         # never override an eligible native result or suppress a direct error.
         pages=await self._pages({"generator":"search","gsrnamespace":"6","gsrlimit":str(MAX_RESULTS),"gsrsearch":query})

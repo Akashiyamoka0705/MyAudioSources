@@ -125,6 +125,28 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["record_count"],2)
         self.assertEqual(row["playback_success_count"],0)
 
+    async def test_maintenance_stops_after_upstream_throttle_preserving_snapshot(self):
+        from audio_engine.wikimedia import WikimediaError
+        await maintain(self.store,adapter=Adapter(),media_probe=AsyncMock(return_value=PROBE),
+                       range_probe=AsyncMock(return_value={"status":"range_supported"}))
+        previous,receipt=self.store.latest()
+        blocked=Adapter()
+        blocked.search=AsyncMock(side_effect=WikimediaError("commons_http_429"))
+        result=await maintain(self.store,adapter=blocked)
+        blocked.search.assert_awaited_once()
+        self.assertEqual(result["stop_reason"],"commons_http_429")
+        self.assertEqual(result["discovery_search_reasons"],{"commons_http_429":1})
+        self.assertEqual(self.store.latest()[0],previous)
+        self.assertEqual(result["revision"],receipt["revision"])
+
+    async def test_maintenance_reports_sanitized_unexpected_error(self):
+        blocked=Adapter()
+        blocked.search=AsyncMock(side_effect=RuntimeError("private diagnostic text"))
+        result=await maintain(self.store,adapter=blocked,media_probe=AsyncMock(return_value=PROBE),
+                       range_probe=AsyncMock(return_value={"status":"range_supported"}))
+        self.assertEqual(result["discovery_search_reasons"],{"commons_unexpected_error":2})
+        self.assertNotIn("private diagnostic text",str(result))
+
     async def test_rejected_transport_and_license_do_not_publish(self):
         probe=AsyncMock(return_value=PROBE)
         seek=AsyncMock(return_value={"status":"range_ignored"})

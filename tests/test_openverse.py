@@ -13,7 +13,7 @@ def lead(**kwargs):
 
 class GateOV:
     def enter(self): pass
-    def cooldown(self): self.cooled=True
+    def cooldown(self, seconds=60): self.cooled=True
 
 class OpenverseTests(unittest.IsolatedAsyncioTestCase):
     def test_native_title_boundary(self):

@@ -13,7 +13,7 @@ from datetime import datetime, timezone, timedelta
 from addon_server.audius_catalog import normalize_record, parse_snapshot, snapshot_bytes, now_text, parse_time
 from addon_server.catalog_snapshot_store import CatalogSnapshotStore
 from audio_engine.core import Candidate, SearchRequest, match_score, media_qualification
-from audio_engine.wikimedia import WikimediaSourceAdapter
+from audio_engine.wikimedia import WikimediaSourceAdapter, failure_reason, STOP_CODES
 from audio_engine.media_probe import probe_media_url_async
 from audio_engine.media_range_probe import probe_media_range_async
 
@@ -87,6 +87,11 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
     rows={(row["source_id"],row["native_id"]):row for row in snapshot["records"]}
     cutoff=datetime.now(timezone.utc)-timedelta(days=RECHECK_DAYS)
     attempted=updated=skipped=0
+    recheck_reasons, discovery_search_reasons, discovery_rejection_reasons = {}, {}, {}
+    stop_reason = None
+
+    def count_reason(target, reason):
+        target[reason] = target.get(reason, 0) + 1
     adapter=adapter or WikimediaSourceAdapter()
     if adapter.source_id != "wikimedia-commons":
         raise RuntimeError("Only Wikimedia Commons qualifies for this writer")
@@ -109,8 +114,16 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
         attempted+=1
         try:
             row=await qualify(reference,expected_file,adapter,media_probe,range_probe,previous)
-        except Exception:
+        except Exception as exc:
             row=None  # transient upstream errors never overwrite known-good data
+            reason=failure_reason(exc)
+            count_reason(recheck_reasons,reason)
+            if reason in STOP_CODES:
+                stop_reason=reason
+                break
+        else:
+            if row is None:
+                count_reason(recheck_reasons,"qualification_rejected")
         if row is not None and row!=previous:
             rows[key]=row
             updated+=1
@@ -118,7 +131,7 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
     # rechecks. Search queries are fixed/admin-owned; never supplied by users.
     discovery_attempted=discovery_added=discovery_rejected=discovery_search_errors=0
     seen=set(rows)
-    if len(rows)<MAX_AUTO_RECORDS and attempted<MAX_RECHECK:
+    if not stop_reason and len(rows)<MAX_AUTO_RECORDS and attempted<MAX_RECHECK:
         for query in DISCOVERY_QUERIES:
             if (discovery_attempted>=MAX_NEW or attempted+discovery_attempted>=MAX_RECHECK
                     or len(rows)>=MAX_AUTO_RECORDS):
@@ -126,11 +139,17 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
             request=SearchRequest(query,browse=True,strict_identity=True)
             try:
                 leads=await asyncio.wait_for(adapter.search(request),8)
-            except Exception:
+            except Exception as exc:
                 discovery_search_errors+=1
+                reason=failure_reason(exc)
+                count_reason(discovery_search_reasons,reason)
+                if reason in STOP_CODES:
+                    stop_reason=reason
+                    break
                 continue
             if not isinstance(leads,list):
                 discovery_search_errors+=1
+                count_reason(discovery_search_reasons,"commons_invalid_response")
                 continue
             for lead in leads[:MAX_RECHECK]:
                 if (discovery_attempted>=MAX_NEW or attempted+discovery_attempted>=MAX_RECHECK
@@ -151,14 +170,25 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
                 discovery_attempted+=1
                 try:
                     row=await qualify(reference,None,adapter,media_probe,range_probe,lead=lead)
-                except Exception:
+                except Exception as exc:
                     row=None
+                    reason=failure_reason(exc)
+                    count_reason(discovery_rejection_reasons,reason)
+                    if reason in STOP_CODES:
+                        stop_reason=reason
+                else:
+                    if row is None:
+                        count_reason(discovery_rejection_reasons,"qualification_rejected")
                 if row is None:
                     discovery_rejected+=1
+                    if stop_reason:
+                        break
                     continue
                 rows[key]=row
                 discovery_added+=1
                 updated+=1
+            if stop_reason:
+                break
     revision=receipt["revision"]
     if updated:
         new=snapshot_bytes(list(rows.values()),revision+1)
@@ -171,7 +201,9 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
             "attempted":attempted,"updated":updated,"skipped":skipped,
             "unqualified":attempted-(updated-discovery_added),
             "discovery_attempted":discovery_attempted,"discovery_added":discovery_added,
-            "discovery_rejected":discovery_rejected,"discovery_search_errors":discovery_search_errors}
+            "discovery_rejected":discovery_rejected,"discovery_search_errors":discovery_search_errors,
+            "recheck_reasons":recheck_reasons,"discovery_search_reasons":discovery_search_reasons,
+            "discovery_rejection_reasons":discovery_rejection_reasons,"stop_reason":stop_reason}
 
 
 def main():
