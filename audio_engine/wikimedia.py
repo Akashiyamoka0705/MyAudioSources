@@ -38,13 +38,14 @@ FAILURE_CODES = frozenset({
     "commons_rate_limited_locally", "commons_cooldown", "commons_http_429",
     "commons_http_503", "commons_http_403", "commons_http_error",
     "commons_maxlag", "commons_api_rate_limited", "commons_api_error",
+    "commons_api_search_error", "commons_api_invalid_parameter", "commons_api_permission_denied",
     "commons_response_too_large", "commons_invalid_response",
     "commons_invalid_json", "commons_timeout", "commons_transport_error",
     "commons_invalid_page_id", "commons_recording_or_license_changed",
 })
 STOP_CODES = frozenset({"commons_cooldown", "commons_rate_limited_locally",
     "commons_http_429", "commons_http_503", "commons_http_403",
-    "commons_maxlag", "commons_api_rate_limited"})
+    "commons_maxlag", "commons_api_rate_limited", "commons_api_permission_denied"})
 
 
 def failure_reason(exc):
@@ -228,6 +229,13 @@ class WikimediaSourceAdapter:
                     self.gate.cooldown(retry)
                     raise WikimediaError("commons_maxlag" if code=="maxlag"
                                          else "commons_api_rate_limited")
+                if code in ("search-error", "search-text-disabled", "search-title-disabled"):
+                    raise WikimediaError("commons_api_search_error")
+                if code in ("badvalue", "invalidparammix", "missingparam", "nosrsearch"):
+                    raise WikimediaError("commons_api_invalid_parameter")
+                if code in ("permissiondenied", "readapidenied"):
+                    self.gate.cooldown(retry)
+                    raise WikimediaError("commons_api_permission_denied")
                 raise WikimediaError("commons_api_error")
             query=payload.get("query")
             if query is None and payload.get("batchcomplete") is True:

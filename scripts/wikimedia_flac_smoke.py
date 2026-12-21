@@ -16,6 +16,7 @@ async def main():
     verified=0
     for title in FIXTURES:
         rec=None
+        stage="native_lookup"
         try:
             pages=await adapter._pages({"titles":title})
             rec=_record(pages[0]) if len(pages)==1 else None
@@ -44,9 +45,13 @@ async def main():
                     "title_present":bool(_plain(_meta(meta,"ObjectName")))}),flush=True)
                 continue
             candidate=Candidate.from_mapping(rec,adapter.source_id,adapter.source_name,adapter.tier)
+            stage="resolution"
             resolved=await adapter.resolve(candidate)
+            stage="media_inspection"
             probe=await probe_media_url_async(resolved["url"])
+            stage="transport_verification"
             seek=await probe_media_range_async(resolved["url"])
+            stage="catalog_search"
             rows=await adapter.search(SearchRequest(rec["title"],browse=True,strict_identity=True))
             summary={"fixture":title,"license_metadata":"qualified","integrity":probe.get("integrity"),
                     "sample_rate":probe.get("sample_rate"),"bit_depth":probe.get("bit_depth"),
@@ -55,7 +60,7 @@ async def main():
             verified+=int(summary["integrity"]=="verified_flac" and summary["range"]=="range_supported" and summary["search_match"])
         except Exception as exc:
             reason=failure_reason(exc)
-            print(json.dumps({"fixture":title,"stage":"qualification","reason":reason}),flush=True)
+            print(json.dumps({"fixture":title,"stage":stage,"reason":reason}),flush=True)
             if reason in STOP_CODES:
                 break
     print(json.dumps({"verified_search_resolve_flac_range":verified}),flush=True)

@@ -128,6 +128,8 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
         for payload,expected in (({"batchcomplete":True},None),
                                  ({"query":{"pages":[]}},None),
                                  ({"query":[]}, "commons_invalid_response"),
+                                 ({"error":{"code":"search-error","info":"private detail"}},"commons_api_search_error"),
+                                 ({"error":{"code":"badvalue"}},"commons_api_invalid_parameter"),
                                  ({"error":{"code":"something","info":"private detail"}},"commons_api_error")):
             async with httpx.AsyncClient(transport=httpx.MockTransport(
                     lambda req:httpx.Response(200,json=payload))) as client:
