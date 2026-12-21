@@ -7,6 +7,8 @@ on:
       - addon_server/discovery.py
       - addon_server/discovery_catalog.py
       - audio_engine/commercial_metadata.py
+      - audio_engine/query_intent.py
+      - audio_engine/core.py
       - scripts/discovery_expansion_smoke.py
       - .github/workflows/discovery-expansion-smoke.yml
 permissions:
@@ -18,7 +20,7 @@ jobs:
   verify:
     if: github.repository == 'Akashiyamoka0705/MyAudioSources' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

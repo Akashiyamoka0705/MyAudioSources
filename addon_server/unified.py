@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from audio_engine.core import Candidate, SearchRequest, match_score
 from audio_engine.known_media import verify_known_media
+from audio_engine.commercial_metadata import resolve_gateway_intent
 from . import discovery
 
 ORDER=(("serein","primary"),("serein","alternate"),("muzo","primary"))
@@ -166,13 +167,12 @@ class Unified:
         # Separate per-client admission even when an Atmos request skips Discovery.
         discovery._enforce_search_rate_limit("unified:"+(context.client.host if context.client else "unknown"))
         async with self.semaphore:
+            request = await resolve_gateway_intent(request)
             discovery_failed=False
             mode=_mode(quality)
             if not _atmos(atmos) and mode!="other":
                 try:
-                    response=await asyncio.wait_for(discovery.discovery_search(context,q=request.query,
-                        title=request.title if not request.browse else "",artist=request.artist,album=request.album,
-                        duration=request.duration_seconds,isrc=request.isrc),DISCOVERY_BUDGET)
+                    response=await asyncio.wait_for(discovery.search_discovery(context, request),DISCOVERY_BUDGET)
                     chosen=[]
                     for row in response.get("tracks",[])[:5]:
                         if not isinstance(row,dict) or not isinstance(row.get("id"),str): continue
@@ -271,10 +271,18 @@ class Unified:
                 if entry.tier=="discovery" and entry.source=="Wikimedia Commons":
                     raise HTTPException(502,"Selected recording unavailable; search again") from None
                 if _mode(quality)=="auto" and entry.discovery_quality=="LOSSLESS": quality="LOSSLESS"
-                rows,_=await self._known(identity,quality,atmos,after=entry.position)
-                if rows:
-                    try: return await self._resolve_known(rows[0][0]["id"],quality,atmos,identity)
-                    except Exception: pass
+                after = entry.position
+                # Try at most one identity-qualified candidate per remaining
+                # provider position; a failed resolver must not end the chain.
+                for _ in ORDER:
+                    rows,_=await self._known(identity,quality,atmos,after=after)
+                    if not rows:
+                        break
+                    row, _, after = rows[0]
+                    try:
+                        return await self._resolve_known(row["id"],quality,atmos,identity)
+                    except Exception:
+                        continue
                 raise HTTPException(502,"Selected recording unavailable; no verified identity fallback") from None
 
 
@@ -285,7 +293,7 @@ def install_unified(app, known_search, known_stream, configured):
     @router.get("/manifest.json")
     async def manifest():
         return {"id":"org.myaudiosources.unified","name":"MyAudioSources Unified (Preview)",
-                "version":"0.1.0","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
+                "version":"0.2.0","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
 
     @router.get("/search")
     async def search(context: Request,q:str=Query("",max_length=200),title:str=Query("",max_length=200),

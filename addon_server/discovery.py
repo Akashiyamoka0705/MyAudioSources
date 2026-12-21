@@ -29,7 +29,7 @@ from audio_engine import (
 from audio_engine.media_range_probe import probe_media_range_async
 from audio_engine.core import media_qualification
 from audio_engine.search_diagnostics import public_source_search
-from audio_engine.commercial_metadata import commercial_search, _musicbrainz_cache
+from audio_engine.commercial_metadata import commercial_search, _musicbrainz_cache, resolve_gateway_intent
 from audio_engine.metadata import ISRC_RE
 from audio_engine.wikimedia import WikimediaSourceAdapter
 from audio_engine.openverse import OpenverseCatalog, OpenverseError
@@ -189,7 +189,7 @@ async def discovery_manifest():
     return {
         "id": "org.myaudiosources.discovery",
         "name": "MyAudioSources Discovery",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "resources": ["search", "stream"],
         "searchMetadata": True,
         "bitchordAuth": False,
@@ -210,8 +210,6 @@ async def discovery_search(
     query = q.strip()
     if not query:
         raise HTTPException(status_code=400, detail="Search query is required")
-    client_key = request_context.client.host if request_context.client else "unknown"
-    _enforce_search_rate_limit(client_key)
     search_request = SearchRequest(
         query=query,
         title=title.strip() or query,
@@ -222,8 +220,15 @@ async def discovery_search(
         browse=not any((title.strip(), artist.strip(), album.strip(), duration, isrc.strip())),
         strict_identity=True,
     )
+    return await search_discovery(request_context, search_request)
+
+
+async def search_discovery(request_context, search_request):
+    client_key = request_context.client.host if request_context.client else "unknown"
+    _enforce_search_rate_limit(client_key)
     try:
         async with _search_semaphore:
+            search_request = await resolve_gateway_intent(search_request)
             app = request_context.scope.get("app")
             runtime = getattr(app.state, "audius_catalog", None) if app is not None else None
             task = asyncio.create_task(lookup_catalog(runtime, search_request))

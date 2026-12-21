@@ -84,13 +84,13 @@ class FakeBrokenRegistry:
 
 class DiscoveryManifestTests(unittest.IsolatedAsyncioTestCase):
     def test_discovery_routes_are_mounted_without_replacing_root_gateway(self):
-        paths = {route.path for route in app.routes}
+        paths = set(app.openapi()["paths"])
         self.assertIn("/discovery/manifest.json", paths)
         self.assertIn("/discovery/search", paths)
         self.assertIn("/discovery/stream/{track_id}", paths)
         self.assertIn("/manifest.json", paths)
         self.assertIn("/search", paths)
-        self.assertIn("/stream/{track_id:path}", paths)
+        self.assertIn("/stream/{track_id}", paths)
 
     async def test_manifest_is_separate_rechord_discovery_addon(self):
         manifest = await discovery.discovery_manifest()

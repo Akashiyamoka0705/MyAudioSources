@@ -96,7 +96,11 @@ class AudiusSourceAdapter:
             if alternate and alternate.casefold() != query.casefold():
                 variants.append(alternate)
 
-        if request.browse and not request.artist and len(query.split()) >= 3:
+        if request.browse_kind in {"artist", "album"} and request.browse_leads:
+            alternate = request.browse_leads[0].strip()[:300]
+            if alternate and alternate.casefold() != query.casefold():
+                variants.append(alternate)
+        elif request.browse and not request.artist and len(query.split()) >= 3:
             # A shorter phrase is a recall hint only. Every result is still
             # matched against the complete original user query.
             alternate = " ".join(query.split()[:-1])

@@ -1,19 +1,36 @@
 """Live read-only checks; commercial metadata is not evidence of full playback."""
 import json
 import time
+import re
+import unicodedata
 
 import httpx
 
 BASE = "https://myaudiosources-rechord.onrender.com/discovery"
-QUERIES = ("still into you paramore","paramore","like jennie")
+QUERIES = ("still into you paramore", "paramore", "like jennie", "yellow coldplay", "brand new eyes")
+
+
+def norm(value):
+    return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", str(value or "")).casefold()))
+
+
+def expected_identity(query, row):
+    title, artist, album = (norm(row.get(k)) for k in ("title", "artist", "album"))
+    return {
+        "still into you paramore": title == "still into you" and artist == "paramore",
+        "paramore": artist == "paramore",
+        "like jennie": title == "like jennie" and artist == "jennie",
+        "yellow coldplay": title == "yellow" and artist == "coldplay",
+        "brand new eyes": album == "brand new eyes" and artist == "paramore",
+    }[query]
 
 
 def main():
-    with httpx.Client(timeout=80,follow_redirects=False) as client:
+    with httpx.Client(timeout=40,follow_redirects=False) as client:
         for attempt in range(18):
             try:
                 result = client.get(BASE+"/manifest.json")
-                if result.is_success and result.json().get("version") == "0.3.0":
+                if result.is_success and result.json().get("version") == "0.4.0":
                     break
             except (ValueError,httpx.HTTPError):
                 pass
@@ -49,6 +66,8 @@ def main():
                                     and value.get("status") in ("available", "unavailable")
                                 }
                         summary[name+"_count"]=len(rows)
+                        summary[name+"_expected_identity_count"]=sum(expected_identity(query, row) for row in rows if isinstance(row, dict))
+                        summary[name+"_other_identity_count"]=len(rows)-summary[name+"_expected_identity_count"]
                         if name == "playable":
                             summary["reported_qualities"] = sorted({str(row.get("audioQuality","unknown"))[:20]
                                                                      for row in rows})

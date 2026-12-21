@@ -3,6 +3,7 @@ import asyncio
 import json
 import re
 from urllib.parse import urlsplit
+from scripts.discovery_expansion_smoke import expected_identity
 import httpx
 
 BASE="https://myaudiosources-rechord.onrender.com"
@@ -16,7 +17,7 @@ async def main():
                 catalog=await client.get(BASE+"/discovery/catalog/status")
                 catalog.raise_for_status()
                 receipt=catalog.json()
-                if (r.json().get("id")=="org.myaudiosources.unified" and receipt.get("state")=="ready"
+                if (r.json().get("id")=="org.myaudiosources.unified" and r.json().get("version")=="0.2.0" and receipt.get("state")=="ready"
                         and receipt.get("revision",0)>=2 and receipt.get("record_count",0)>=1):
                     print(json.dumps({"manifest":"ok","catalogRevision":receipt["revision"],"catalogRecords":receipt["record_count"]}),flush=True)
                     break
@@ -46,7 +47,24 @@ async def main():
                               "sourceTier":data.get("sourceTier"),"audioQuality":data.get("audioQuality"),
                               "rangeSupport":data.get("rangeSupport"),"sampleRate":data.get("sampleRate"),
                               "bitDepth":data.get("bitDepth")}),flush=True)
-            return 0 if qualified else 1
+            if not qualified:
+                return 1
+            # One bounded commercial-catalog query, not a guarantee of access.
+            # The existing provider order and account limits still apply.
+            try:
+                fallback = await client.get(BASE+"/unified/search",params={"q":"Yellow Coldplay","quality":"LOSSLESS"})
+                rows = fallback.json().get("tracks",[]) if fallback.is_success else []
+                if not isinstance(rows,list):
+                    raise ValueError("bad tracks shape")
+                correct = [row for row in rows if isinstance(row,dict) and expected_identity("yellow coldplay",row)]
+                print(json.dumps({"commercialQuery":"Yellow Coldplay","http":fallback.status_code,
+                    "resultCount":len(rows),"exactTitleArtistCount":len(correct),
+                    "sourceTiers":sorted({row.get("sourceTier","unknown") for row in correct})}),flush=True)
+                if len(correct)!=len(rows):
+                    return 1
+            except (httpx.HTTPError,ValueError):
+                print(json.dumps({"commercialQuery":"Yellow Coldplay","state":"unavailable"}),flush=True)
+            return 0
         except Exception as exc:
             print(json.dumps({"state":"unavailable","errorType":type(exc).__name__}),flush=True)
             return 1

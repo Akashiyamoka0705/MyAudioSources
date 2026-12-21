@@ -17,14 +17,24 @@ resolution. This is not independent codec validation of a known provider.
 
 All Unified results use short-lived opaque IDs (30 minutes, 500 entries);
 no stream URLs are retained. Revalidate a Discovery stream at resolution.
-On failure, attempt one exact-recording fallback with title/artist and
+On failure, attempt at most one exact-recording resolution per remaining provider with title/artist and
 release, duration or ISRC evidence, from later known providers only when a
 known provider was selected. No automatic substitution of Wikimedia
 recordings (creator credit need not identify a commercial performer).
-No fallback on a guessed or expired Unified ID, and no broad title-only
+If a qualified provider fails resolution, continue in the existing provider order. No fallback on a guessed or expired Unified ID, and no broad title-only
 replacement on stream failure. The same explicit quality request is retained.
 Discovery budgets and known-provider requests are bounded.
 
 This is a preview, not a replacement for the existing production addon.
 Device playback, seeking, extensive commercial catalog coverage and
 independent known-provider media qualification remain pending.
+
+
+Version 0.2.0 shares one bounded metadata-intent preflight with Discovery,
+so artist/album filters and exact title/artist refinement apply consistently
+to both tiers. Catalog metadata never becomes a playable row. Explicit
+identity parameters take precedence; ambiguous catalog results remain browse
+queries. The root production add-on remains unchanged. A known provider's
+header evidence is independently inspected where supported; unverified
+provider-reported media stays explicitly labelled and is not proof of
+lossless, Atmos, or real-device compatibility.
