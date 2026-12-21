@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 import urllib.parse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from .recording_media import mp3_duration_tag, inspect_adts
+
 MAX_PREFIX_BYTES = 65536
 TIMEOUT_SECONDS = 8
 USER_AGENT = "MyAudioSources-MediaProbe/0.1 (https://github.com/Akashiyamoka0705/MyAudioSources)"
@@ -440,6 +442,8 @@ def _inspect_mp3(data: bytes) -> dict | None:
         }
         if same_stream:
             result["verified_frame_headers"] = 2
+            if offset == start:
+                result.update(mp3_duration_tag(data, offset, first))
         return result
     if has_id3:
         return {"integrity": "valid_media_container", "detected_codec": "mp3"}
@@ -460,6 +464,9 @@ def inspect_media_prefix(data: bytes) -> dict:
                     "total_samples": packed & ((1 << 36) - 1)}
         return {"integrity": "valid_media_container", "detected_codec": "flac",
                 "codec_details": "streaminfo_missing_or_incomplete"}
+    adts = inspect_adts(data)
+    if adts:
+        return {"integrity":"valid_media_container","detected_codec":"aac", **adts}
     mp3 = _inspect_mp3(data)
     if mp3 is not None:
         return mp3
@@ -515,6 +522,11 @@ def probe_media_url(url: str) -> dict:
                 result["manifest_structure_status"] = str(exc)
         if status == 206:
             result["content_range"] = content_range[:120]
+            total = content_range.rsplit("/", 1)[-1]
+        else:
+            total = response.headers.get("Content-Length", "")
+        if not response.headers.get("Content-Encoding") and total.isascii() and total.isdigit() and len(total) <= 18:
+            result["object_length"] = int(total)
         return result
 
 async def probe_media_url_async(url: str) -> dict:

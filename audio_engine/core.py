@@ -142,12 +142,30 @@ def strict_recording_rejection(request, candidate):
 
 
 def media_qualification(candidate: Candidate, probe: Mapping[str, Any], resolver=None):
-    """Check explicit preview evidence and measured FLAC length; unknown is not verified."""
+    """Check explicit preview evidence and header-derived recording length; unknown is not verified."""
     evidence = resolver if isinstance(resolver, Mapping) else {}
     access = str(evidence.get("access_class", "")).casefold()
     if (_preview_title(candidate.title) or candidate.evidence.get("preview_only") is True or access in {"preview", "preview_only", "sample", "snippet"}
             or evidence.get("preview_only") is True or evidence.get("is_preview") is True):
         return {"status": "rejected", "reason": "explicit_preview"}
+    if probe.get("integrity") == "verified_lossy" and probe.get("detected_codec") == "mp3":
+        if probe.get("mp3_duration_tag_conflict") is True:
+            return {"status":"rejected","reason":"conflicting_mp3_duration_tags"}
+        if probe.get("duration_evidence") not in {"mp3_xing_frame_count","mp3_info_frame_count","mp3_vbri_frame_count"}:
+            return {"status":"duration_unverified","reason":"mp3_duration_tag_missing"}
+        measured = _positive_seconds(probe.get("header_duration_seconds"))
+        expected = _positive_seconds(candidate.duration_seconds)
+        tagged_size, object_size = probe.get("mp3_tag_bytes"), probe.get("object_length")
+        if (type(tagged_size) is int and type(object_size) is int and 0 < object_size < tagged_size):
+            return {"status":"rejected","reason":"mp3_tag_exceeds_object_length"}
+        if measured is None:
+            return {"status":"duration_unverified","reason":"invalid_mp3_duration_tag"}
+        result = {"measuredDurationSeconds":round(measured,3), "durationEvidence":probe["duration_evidence"]}
+        if expected is None:
+            return {**result,"status":"duration_unverified","reason":"catalog_duration_missing"}
+        if abs(measured-expected) > max(3,min(8,expected*.02)):
+            return {**result,"status":"rejected","reason":"media_duration_mismatch"}
+        return {**result,"status":"duration_matched","reason":"mp3_frame_count_duration"}
     if probe.get("integrity") != "verified_flac":
         return {"status": "duration_unverified", "reason": "no_measured_duration"}
     rate, samples = probe.get("sample_rate"), probe.get("total_samples")
@@ -233,7 +251,9 @@ def evidence_quality(candidate: Candidate):
     if isinstance(evidence.get("mediaQualification"), Mapping) and evidence["mediaQualification"].get("status") == "rejected":
         return -1, "media_qualification_rejected"
     if integrity == "verified_flac": return 5, "flac_streaminfo_verified"
-    if integrity == "verified_lossy": return 3, "mp3_frame_headers_verified"
+    if integrity == "verified_lossy":
+        return 3, ("aac_adts_frame_headers_verified" if evidence.get("detected_codec") == "aac"
+                   else "mp3_frame_headers_verified")
     if integrity == "valid_media_container":
         codec = str(evidence.get("detected_codec") or "")
         if codec:
