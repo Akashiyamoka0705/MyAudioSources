@@ -230,3 +230,12 @@ Merged as `841f79b189fe5af987b20885eab3fe40a8830815`. All five post-merge workfl
 - [Discovery expansion #50906460924](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50906460924): verified deployed discovery 0.4.1 and metadata availability. iTunes available, MusicBrainz throttled then cooldown. All five isolated discovery queries returned 503 partial pipeline with two source search failures and no qualified candidates. Incorrect lossy playable rows did not recur for Paramore and Like Jennie in this run, but correct audio recall is not demonstrated. Diagnostic success is not a catalog relevance pass.
 
 **Status:** server-side discovery-first known-provider integration is implemented and live-qualified for the tested fallback selection and bounded header. The existing root remains untouched. The next required gate is actual ReChord device use with the opt-in manifest at https://myaudiosources-rechord.onrender.com/unified/manifest.json, including playback, forward/back timeline seek, next/previous transitions, and correctness of artist/title/version. Broad independent discovery availability and metadata ambiguity remain open; do not mark public release complete.
+
+
+### Production readiness gate (2026-12-22)
+
+- [x] Separate live Unified server qualification from diagnostic success. Strict mode rejects empty/unavailable fallback, unresolved media, and provider-reported-only evidence; wrong identity/contract is a failure in normal monitoring too.
+- [x] Add regression tests for qualification, no fallback, upstream failure, wrong identity, invalid IDs, wrong tier, unsafe URL, and unverified/lossy media.
+- [ ] CI and post-merge readiness verdict for this change.
+- [ ] Real ReChord tests on Unified 0.2.1 (discovery and known fallback); verify original-version search, sustained playback, forward/back seek, next/previous.
+- [ ] Separate root production change and rollback test after qualification. No production route or provider order changed in this readiness-gate patch.
