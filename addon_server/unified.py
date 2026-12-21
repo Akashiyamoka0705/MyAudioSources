@@ -1,0 +1,284 @@
+"""Opt-in Discovery-first gateway. Existing root and Discovery routes are unchanged."""
+from __future__ import annotations
+
+import asyncio
+import json
+import math
+import re
+import threading
+import time
+from collections import OrderedDict
+from dataclasses import dataclass
+from typing import Any
+from uuid import uuid4
+
+from fastapi import APIRouter, HTTPException, Query, Request
+
+from audio_engine.core import Candidate, SearchRequest, match_score
+from . import discovery
+
+ORDER=(("serein","primary"),("serein","alternate"),("muzo","primary"))
+TTL=30*60
+MAX_ENTRIES=500
+DISCOVERY_BUDGET=18
+KNOWN_BUDGET=12
+STREAM_BUDGET=18
+
+
+def _mode(quality):
+    key=re.sub(r"[^a-z0-9]","",quality.casefold())
+    if key in {"","auto","any","default"}: return "auto"
+    if key in {"lossless","flac","hifi"}: return "lossless"
+    if key in {"hires","hireslossless","highres","highresolution","highreslossless"}: return "hires"
+    if key in {"lossy","mp3","aac"}: return "lossy"
+    return "other"
+
+
+def _atmos(value):
+    return value.strip().casefold() not in {"","false","0","no","off","none"}
+
+
+def _quality_ok(mode, quality, sample_rate=None, bit_depth=None):
+    if mode=="auto": return quality in {"LOSSLESS","LOSSY"}
+    if mode=="lossless": return quality=="LOSSLESS"
+    if mode=="lossy": return quality=="LOSSY"
+    if mode=="hires":
+        return (quality=="LOSSLESS" and type(sample_rate) in (int,float) and sample_rate>=48000
+                and type(bit_depth) in (int,float) and bit_depth>=24)
+    return False
+
+
+def _string(value):
+    if isinstance(value,dict): value=value.get("name","")
+    if isinstance(value,list):
+        parts=[_string(v) for v in value[:10]]
+        value=", ".join(p for p in parts if p)
+    return value.strip()[:300] if isinstance(value,str) and not any(ord(c)<32 for c in value) else ""
+
+
+def _duration(row):
+    for key,mult in (("duration",1),("durationSeconds",1),("durationMs",.001),("duration_ms",.001)):
+        val=row.get(key)
+        if type(val) in (int,float) and math.isfinite(val) and 0<val*mult<=86400:
+            return val*mult
+    return None
+
+
+def _candidate(row, source):
+    return Candidate(source,source,"known",str(row.get("id","")),_string(row.get("title")),
+                     _string(row.get("artist") or row.get("artists")),_string(row.get("album")),
+                     _duration(row),_string(row.get("isrc")).upper())
+
+
+def _safe_row(row, token, tier, source):
+    item=_candidate(row, source)
+    result={"id":token,"title":item.title,"artist":item.artist,"album":item.album,
+            "duration":item.duration_seconds,"sourceTier":tier,"source":source}
+    for key in ("format","audioQuality"):
+        if isinstance(row.get(key),str):
+            result[key]=row[key][:40]
+    # Known provider rows are descriptive, not independently media-qualified.
+    result["qualityEvidence"]="media_header" if tier=="discovery" else "provider_reported"
+    return result
+
+
+@dataclass(frozen=True)
+class Entry:
+    tier:str
+    inner_id:str
+    source:str
+    position:tuple[str,str] | None
+    identity:SearchRequest
+    quality:str
+    atmos:str
+    discovery_quality:str=""
+
+
+class Unified:
+    def __init__(self, known_search, known_stream, configured):
+        self.known_search=known_search
+        self.known_stream=known_stream
+        self.configured=configured
+        self.entries=OrderedDict()
+        self.lock=threading.Lock()
+        self.semaphore=asyncio.Semaphore(3)
+
+    def _remember(self, entry):
+        token=uuid4().hex
+        with self.lock:
+            now=time.monotonic()
+            for key,(_,expires) in list(self.entries.items()):
+                if expires<=now: self.entries.pop(key,None)
+            while len(self.entries)>=MAX_ENTRIES: self.entries.popitem(last=False)
+            self.entries[token]=(entry,now+TTL)
+        return token
+
+    def _read(self, token):
+        if not re.fullmatch(r"[a-f0-9]{32}",token):
+            raise HTTPException(404,"Unknown unified track")
+        with self.lock:
+            stored=self.entries.get(token)
+            if not stored or stored[1]<=time.monotonic():
+                self.entries.pop(token,None)
+                raise HTTPException(404,"Unified track expired; search again")
+            return stored[0]
+
+    @staticmethod
+    def _identity(item, request):
+        # Preserve explicit identity fields; avoid invented ISRC or release.
+        return SearchRequest(item.title+" "+item.artist,title=item.title,artist=item.artist,
+                             album=request.album or item.album,
+                             duration_seconds=request.duration_seconds if request.duration_seconds is not None else item.duration_seconds,
+                             isrc=request.isrc or item.isrc,strict_identity=True)
+
+    async def _known(self, request, quality, atmos, after=None):
+        try:
+            configured={(p.provider,p.instance) for p in self.configured()}
+        except Exception:
+            configured=set()
+        unavailable=0
+        start=ORDER.index(after)+1 if after in ORDER else 0
+        for position in ORDER[start:]:
+            if position not in configured: continue
+            provider,instance=position
+            try:
+                payload=await asyncio.wait_for(self.known_search(q=request.query,title=request.title if not request.browse else "",
+                    artist=request.artist,quality=quality,atmos=atmos,provider=provider,instance=instance),KNOWN_BUDGET)
+                rows=payload.get("tracks",[]) if isinstance(payload,dict) else []
+                eligible=[]
+                for row in rows[:30] if isinstance(rows,list) else []:
+                    if not isinstance(row,dict) or row.get("preview_only") is True or row.get("is_preview") is True: continue
+                    ident=row.get("id")
+                    if not isinstance(ident,str) or len(ident)>1000 or not ident.startswith(f"{provider}.{instance}."): continue
+                    item=_candidate(row,provider)
+                    if not item.title or not item.artist or match_score(request,item)[0]<.78: continue
+                    eligible.append((row,item,position))
+                if eligible: return eligible,unavailable
+            except (HTTPException,TimeoutError,ValueError,OSError):
+                unavailable+=1
+            except Exception:
+                unavailable+=1
+        return [],unavailable
+
+    async def search(self, context, request, quality, atmos):
+        # Separate per-client admission even when an Atmos request skips Discovery.
+        discovery._enforce_search_rate_limit("unified:"+(context.client.host if context.client else "unknown"))
+        async with self.semaphore:
+            discovery_failed=False
+            mode=_mode(quality)
+            if not _atmos(atmos) and mode!="other":
+                try:
+                    response=await asyncio.wait_for(discovery.discovery_search(context,q=request.query,
+                        title=request.title if not request.browse else "",artist=request.artist,album=request.album,
+                        duration=request.duration_seconds,isrc=request.isrc),DISCOVERY_BUDGET)
+                    chosen=[]
+                    for row in response.get("tracks",[])[:5]:
+                        if not isinstance(row,dict) or not isinstance(row.get("id"),str): continue
+                        item=discovery._get_cached_candidate(row["id"])
+                        if (item.evidence.get("stream_probe")!="range_supported"
+                                or not _quality_ok(mode,row.get("audioQuality"),item.evidence.get("sample_rate"),item.evidence.get("bit_depth"))):
+                            continue
+                        entry=Entry("discovery",row["id"],item.source_name,None,
+                                    self._identity(item,request),quality,atmos,row.get("audioQuality",""))
+                        chosen.append(_safe_row(row,self._remember(entry),"discovery",item.source_name))
+                    if chosen: return {"tracks":chosen}
+                except HTTPException as exc:
+                    if exc.status_code in {400,429}: raise
+                    discovery_failed=True
+                except Exception:
+                    discovery_failed=True
+            rows,failures=await self._known(request,quality,atmos)
+            if rows:
+                return {"tracks":[_safe_row(row,self._remember(Entry("known_provider",row["id"],".".join(pos),pos,
+                    self._identity(item,request),quality,atmos)),"known_provider",".".join(pos)) for row,item,pos in rows[:10]]}
+            if discovery_failed or failures:
+                raise HTTPException(503,"No qualified result; one or more sources unavailable")
+            return {"tracks":[]}
+
+    async def _resolve_known(self, ident, quality, atmos):
+        response=await asyncio.wait_for(self.known_stream(ident,quality=quality,atmos=atmos),STREAM_BUDGET)
+        payload=json.loads(response.body) if hasattr(response,"body") else response
+        if not isinstance(payload,dict):
+            raise HTTPException(502,"Known provider returned an invalid stream")
+        url=discovery._require_public_https(payload.get("url"))
+        # The root provider path remains responsible for its existing protocol.
+        # This route does not assert independent quality evidence for provider streams.
+        # Explicit quality requirements are checked against provider declarations.
+        mode=_mode(quality)
+        labels=" ".join(str(payload.get(k,"")) for k in ("audioQuality","quality","format","codec")).casefold()
+        declared_lossless=("lossless" in labels or bool(re.search(r"\bflac\b|\balac\b",labels))) and not any(
+            negative in labels for negative in ("lossy","not lossless","non-lossless","unknown lossless"))
+        if mode=="lossless" and not declared_lossless:
+            raise HTTPException(502,"Provider did not declare requested lossless quality")
+        if mode=="hires" and not (declared_lossless and _quality_ok("hires","LOSSLESS",
+                payload.get("sampleRate"),payload.get("bitDepth"))):
+            raise HTTPException(502,"Provider did not declare requested high-resolution quality")
+        if mode=="lossy" and declared_lossless:
+            raise HTTPException(502,"Provider did not declare requested lossy quality")
+        if _atmos(atmos) and not any(term in labels for term in ("atmos","eac3-joc","e-ac-3-joc")):
+            raise HTTPException(502,"Provider did not declare requested Atmos quality")
+        return {**payload,"url":url,"sourceTier":"known_provider","qualityEvidence":"provider_reported"}
+
+    async def stream(self, token, quality, atmos):
+        entry=self._read(token)
+        if quality and _mode(entry.quality)!="auto" and quality.casefold()!=entry.quality.casefold():
+            raise HTTPException(409,"Quality changed; search again")
+        if atmos and _atmos(entry.atmos)!=_atmos(atmos):
+            raise HTTPException(409,"Atmos selection changed; search again")
+        quality=quality or entry.quality
+        atmos=atmos or entry.atmos
+        async with self.semaphore:
+            try:
+                if entry.tier=="known_provider":
+                    return await self._resolve_known(entry.inner_id,quality,atmos)
+                if _atmos(atmos) or _mode(quality)=="other": raise HTTPException(502,"Discovery does not support selected quality")
+                payload=await asyncio.wait_for(discovery.discovery_stream(entry.inner_id),STREAM_BUDGET)
+                required=_mode(quality)
+                if required=="auto" and entry.discovery_quality=="LOSSLESS": required="lossless"
+                if (payload.get("rangeSupport")!="range_supported" or not _quality_ok(required,
+                        payload.get("audioQuality"),payload.get("sampleRate"),payload.get("bitDepth"))):
+                    raise HTTPException(502,"Discovery stream no longer meets quality or seeking requirements")
+                return {**payload,"sourceTier":"discovery","qualityEvidence":"media_header"}
+            except Exception:
+                # Never substitute a similarly named recording after playback
+                # failure. Require title/artist and a release/duration/ISRC discriminator.
+                identity=entry.identity
+                if not (identity.title and identity.artist and (identity.album or identity.duration_seconds or identity.isrc)):
+                    raise HTTPException(502,"Selected stream unavailable; search again") from None
+                # Commons creator credit need not be a commercial performer.
+                if entry.tier=="discovery" and entry.source=="Wikimedia Commons":
+                    raise HTTPException(502,"Selected recording unavailable; search again") from None
+                if _mode(quality)=="auto" and entry.discovery_quality=="LOSSLESS": quality="LOSSLESS"
+                rows,_=await self._known(identity,quality,atmos,after=entry.position)
+                if rows:
+                    try: return await self._resolve_known(rows[0][0]["id"],quality,atmos)
+                    except Exception: pass
+                raise HTTPException(502,"Selected recording unavailable; no verified identity fallback") from None
+
+
+def install_unified(app, known_search, known_stream, configured):
+    service=Unified(known_search,known_stream,configured)
+    router=APIRouter()
+
+    @router.get("/manifest.json")
+    async def manifest():
+        return {"id":"org.myaudiosources.unified","name":"MyAudioSources Unified (Preview)",
+                "version":"0.1.0","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
+
+    @router.get("/search")
+    async def search(context: Request,q:str=Query("",max_length=200),title:str=Query("",max_length=200),
+                     artist:str=Query("",max_length=200),album:str=Query("",max_length=300),
+                     duration:float|None=Query(None,gt=0,le=86400),isrc:str=Query("",max_length=20),
+                     quality:str=Query("",max_length=80),atmos:str=Query("",max_length=40)):
+        if not q.strip(): return {"tracks":[]}
+        request=SearchRequest(q.strip(),title=title.strip() or q.strip(),artist=artist.strip(),
+            album=album.strip(),duration_seconds=duration,isrc=isrc.strip().upper(),
+            browse=not any((title.strip(),artist.strip(),album.strip(),duration,isrc.strip())),strict_identity=True)
+        return await service.search(context,request,quality,atmos)
+
+    @router.get("/stream/{track_id}")
+    async def stream(track_id:str,quality:str=Query("",max_length=80),atmos:str=Query("",max_length=40)):
+        return await service.stream(track_id,quality,atmos)
+
+    app.include_router(router,prefix="/unified")
+    return service

@@ -789,3 +789,9 @@ app.include_router(discovery_router, prefix="/discovery")
 # Read-only catalog restoration; no changes to Discovery or fallback routing.
 from addon_server.catalog_runtime import install_catalog_runtime
 install_catalog_runtime(app)
+
+
+# Explicit opt-in integrated addon. Root and Discovery-only clients keep their
+# existing route contracts and provider behavior.
+from addon_server.unified import install_unified
+unified_service = install_unified(app, search, stream, configured_upstreams)

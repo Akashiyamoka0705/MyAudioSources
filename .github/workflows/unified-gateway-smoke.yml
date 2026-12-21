@@ -1,0 +1,27 @@
+name: Unified discovery-first live smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - addon_server/unified.py
+      - addon_server/app.py
+      - scripts/unified_gateway_smoke.py
+      - .github/workflows/unified-gateway-smoke.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: unified-gateway-smoke
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install httpx==0.28.1
+      - run: python -m scripts.unified_gateway_smoke
