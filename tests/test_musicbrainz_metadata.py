@@ -38,6 +38,21 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.aclose()
 
+    async def test_rate_limit_response_preserves_retry_after_without_retry(self):
+        class Gate:
+            async def wait_turn(self):
+                pass
+        calls = []
+        def handler(request):
+            calls.append(request)
+            return httpx.Response(503, headers={"Retry-After":"120"})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            adapter = MusicBrainzMetadataAdapter(client, rate_limiter=Gate())
+            with self.assertRaisesRegex(MetadataAdapterError, "musicbrainz_http_503") as caught:
+                await adapter.search("Song")
+            self.assertEqual(caught.exception.retry_after, 120)
+            self.assertEqual(len(calls), 1)
+
     async def test_search_preserves_artist_credit_join_phrases(self):
         payload = {"recordings": [{
             "id": "recording-credit", "title": "Example Song", "length": 201000,
@@ -518,3 +533,4 @@ class MusicBrainzMetadataTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

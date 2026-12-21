@@ -164,14 +164,14 @@ class MusicBrainzMetadataAdapter:
         if not user_agent or len(user_agent) > 200 or "\n" in user_agent or "\r" in user_agent:
             raise MetadataAdapterError("invalid_user_agent")
         self._user_agent = user_agent
-        self._client = client or httpx.AsyncClient(
-            timeout=httpx.Timeout(8.0), follow_redirects=False, trust_env=False,
-        )
-        self._owns_client = client is None
         self._rate_limiter = rate_limiter
         self._redis_client = None
         if self._rate_limiter is None:
             self._rate_limiter, self._redis_client = _configured_distributed_gate()
+        self._client = client or httpx.AsyncClient(
+            timeout=httpx.Timeout(8.0), follow_redirects=False, trust_env=False,
+        )
+        self._owns_client = client is None
 
     async def aclose(self):
         if self._owns_client:
@@ -189,10 +189,24 @@ class MusicBrainzMetadataAdapter:
                 f"{self.BASE_URL}/{path}", params=params,
                 headers={"User-Agent": self._user_agent, "Accept": "application/json"},
             )
+        except httpx.TimeoutException as exc:
+            raise MetadataAdapterError("musicbrainz_timeout") from exc
         except httpx.HTTPError as exc:
             raise MetadataAdapterError("musicbrainz_request_failed") from exc
         if response.status_code != 200:
-            raise MetadataAdapterError(f"musicbrainz_http_{response.status_code}")
+            error = MetadataAdapterError(f"musicbrainz_http_{response.status_code}")
+            if response.status_code in (429, 503):
+                # Respect both standard Retry-After forms; never expose headers.
+                retry = response.headers.get("Retry-After", "")
+                try:
+                    if retry.isdecimal() and len(retry) <= 12:
+                        error.retry_after = int(retry)
+                    elif retry:
+                        from email.utils import parsedate_to_datetime
+                        error.retry_after = max(0, parsedate_to_datetime(retry).timestamp() - time.time())
+                except (ValueError, OverflowError, TypeError):
+                    pass
+            raise error
         if len(response.content) > MAX_RESPONSE_BYTES:
             raise MetadataAdapterError("musicbrainz_response_too_large")
         try:
@@ -545,6 +559,9 @@ class CachedMetadataEnricher:
         return await asyncio.shield(task)
 
     async def _remove_inflight(self, key, task):
+        # Retrieve a failure even if all shielded waiters have disconnected.
+        if not task.cancelled():
+            task.exception()
         async with self._lock:
             if self._inflight.get(key) is task:
                 self._inflight.pop(key, None)
@@ -562,3 +579,4 @@ class CachedMetadataEnricher:
         close = getattr(self.adapter, "aclose", None)
         if close:
             await close()
+

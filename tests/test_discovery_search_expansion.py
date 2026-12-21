@@ -7,7 +7,7 @@ import httpx
 from audio_engine.core import Candidate, SearchRequest, match_score, rank_candidates, find_best_audio
 from audio_engine.audius import AudiusSourceAdapter, AudiusAdapterError
 from audio_engine.commercial_metadata import ITunesMetadataAdapter, commercial_search
-from audio_engine.metadata import MetadataRecord, MetadataRelease
+from audio_engine.metadata import MetadataAdapterError, MetadataRecord, MetadataRelease
 from addon_server.discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
 from addon_server.audius_catalog import AudiusCatalog, now_text
 
@@ -55,6 +55,76 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result["results"]),2)
         self.assertTrue(all(not row["playable"] and row["metadataOnly"] for row in result["results"]))
         self.assertNotIn("https://",str(result))
+
+    async def test_default_musicbrainz_cache_coalesces_duplicate_requests(self):
+        from unittest.mock import patch
+        calls = []
+        class MB:
+            async def search(self, query, *, limit):
+                calls.append(query)
+                await asyncio.sleep(.01)
+                return [MetadataRecord("musicbrainz", "one", "Song", "Artist")]
+            async def aclose(self):
+                calls.append("closed")
+        class Apple:
+            async def search(self, query):
+                return []
+        req = SearchRequest("Song Artist", browse=True, strict_identity=True)
+        with patch("audio_engine.commercial_metadata.MusicBrainzMetadataAdapter", MB):
+            one, two = await asyncio.gather(commercial_search(req, itunes=Apple()),
+                                            commercial_search(req, itunes=Apple()))
+            three = await commercial_search(req, itunes=Apple())
+        self.assertEqual(one, two)
+        self.assertEqual(two, three)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1], "closed")
+
+    async def test_cooldown_respects_retry_after_and_does_not_cache_error(self):
+        from audio_engine.commercial_metadata import _MusicBrainzCommercialClient
+        from audio_engine.metadata import CachedMetadataEnricher
+        times = [10.0]
+        calls = []
+        class MB:
+            async def search(self, query, *, limit):
+                calls.append(query)
+                if len(calls) == 1:
+                    error = MetadataAdapterError("musicbrainz_http_503")
+                    error.retry_after = 120
+                    raise error
+                return [MetadataRecord("musicbrainz", "id", "Song", "Artist")]
+            async def aclose(self):
+                pass
+        cache = CachedMetadataEnricher(_MusicBrainzCommercialClient(MB, lambda: times[0]))
+        with self.assertRaisesRegex(MetadataAdapterError, "musicbrainz_http_503"):
+            await cache.search("first")
+        times[0] = 100
+        with self.assertRaisesRegex(MetadataAdapterError, "musicbrainz_cooldown"):
+            await cache.search("second")
+        self.assertEqual(calls, ["first"])
+        times[0] = 131
+        self.assertEqual(len(await cache.search("first")), 1)
+        self.assertEqual(calls, ["first", "first"])
+
+    async def test_diagnostics_are_sanitized_and_apple_still_works(self):
+        class MB:
+            async def search(self, query, *, limit):
+                raise MetadataAdapterError("musicbrainz_shared_rate_limiter_unavailable")
+        class Apple:
+            async def search(self, query):
+                return [MetadataRecord("itunes", "id", "Song", "Artist")]
+        result = await commercial_search(SearchRequest("Song Artist", browse=True),
+            itunes=Apple(), musicbrainz=MB())
+        self.assertEqual(result["sources"], {"itunes":"available", "musicbrainz":"unavailable"})
+        self.assertEqual(result["sourceDiagnostics"]["musicbrainz"]["reason"],
+                         "shared_rate_limiter_unavailable")
+        self.assertEqual(len(result["results"]), 1)
+        class SecretError:
+            async def search(self, query, *, limit):
+                raise RuntimeError("private-internal-detail")
+        result = await commercial_search(SearchRequest("Song Artist", browse=True),
+            itunes=Apple(), musicbrainz=SecretError())
+        self.assertNotIn("private-internal-detail", str(result))
+        self.assertEqual(result["sourceDiagnostics"]["musicbrainz"]["reason"], "unexpected_error")
 
     async def test_structured_metadata_uses_isrc_and_matching_release(self):
         wanted = "USABC1234567"
@@ -173,3 +243,4 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(seen,["Still Into You Paramore","Still Into You"])
         self.assertEqual(rows[0]["id"],"right")
         self.assertEqual(len(rows),2)
+
