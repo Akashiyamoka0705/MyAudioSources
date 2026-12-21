@@ -52,7 +52,7 @@ class MetadataPreflightTests(unittest.IsolatedAsyncioTestCase):
         from audio_engine.query_intent import resolve_request_intent
         adapter = AsyncMock()
         adapter.search.return_value = [record("1", "Yellow", "Coldplay")]
-        request = SearchRequest("Yellow Coldplay", browse=True)
+        request = SearchRequest("Yellow Coldplay", title="Yellow Coldplay", browse=True)
         result = await resolve_request_intent(request, adapter)
         self.assertEqual((result.title, result.artist), ("Yellow", "Coldplay"))
         self.assertTrue(result.strict_identity)
