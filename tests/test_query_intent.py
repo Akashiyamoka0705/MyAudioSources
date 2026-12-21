@@ -78,3 +78,26 @@ class MetadataPreflightTests(unittest.IsolatedAsyncioTestCase):
         request = SearchRequest("Yellow", title="Yellow", artist="Coldplay")
         self.assertIs(await resolve_request_intent(request, adapter), request)
         adapter.search.assert_not_awaited()
+
+    async def test_unique_title_excludes_remix(self):
+        from unittest.mock import AsyncMock
+        from audio_engine.core import SearchRequest
+        from audio_engine.query_intent import resolve_request_intent
+        adapter = AsyncMock()
+        adapter.search.return_value = [record("2", "Like Jennie (Remix)", "Jennie"),
+                                       record("1", "Like Jennie", "Jennie")]
+        request = SearchRequest("Like Jennie", title="Like Jennie", browse=True)
+        result = await resolve_request_intent(request, adapter)
+        self.assertEqual((result.title, result.artist), ("Like Jennie", "Jennie"))
+        self.assertTrue(result.strict_identity)
+        self.assertFalse(result.browse)
+
+    async def test_title_collision_preserves_browse(self):
+        from unittest.mock import AsyncMock
+        from audio_engine.core import SearchRequest
+        from audio_engine.query_intent import resolve_request_intent
+        adapter = AsyncMock()
+        adapter.search.return_value = [record("1", "Yellow", "Coldplay"),
+                                       record("2", "Yellow", "Other artist")]
+        request = SearchRequest("Yellow", title="Yellow", browse=True)
+        self.assertIs(await resolve_request_intent(request, adapter), request)
