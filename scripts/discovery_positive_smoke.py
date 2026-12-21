@@ -21,9 +21,11 @@ async def main():
             query=record["title"],
             title=record["title"],
             artist=record["artist"],
+            verify_media=True,
         ))
         print(json.dumps({key: result[key] for key in (
-            "manifest", "search", "qualifiedResults", "stream", "outcome"
+            "manifest", "search", "qualifiedResults", "stream", "outcome",
+            "mediaEvidence", "rangeEvidence", "failureCode", "errorType"
         ) if key in result}, sort_keys=True))
         return 0 if result.get("outcome") == "qualified_stream" else 1
     except Exception as exc:
