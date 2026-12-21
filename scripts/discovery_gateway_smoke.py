@@ -95,7 +95,14 @@ async def check(args) -> dict:
             report["outcome"] = "no_qualified_match"
             return report
 
+        expected_page = getattr(args, "expected_source_page", None)
         first = tracks[0]
+        if expected_page is not None:
+            first = next((row for row in tracks if isinstance(row, dict)
+                          and row.get("sourcePage") == expected_page), None)
+            if first is None:
+                report["failureCode"] = "positive_fixture_not_returned"
+                return report
         token = first.get("id") if isinstance(first, dict) else None
         if not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{32}", token):
             report["failureCode"] = "discovery_track_id_invalid"
@@ -109,6 +116,11 @@ async def check(args) -> dict:
             report["failureCode"] = "discovery_stream_unavailable"
             return report
 
+        if expected_page is not None and (not isinstance(stream, dict)
+                                         or stream.get("sourcePage") != expected_page):
+            report["stream"] = "invalid"
+            report["failureCode"] = "positive_fixture_source_changed"
+            return report
         url = stream.get("url") if isinstance(stream, dict) else None
         parsed = urlsplit(url) if isinstance(url, str) else None
         if (not parsed or parsed.scheme != "https" or not parsed.hostname

@@ -1,6 +1,6 @@
 # Discovery Engine Roadmap
 
-Updated: 2026-12-20
+Updated: 2026-12-22
 
 ## Goal
 
@@ -166,3 +166,21 @@ Next gates:
 5. Only after the discovery-first path is reliable, integrate Serein/Muzo as the separate known-provider fallback layer. Do not change their existing production order during this milestone.
 
 PR #10 adds more accurate empty/outage/partial status semantics, separates unresolved streams from failed media probes, and adds a bounded second Audius query variant.
+
+ 
+### Discovery search and playback gates (2026-12-22)
+
+- [x] Isolated discovery routes installed separately from the existing production fallback gateway.
+- [x] Metadata-rich authorized Commons fixture produced a server-qualified stream; live header evidence showed stereo 24-bit/96 kHz FLAC and non-zero byte-range support.
+- [x] Query-only failure localized by sanitized smoke diagnostics: Commons no candidates, Audius no eligible match, Archive timeout (HTTP 503 / partial pipeline).
+- [x] Add native Commons file-title browse aliases, including narrowly bounded classical catalog/movement-number formatting; structured identity, native ID revalidation, license and media gates stay unchanged. Prefer exact artist matches over unrelated title collisions in query-only ranking.
+- [x] Require the positive smoke to find the exact native fixture page in both search and stream resolution, not merely any playable result.
+- [ ] Confirm the changed query-only route in the deployed service via the exact-fixture positive smoke.
+- [ ] Validate artist intent and canonical recording lookup for broader catalog browsing; an artist match cannot be returned if no authorized source supplies it. Do not treat metadata-only leads or remixes as the original recording.
+- [ ] Complete real ReChord discovery playback, seek and track-transition tests.
+- [ ] Integrate the existing known-provider fallback tier only after discovery qualification; leave production provider order and credentials unchanged for now.
+
+The browse alias is a search label rather than proof of recording identity, and
+quality-first ordering still applies to structured recording requests. A live
+server smoke does not prove device playback or the availability of mainstream
+recordings from authorized sources.

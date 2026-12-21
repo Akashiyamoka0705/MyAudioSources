@@ -40,6 +40,7 @@ class Candidate:
     declared_sample_rate: int | None = None
     declared_bit_depth: int | None = None
     evidence: dict[str, Any] = field(default_factory=dict)
+    source_file_title: str = ""
 
     @classmethod
     def from_mapping(cls, row: Mapping[str, Any], source_id: str, source_name: str, tier: str):
@@ -53,7 +54,10 @@ class Candidate:
             str(row.get("stream_url", row.get("url", "")))[:4096],
             str(row.get("codec", row.get("format", ""))).lower()[:40],
             str(row.get("quality", row.get("audioQuality", "")))[:80],
-            number(row.get("sampleRate")), number(row.get("bitDepth")))
+            number(row.get("sampleRate")), number(row.get("bitDepth")),
+            source_file_title=(row["file_title"] if source_id == "wikimedia-commons"
+                               and isinstance(row.get("file_title"), str)
+                               and len(row["file_title"]) <= 300 else ""))
 
 class SourceAdapter(Protocol):
     source_id: str
@@ -82,6 +86,27 @@ def _browse_norm(value):
     text = unicodedata.normalize("NFKC", value or "").casefold()
     return " ".join(re.findall(r"[^\W_]+", text, flags=re.UNICODE))
 
+def _commons_browse_titles(candidate):
+    """Native file labels are browse leads, not structured recording identities."""
+    filename = candidate.source_file_title
+    if (candidate.source_id != "wikimedia-commons" or not filename.startswith("File:")
+            or not filename.lower().endswith(".flac")):
+        return set()
+    original = filename[5:-5]
+    # Do not introduce a preview or a different explicit version as an alias.
+    if (_preview_title(original) or _version_markers(original) != _version_markers(candidate.title)):
+        return set()
+    normalized = _browse_norm(original)
+    if not normalized:
+        return set()
+    # Classical catalog filenames sometimes include a zero-padded movement
+    # ordinal after a work identifier. Only that narrow formatting pattern
+    # may be omitted; catalog numbers and all other words stay mandatory.
+    shorter = re.sub(r"\b((?:bwv|hwv|rv|kv) \d+) 0[1-9] (?=[^\W\d_])",
+                     r"\1 ", normalized, count=1)
+    return {normalized, shorter}
+
+
 def browse_match(request, candidate):
     query = _browse_norm(request.query)
     title = _browse_norm(candidate.title)
@@ -92,10 +117,12 @@ def browse_match(request, candidate):
     combined = {f"{title} {artist}", f"{artist} {title}", f"{title} by {artist}"}
     if query in combined:
         score, kind = 0.99, "browse_title_artist"
+    elif query == artist:
+        score, kind = 0.90, "browse_artist"
     elif query == title:
         score, kind = 0.86, "browse_title"
-    elif query == artist:
-        score, kind = 0.80, "browse_artist"
+    elif query in _commons_browse_titles(candidate):
+        score, kind = 0.84, "browse_source_file_title"
     else:
         score, kind = 0.0, "browse_no_match"
     return score, {"identity": kind, "reasons": [kind]}
@@ -286,7 +313,12 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
                                                and not metadata_conflict and not metadata_ambiguous
                                                and (not request.strict_identity or quality_rank >= 2))})
         if item.evidence["eligible"]: eligible.append(item)
-    return sorted(eligible, key=lambda x: (-int(x.evidence["qualityRank"]), -int(x.evidence["transportRank"]),
+    # Browse lists are ordered by relevance before quality: an exact artist
+    # match should precede an unrelated same-name track. Structured recording
+    # substitutions retain the quality-first ranking after the identity gate.
+    browse_only = request.browse and not any((request.artist, request.album, request.duration_seconds, request.isrc))
+    return sorted(eligible, key=lambda x: (-float(x.evidence["matchScore"]) if browse_only else 0,
+                                          -int(x.evidence["qualityRank"]), -int(x.evidence["transportRank"]),
                                           -float(x.evidence["matchScore"]),
                                           -float(x.evidence.get("match", {}).get("albumScore", 0.0)),
                                           -int(x.duration_seconds is not None), x.source_id, x.track_id))

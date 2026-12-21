@@ -16,12 +16,14 @@ async def main():
         if not record:
             print(json.dumps({"outcome": "fixture_not_qualified"}))
             return 1
+        expected_page = "https://commons.wikimedia.org/?curid=" + record["id"]
         result = await check(Namespace(
             base_url=DEFAULT_BASE_URL,
             query=record["title"],
             title=record["title"],
             artist=record["artist"],
             verify_media=True,
+            expected_source_page=expected_page,
         ))
         print(json.dumps({key: result[key] for key in (
             "manifest", "search", "qualifiedResults", "stream", "outcome",
@@ -36,6 +38,7 @@ async def main():
             query="Goldberg Variations BWV 988 Aria",
             query_only=True,
             verify_media=True,
+            expected_source_page=expected_page,
         ))
         print(json.dumps({"mode": "query_only", **{key: query_result[key] for key in (
             "manifest", "search", "qualifiedResults", "stream", "outcome",

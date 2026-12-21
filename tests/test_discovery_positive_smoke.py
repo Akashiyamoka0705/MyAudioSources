@@ -7,7 +7,7 @@ from scripts import discovery_positive_smoke as smoke
 
 class PositiveDiscoverySmokeTests(unittest.IsolatedAsyncioTestCase):
     async def test_fixture_and_gateway_outcomes(self):
-        record = {"title": "Fixture title", "artist": "Fixture creator"}
+        record = {"id": "123", "title": "Fixture title", "artist": "Fixture creator"}
         for eligible, outcome, expected in (
             (False, "qualified_stream", 1),
             (True, "no_qualified_match", 1),
@@ -26,9 +26,11 @@ class PositiveDiscoverySmokeTests(unittest.IsolatedAsyncioTestCase):
                     if eligible:
                         self.assertEqual(check.await_count, 2 if outcome == "qualified_stream" else 1)
                         args = check.await_args_list[0].args[0]
+                        self.assertEqual(args.expected_source_page, "https://commons.wikimedia.org/?curid=123")
                         if outcome == "qualified_stream":
                             query_args = check.await_args_list[1].args[0]
                             self.assertTrue(query_args.query_only)
+                            self.assertEqual(query_args.expected_source_page, args.expected_source_page)
                             self.assertFalse(hasattr(query_args, "title"))
                             self.assertFalse(hasattr(query_args, "artist"))
                             self.assertEqual(query_args.query, "Goldberg Variations BWV 988 Aria")
