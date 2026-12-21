@@ -36,6 +36,18 @@ def main():
                             if any(row.get("playable") is not False or not row.get("metadataOnly") for row in rows):
                                 raise ValueError("metadata classified as playable")
                             summary["metadata_sources"]=payload.get("sources")
+                            diagnostics=payload.get("sourceDiagnostics")
+                            if isinstance(diagnostics, dict):
+                                allowed = {"timeout", "cooldown", "shared_rate_limiter_unavailable",
+                                           "configuration_error", "transport_error", "upstream_throttled_or_unavailable",
+                                           "upstream_http_error", "invalid_or_unavailable_metadata", "unexpected_error"}
+                                summary["metadata_diagnostics"] = {
+                                    key: {"status": value.get("status"), "reason": value.get("reason")
+                                          if isinstance(value.get("reason"), str) and value.get("reason") in allowed else None}
+                                    for key, value in diagnostics.items()
+                                    if key in ("itunes", "musicbrainz") and isinstance(value, dict)
+                                    and value.get("status") in ("available", "unavailable")
+                                }
                         summary[name+"_count"]=len(rows)
                         if name == "playable":
                             summary["reported_qualities"] = sorted({str(row.get("audioQuality","unknown"))[:20]
