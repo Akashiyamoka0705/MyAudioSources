@@ -224,7 +224,7 @@ class Unified:
     def _known_rows(self, rows, request, quality, atmos):
         return {"tracks":[_safe_row(row,self._remember(Entry("known_provider",row["id"],".".join(pos),pos,
                    self._identity(item,request),quality,atmos)),"known_provider",".".join(pos))
-                   for row,item,pos in rows[:10]]}
+                   for row,item,pos in rows[:(30 if request.browse_kind in {"artist", "album"} else 20 if request.browse_kind == "metadata_ambiguous" else 10)]]}
 
     async def _search_tiers(self, context, request, quality, atmos, deadline):
         if _atmos(atmos) or _mode(quality)=="other":
