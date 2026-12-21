@@ -236,6 +236,6 @@ Merged as `841f79b189fe5af987b20885eab3fe40a8830815`. All five post-merge workfl
 
 - [x] Separate live Unified server qualification from diagnostic success. Strict mode rejects empty/unavailable fallback, unresolved media, and provider-reported-only evidence; wrong identity/contract is a failure in normal monitoring too.
 - [x] Add regression tests for qualification, no fallback, upstream failure, wrong identity, invalid IDs, wrong tier, unsafe URL, and unverified/lossy media.
-- [ ] CI and post-merge readiness verdict for this change.
+- [x] PR #57 merged as `c5a75b9fb24c9a0f48572f821b8a49c90a6233f1`. Post-merge [catalog validation #50910785239](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50910785239): 408 tests passed. [Unified live smoke #50910785114](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50910785114): `server_qualified`, catalog revision 2, discovery 24-bit/96 kHz FLAC with Range support, 10/10 exact Yellow/Coldplay search results and HTTP 200 known fallback with verified lossless header. Device qualification remains `not_tested`.
 - [ ] Real ReChord tests on Unified 0.2.1 (discovery and known fallback); verify original-version search, sustained playback, forward/back seek, next/previous.
 - [ ] Separate root production change and rollback test after qualification. No production route or provider order changed in this readiness-gate patch.
