@@ -1,12 +1,17 @@
 name: Private catalog snapshot validation
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "25 12 * * *"
   push:
     branches: [main]
     paths:
       - addon_server/audius_catalog.py
       - addon_server/catalog_snapshot_store.py
       - scripts/catalog_snapshot.py
+      - scripts/catalog_maintain.py
+      - audio_engine/wikimedia.py
+      - addon_server/catalog_runtime.py
       - .github/workflows/catalog-snapshot.yml
 permissions:
   contents: read
@@ -23,11 +28,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install httpx==0.28.1
+      - run: pip install -r addon_server/requirements.txt
       - name: Initialize or verify private snapshot and restore a fresh index
         env:
           GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
           GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
           GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
           GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
-        run: python -m scripts.catalog_snapshot bootstrap-verify
+        run: |
+          python -m scripts.catalog_snapshot bootstrap-verify
+          python -m scripts.catalog_maintain
+          python -m scripts.catalog_snapshot restore-verify

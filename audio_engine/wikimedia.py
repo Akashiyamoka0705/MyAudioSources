@@ -229,6 +229,17 @@ class WikimediaSourceAdapter:
             rows.append({k:v for k,v in row.items() if not k.startswith("_")})
         return rows
 
+    async def lookup_public_track(self, native_id: str):
+        """Refetch one native file and its current CC0 recording evidence."""
+        if not isinstance(native_id,str) or not re.fullmatch(r"[1-9][0-9]{0,15}",native_id):
+            raise WikimediaError("commons_invalid_page_id")
+        pages=await self._pages({"pageids":native_id})
+        record=_record(pages[0]) if len(pages)==1 else None
+        if record is None or record["id"]!=native_id:
+            raise WikimediaError("commons_recording_or_license_changed")
+        return {**{k:v for k,v in record.items() if not k.startswith("_")},
+                "file_title":pages[0]["title"]}
+
     async def resolve(self, candidate: Candidate):
         if candidate.source_id != self.source_id or not re.fullmatch(r"[1-9][0-9]{0,15}",candidate.track_id):
             raise WikimediaError("commons_invalid_page_id")
