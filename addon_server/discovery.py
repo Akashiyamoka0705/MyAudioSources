@@ -28,6 +28,7 @@ from audio_engine import (
 )
 from audio_engine.media_range_probe import probe_media_range_async
 from audio_engine.core import media_qualification
+from audio_engine.search_diagnostics import public_source_search
 from audio_engine.commercial_metadata import commercial_search
 from audio_engine.metadata import ISRC_RE
 from audio_engine.wikimedia import WikimediaSourceAdapter
@@ -258,6 +259,7 @@ async def discovery_search(
             detail = {
                 "code": "discovery_sources_unavailable",
                 "pipelineStatus": report.get("pipelineStatus"),
+                "sourceSearch": public_source_search(report.get("sourceSearch")),
             }
             for key, output_key in (
                 ("catalog_search", "catalogSearch"),
@@ -390,3 +392,4 @@ async def discovery_leads_search(request_context: Request, q: str = Query(..., m
             return {"source":"openverse","status":"available","results":rows}
         except OpenverseError:
             return {"source":"openverse","status":"unavailable","results":[]}
+

@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any, Mapping, Protocol, Sequence
 
+from .search_diagnostics import classify_search_error
+
 SEARCH_TIMEOUT_SECONDS = 12
 RESOLVE_TIMEOUT_SECONDS = 8
 PROBE_TIMEOUT_SECONDS = 8
@@ -427,6 +429,7 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
         except Exception as exc:
             diagnostic["status"] = "search_error"
             diagnostic["failureType"] = type(exc).__name__
+            diagnostic["failureCode"] = classify_search_error(exc)
             return []
         finally:
             if source_diagnostics is not None:
@@ -453,3 +456,4 @@ async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[S
                     "sourceDiagnostics": source_diagnostics}
     return {"status": "no_verified_match", "stage": "complete", "selected": None,
             "alternatives": [], "searchedSources": searched, "sourceDiagnostics": source_diagnostics}
+
