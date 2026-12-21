@@ -108,7 +108,7 @@ async def main(strict=False):
                 catalog=await client.get(BASE+"/discovery/catalog/status")
                 catalog.raise_for_status()
                 receipt=catalog.json()
-                if (r.json().get("id")=="org.myaudiosources.unified" and r.json().get("version")=="0.2.2" and receipt.get("state")=="ready"
+                if (r.json().get("id")=="org.myaudiosources.unified" and r.json().get("version")=="0.2.3" and receipt.get("state")=="ready"
                         and receipt.get("revision",0)>=2 and receipt.get("record_count",0)>=1):
                     print(json.dumps({"manifest":"ok","catalogRevision":receipt["revision"],"catalogRecords":receipt["record_count"]}),flush=True)
                     break

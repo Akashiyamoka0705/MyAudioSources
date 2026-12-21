@@ -247,7 +247,9 @@ The user confirmed actual ReChord playback, forward/backward seeking, next/previ
 
 - [x] Bound interactive search including admission wait, run independent discovery and the ordered known-provider chain concurrently after a short discovery head start, preserve discovery priority within a bounded grace window, and keep the Serein instances sequential. Coalesce identical in-flight requests for the same client and quality, with no completed result/failure cache. Metadata retains its existing TTL cache and a shorter interactive preflight budget.
 - [x] Preserve completed adapter results at a discovery deadline instead of discarding them with a slow source. Standalone discovery has unchanged budgets.
-- [ ] Offline CI and deployed Unified 0.2.2 latency and quality smoke verification.
+- [x] PR #58 merged as `8ccabb0bd92ccdaf26489e07bb63bb0d96064dea`; [catalog CI #50915655736](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50915655736), gateway smoke, discovery qualification and expansion workflows succeeded. [Unified live smoke #50915655929](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50915655929) confirmed server qualification: discovery 8.139 s, first Yellow/Coldplay fallback 4.991 s, repeat 2.666 s (10 exact rows both attempts). Shared deployment cache state unknown; first request not guaranteed cold.
+- [x] Add interactive early completion after a fully qualified discovery adapter finishes, with a short competing-source window; requested quality and Range must pass before shortening the wait. Standalone discovery remains unchanged.
+- [ ] Unified 0.2.3 live timing and qualification checks.
 - [ ] Real ReChord first-attempt search retest; production routing and rollback qualification after successful device tests.
 
 The nine-second server ceiling is not a guarantee that ReChord will wait that long; responsive searches should finish earlier. No root route, provider credentials, access limits, or stream validation changed.

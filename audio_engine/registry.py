@@ -64,7 +64,7 @@ class SourceRegistry:
 
     async def find_best_audio(self, request, probe_candidate=None, minimum_match: float = 0.78,
                               metadata_enricher=None, report_trigger: str = "manual",
-                              report_run_id: str | None = None, deadline=None):
+                              report_run_id: str | None = None, deadline=None, early_accept=None):
         """Search the registered tiers and attach a privacy-safe evidence report.
 
         Reporting is additive: selected candidate ranking and fallback order are
@@ -82,6 +82,7 @@ class SourceRegistry:
             minimum_match=minimum_match,
             metadata_enricher=metadata_enricher,
             deadline=deadline,
+            early_accept=early_accept,
         )
         configured = {tier: [adapter.source_id for adapter in self.adapters_for(tier)] for tier in VALID_TIERS}
         result["discoveryReport"] = build_discovery_run_report(
