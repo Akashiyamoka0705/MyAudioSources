@@ -19,7 +19,7 @@ from .catalog_storage import catalog_path, validate_root
 SCHEMA_VERSION = 1
 MAX_RECORDS = 10000
 MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024
-SOURCES = {"audius", "internet-archive"}
+SOURCES = {"audius", "internet-archive", "wikimedia-commons"}
 STATES = {"candidate", "server_qualified", "playback_confirmed", "quarantined"}
 INTEGRITIES = {"unverified", "verified_flac", "verified_lossy", "valid_media_container"}
 TRANSPORT = {"unverified", "range_supported", "range_ignored"}
@@ -82,6 +82,8 @@ def normalize_record(raw):
         r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}", row["native_id"]
     ):
         raise CatalogError("Unsupported source or invalid stable reference")
+    if row["source_id"] == "wikimedia-commons" and not re.fullmatch(r"[1-9][0-9]{0,15}", row["native_id"]):
+        raise CatalogError("Invalid Commons file page ID")
     for field, maxlen in (("title", 300), ("artist", 300), ("album", 300), ("version", 100)):
         row[field] = _text(row[field], maxlen, nonempty=field in {"title", "artist"})
     if not isinstance(row["isrc"], str) or (row["isrc"] and not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", row["isrc"])):
