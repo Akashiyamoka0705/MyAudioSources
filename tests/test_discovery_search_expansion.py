@@ -7,7 +7,7 @@ import httpx
 from audio_engine.core import Candidate, SearchRequest, match_score, rank_candidates, find_best_audio
 from audio_engine.audius import AudiusSourceAdapter, AudiusAdapterError
 from audio_engine.commercial_metadata import ITunesMetadataAdapter, commercial_search
-from audio_engine.metadata import MetadataRecord
+from audio_engine.metadata import MetadataRecord, MetadataRelease
 from addon_server.discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
 from addon_server.audius_catalog import AudiusCatalog, now_text
 
@@ -55,6 +55,66 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(result["results"]),2)
         self.assertTrue(all(not row["playable"] and row["metadataOnly"] for row in result["results"]))
         self.assertNotIn("https://",str(result))
+
+    async def test_structured_metadata_uses_isrc_and_matching_release(self):
+        wanted = "USABC1234567"
+        class Apple:
+            async def search(self, query):
+                return [MetadataRecord("itunes", "1", "Song", "Artist", "Album", 200)]
+        class MB:
+            async def lookup_isrc(self, isrc, limit):
+                if isrc != wanted:
+                    raise AssertionError("wrong ISRC")
+                return [
+                    MetadataRecord("musicbrainz", "right", "Song", "Artist", "Other", 200,
+                        (wanted, "USABC1234568"), releases=(MetadataRelease("release", "Album"),)),
+                    MetadataRecord("musicbrainz", "wrong", "Song", "Artist", "Album", 200,
+                        ("USABC1234568",)),
+                    MetadataRecord("musicbrainz", "wrong-duration", "Song", "Artist", "Album", 300,
+                        (wanted,)),
+                ]
+        result = await commercial_search(SearchRequest("Song Artist", title="Song", artist="Artist",
+            album="Album", duration_seconds=200, isrc=wanted, strict_identity=True),
+            itunes=Apple(), musicbrainz=MB())
+        self.assertEqual([row["recordId"] for row in result["results"]], ["right"])
+        self.assertEqual(result["results"][0]["album"], "Album")
+        self.assertEqual(result["results"][0]["identity"], "isrc_exact")
+        self.assertFalse(result["results"][0]["playable"])
+
+    async def test_metadata_preserves_distinct_recordings_with_same_display_fields(self):
+        class Adapter:
+            async def search(self, *args, **kwargs):
+                return [MetadataRecord("musicbrainz", ident, "Song", "Artist", "Album")
+                        for ident in ("one", "two", "one")]
+        result = await commercial_search(SearchRequest("Song Artist", browse=True, strict_identity=True),
+            itunes=Adapter(), musicbrainz=Adapter())
+        self.assertEqual(len(result["results"]), 4)
+
+    async def test_metadata_route_validates_structured_identity(self):
+        from fastapi import FastAPI
+        from unittest.mock import AsyncMock, patch
+        from addon_server.discovery import router
+        app = FastAPI()
+        app.include_router(router, prefix="/discovery")
+        mocked = AsyncMock(return_value={"results": [], "sources": {}})
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                     base_url="http://test") as client:
+            with patch("addon_server.discovery.commercial_search", mocked):
+                response = await client.get("/discovery/metadata/search", params={
+                    "q": "Song Artist", "title": "Song", "artist": "Artist",
+                    "album": "Album", "duration": 200, "isrc": "usabc1234567"})
+                self.assertEqual(response.status_code, 200)
+                request = mocked.call_args.args[0]
+                self.assertEqual((request.title, request.artist, request.album, request.isrc),
+                                 ("Song", "Artist", "Album", "USABC1234567"))
+                self.assertTrue(request.strict_identity)
+                self.assertFalse(request.browse)
+                for params in ({"q": "Song", "artist": "Artist"},
+                               {"q": "Song", "title": "Song", "isrc": "bad"},
+                               {"q": "Song", "duration": -5}):
+                    response = await client.get("/discovery/metadata/search", params=params)
+                    self.assertIn(response.status_code, (400, 422))
+                self.assertEqual(mocked.await_count, 1)
 
     async def test_catalog_reference_revalidated_and_deduped(self):
         class Adapter:
