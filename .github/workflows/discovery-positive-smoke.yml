@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "scripts/discovery_positive_smoke.py"
+      - "scripts/discovery_gateway_smoke.py"
       - ".github/workflows/discovery-positive-smoke.yml"
 
 permissions:
