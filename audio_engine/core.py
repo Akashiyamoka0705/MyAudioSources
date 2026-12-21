@@ -1,6 +1,6 @@
 """Provider-neutral audio source orchestration and candidate ranking."""
 from __future__ import annotations
-import re, unicodedata, asyncio
+import re, unicodedata, asyncio, math
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from typing import Any, Mapping, Protocol, Sequence
@@ -98,7 +98,91 @@ def browse_match(request, candidate):
         score, kind = 0.0, "browse_no_match"
     return score, {"identity": kind, "reasons": [kind]}
 
+def _positive_seconds(value):
+    return (float(value) if isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and 0 < value <= 86400 else None)
+
+
+def _valid_isrc(value):
+    return bool(re.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", str(value or "").upper()))
+
+
+def _preview_title(value):
+    # Do not mistake ordinary song names containing "sample" or "preview" for
+    # snippets. Reject explicit suffix qualifiers; bare preview names remain ambiguous.
+    return bool(re.search(r"(?i)(?:[\[(]\s*|\s[-–—:]\s*)(?:\d+\s*(?:s|sec|second)s?\s+)?(?:preview|snippet|teaser|sample|clip)(?:\s*[\])])?\s*$", value or ""))
+
+
+def strict_recording_rejection(request, candidate):
+    """Conservative recording/release checks for structured discovery requests."""
+    if _preview_title(candidate.title) or candidate.evidence.get("preview_only") is True:
+        return "explicit_preview"
+    if request.browse and not any((request.artist, request.album, request.duration_seconds, request.isrc)):
+        return None
+    if request.isrc:
+        if not _valid_isrc(request.isrc):
+            return "invalid_requested_isrc"
+        if not _valid_isrc(candidate.isrc):
+            return "isrc_unconfirmed"
+        if request.isrc.upper() != candidate.isrc.upper():
+            return "isrc_mismatch"
+    if not _browse_norm(request.title or request.query) or _browse_norm(request.title or request.query) != _browse_norm(candidate.title):
+        return "strict_title_mismatch"
+    if request.artist and (not _browse_norm(request.artist) or _browse_norm(request.artist) != _browse_norm(candidate.artist)):
+        return "strict_artist_mismatch"
+    if request.album and (not _browse_norm(request.album) or _browse_norm(request.album) != _browse_norm(candidate.album)):
+        return "strict_release_unconfirmed"
+    if request.duration_seconds is not None:
+        expected, actual = _positive_seconds(request.duration_seconds), _positive_seconds(candidate.duration_seconds)
+        if expected is None or actual is None:
+            return "duration_unconfirmed"
+        if abs(expected - actual) > max(3, min(8, expected * .02)):
+            return "strict_duration_mismatch"
+    return None
+
+
+def media_qualification(candidate: Candidate, probe: Mapping[str, Any], resolver=None):
+    """Check explicit preview evidence and measured FLAC length; unknown is not verified."""
+    evidence = resolver if isinstance(resolver, Mapping) else {}
+    access = str(evidence.get("access_class", "")).casefold()
+    if (_preview_title(candidate.title) or candidate.evidence.get("preview_only") is True or access in {"preview", "preview_only", "sample", "snippet"}
+            or evidence.get("preview_only") is True or evidence.get("is_preview") is True):
+        return {"status": "rejected", "reason": "explicit_preview"}
+    if probe.get("integrity") != "verified_flac":
+        return {"status": "duration_unverified", "reason": "no_measured_duration"}
+    rate, samples = probe.get("sample_rate"), probe.get("total_samples")
+    depth, channels = probe.get("bit_depth"), probe.get("channels")
+    if (type(rate) is not int or not 1 <= rate <= 655350
+            or type(depth) is not int or not 4 <= depth <= 32
+            or type(channels) is not int or not 1 <= channels <= 8
+            or type(samples) is not int or not 0 <= samples < 2**36):
+        return {"status": "rejected", "reason": "invalid_flac_streaminfo"}
+    if not samples:
+        return {"status": "duration_unverified", "reason": "unknown_flac_length"}
+    measured = samples / rate
+    expected = _positive_seconds(candidate.duration_seconds)
+    if not _positive_seconds(measured):
+        return {"status":"rejected", "reason":"invalid_media_duration"}
+    result = {"measuredDurationSeconds": round(measured, 3)}
+    if expected is None:
+        return {**result, "status":"duration_unverified", "reason":"catalog_duration_missing"}
+    if abs(measured - expected) > max(3, min(8, expected * .02)):
+        return {**result, "status":"rejected", "reason":"media_duration_mismatch"}
+    return {**result, "status":"duration_matched", "reason":"flac_streaminfo_duration"}
+
+
 def match_score(request: SearchRequest, candidate: Candidate):
+    if request.strict_identity:
+        rejection = strict_recording_rejection(request, candidate)
+        if rejection:
+            return 0.0, {"identity": rejection, "reasons": [rejection]}
+        if not request.browse or any((request.artist, request.album, request.duration_seconds, request.isrc)):
+            # All supplied identity fields passed exact normalized comparison.
+            # Missing artist is permitted for title-only search, not an asserted match.
+            score = 1.0 if request.isrc else (0.99 if request.artist else 0.86)
+            kind = "isrc_exact" if request.isrc else "strict_metadata_match"
+            return score, {"identity": kind, "reasons": [kind],
+                           "albumScore": 1.0 if request.album else 0.0}
     if request.browse and not any((request.artist, request.album, request.duration_seconds, request.isrc)):
         return browse_match(request, candidate)
     reasons = []
@@ -146,6 +230,8 @@ def match_score(request: SearchRequest, candidate: Candidate):
 def evidence_quality(candidate: Candidate):
     evidence = candidate.evidence
     integrity = evidence.get("integrity")
+    if isinstance(evidence.get("mediaQualification"), Mapping) and evidence["mediaQualification"].get("status") == "rejected":
+        return -1, "media_qualification_rejected"
     if integrity == "verified_flac": return 5, "flac_streaminfo_verified"
     if integrity == "verified_lossy": return 3, "mp3_frame_headers_verified"
     if integrity == "valid_media_container":
@@ -211,6 +297,8 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                 diagnostic["candidateCount"] += 1
                 if request.strict_identity:
                     candidate.stream_url = ""
+                    if row.get("preview_only") is True or row.get("is_preview") is True:
+                        candidate.evidence["preview_only"] = True
                 if request.strict_identity and match_score(request, candidate)[0] < minimum_match:
                     candidate.stream_url = ""
                     output.append(candidate)
@@ -302,7 +390,8 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                 if not candidate.stream_url:
                     reasons.append("no_stream_url")
                 elif int(candidate.evidence.get("qualityRank", -1)) < (2 if request.strict_identity else 1):
-                    reasons.append("media_unverified")
+                    qualification = candidate.evidence.get("mediaQualification", {})
+                    reasons.append("media_qualification_rejected" if isinstance(qualification, Mapping) and qualification.get("status") == "rejected" else "media_unverified")
                 if float(candidate.evidence.get("matchScore", 0)) < minimum_match:
                     reasons.append("identity_below_threshold")
                 if candidate.evidence.get("metadataConflict"):
@@ -344,4 +433,3 @@ async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[S
                     "sourceDiagnostics": source_diagnostics}
     return {"status": "no_verified_match", "stage": "complete", "selected": None,
             "alternatives": [], "searchedSources": searched, "sourceDiagnostics": source_diagnostics}
-

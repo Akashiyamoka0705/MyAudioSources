@@ -27,6 +27,7 @@ from audio_engine import (
     probe_media_url_async,
 )
 from audio_engine.media_range_probe import probe_media_range_async
+from audio_engine.core import media_qualification
 from audio_engine.commercial_metadata import commercial_search
 from audio_engine.wikimedia import WikimediaSourceAdapter
 from audio_engine.openverse import OpenverseCatalog, OpenverseError
@@ -150,7 +151,13 @@ def _require_public_https(url: Any) -> str:
 
 
 async def _probe_candidate(candidate: Candidate) -> dict[str, Any]:
+    preflight = media_qualification(candidate, {}, candidate.evidence.get("resolverEvidence"))
+    if preflight["status"] == "rejected":
+        return {"mediaQualification": preflight}
     media = await probe_media_url_async(candidate.stream_url)
+    media["mediaQualification"] = media_qualification(candidate, media, candidate.evidence.get("resolverEvidence"))
+    if media["mediaQualification"]["status"] == "rejected":
+        return media
     if candidate.source_id == "wikimedia-commons" and media.get("integrity") != "verified_flac":
         return {"integrity":"unknown","stream_probe":"transport_unverified"}
     try:
@@ -274,12 +281,18 @@ async def discovery_stream(track_id: str):
         resolved = await adapter.resolve(candidate)
         if not isinstance(resolved, dict):
             raise HTTPException(status_code=502, detail="Source could not resolve the selected stream")
+        if media_qualification(candidate, {}, resolved.get("evidence"))["status"] == "rejected":
+            raise HTTPException(status_code=502, detail="Selected stream is a preview")
         media_url = _require_public_https(resolved.get("url"))
         probe = await probe_media_url_async(media_url)
     except HTTPException:
         raise
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Selected discovery stream is temporarily unavailable") from exc
+
+    qualification = media_qualification(candidate, probe, resolved.get("evidence"))
+    if qualification["status"] == "rejected":
+        raise HTTPException(status_code=502, detail="Selected stream no longer meets recording qualification")
 
     try:
         seek = await probe_media_range_async(media_url)
@@ -312,6 +325,7 @@ async def discovery_stream(track_id: str):
         "manifest": str(probe.get("manifest_type") or "none")[:40],
         "audioQuality": _audio_quality(integrity),
         "rangeSupport": range_state,
+        "durationVerification": qualification["status"],
     }
     if candidate.source_id == "wikimedia-commons":
         payload["source"] = "Wikimedia Commons"
