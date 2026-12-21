@@ -128,9 +128,13 @@ def main() -> int:
     parser.add_argument("--query", default="Yellow Coldplay")
     parser.add_argument("--title", default="Yellow")
     parser.add_argument("--artist", default="Coldplay")
+    parser.add_argument("--require-qualified-stream", action="store_true",
+                        help="Fail unless a qualified stream route is returned; use an authorized known recording.")
     args = parser.parse_args()
     result = asyncio.run(check(args))
     print(json.dumps(result, indent=2, sort_keys=True))
+    if args.require_qualified_stream and result.get("outcome") != "qualified_stream":
+        return 1
     return 1 if result.get("outcome") == "failed" else 0
 
 
