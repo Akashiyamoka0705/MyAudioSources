@@ -74,6 +74,50 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(WikimediaError):
                 await adapter.resolve(candidate)
 
+    async def test_native_filename_alias_is_browse_only_and_revalidated(self):
+        page = fixture()
+        page["title"] = "File:Goldberg Variations BWV 988 01 Aria.flac"
+        page["imageinfo"][0]["extmetadata"]["ObjectName"]["value"] = "Aria"
+        calls = []
+        def handler(req):
+            calls.append(req.url.params)
+            return httpx.Response(200, json={"query":{"pages":[page]}})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            adapter = WikimediaSourceAdapter(client, Gate())
+            query = "Goldberg Variations BWV 988 Aria"
+            rows = await adapter.search(SearchRequest(query, browse=True, strict_identity=True))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["title"], "Aria")
+            self.assertNotIn("_media", rows[0])
+            candidate = Candidate.from_mapping(rows[0], adapter.source_id, adapter.source_name, adapter.tier)
+            self.assertEqual((await adapter.resolve(candidate))["codec"], "flac")
+            self.assertEqual(calls[1]["pageids"], "123")
+
+            for wrong in ("Goldberg Variations BWV 989 Aria",
+                          "Goldberg Variations BWV 988 02 Aria",
+                          "Goldberg Variations BWV 988"):
+                self.assertEqual(await adapter.search(SearchRequest(wrong, browse=True, strict_identity=True)), [])
+            self.assertEqual(await adapter.search(SearchRequest(query, title=query,
+                artist="Test Artist", strict_identity=True)), [])
+
+            page["title"] = "File:Different work.flac"
+            with self.assertRaises(WikimediaError):
+                await adapter.resolve(candidate)
+
+    async def test_filename_alias_never_overrides_license_or_version(self):
+        page = fixture()
+        page["title"] = "File:Goldberg Variations BWV 988 01 Aria.flac"
+        page["imageinfo"][0]["extmetadata"]["ObjectName"]["value"] = "Aria (Remix)"
+        def handler(req):
+            return httpx.Response(200, json={"query":{"pages":[page]}})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            adapter = WikimediaSourceAdapter(client, Gate())
+            request = SearchRequest("Goldberg Variations BWV 988 Aria", browse=True, strict_identity=True)
+            self.assertEqual(await adapter.search(request), [])
+            page["imageinfo"][0]["extmetadata"]["ObjectName"]["value"] = "Aria"
+            page["imageinfo"][0]["extmetadata"]["LicenseShortName"]["value"] = "CC BY"
+            self.assertEqual(await adapter.search(request), [])
+
     async def test_no_album_isrc_or_wrong_duration_substitution(self):
         def handler(req):
             return httpx.Response(200,json={"query":{"pages":[fixture()]}})

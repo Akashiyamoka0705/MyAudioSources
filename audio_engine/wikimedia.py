@@ -271,6 +271,9 @@ class WikimediaSourceAdapter:
             row=_record(page)
             if row is None:
                 continue
+            # Native filename stays attached to the qualified recording. It is
+            # only a browse-label alias; strict metadata checks use ObjectName.
+            row["file_title"] = page["title"]
             item=Candidate.from_mapping(row,self.source_id,self.source_name,self.tier)
             if request.duration_seconds is not None and (item.duration_seconds is None
                     or abs(item.duration_seconds-request.duration_seconds)>2):
@@ -301,6 +304,7 @@ class WikimediaSourceAdapter:
         row=_record(pages[0]) if len(pages)==1 else None
         if (row is None or row["id"]!=candidate.track_id
                 or _norm(row["title"])!=_norm(candidate.title) or _norm(row["artist"])!=_norm(candidate.artist)
+                or (candidate.source_file_title and _norm(pages[0]["title"]) != _norm(candidate.source_file_title))
                 or (candidate.duration_seconds is not None and (row["duration"] is None
                     or abs(row["duration"]-candidate.duration_seconds)>2))):
             raise WikimediaError("commons_recording_or_license_changed")

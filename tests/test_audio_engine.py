@@ -139,6 +139,27 @@ class AudioEngineTests(unittest.TestCase):
         compilation.evidence["integrity"] = "verified_lossy"
         self.assertEqual(rank_candidates(request, [compilation]), [compilation])
 
+    def test_browse_prefers_exact_artist_over_unrelated_same_title_even_at_lower_quality(self):
+        request = SearchRequest("Paramore", browse=True, strict_identity=True)
+        artist_match = Candidate("a", "A", "discovery", "1", "Still Into You", "Paramore",
+                                 stream_url="https://example.org/a")
+        title_collision = Candidate("b", "B", "discovery", "2", "Paramore", "Another Artist",
+                                    stream_url="https://example.org/b")
+        artist_match.evidence["integrity"] = "verified_lossy"
+        title_collision.evidence["integrity"] = "verified_flac"
+        self.assertEqual(rank_candidates(request, [title_collision, artist_match]),
+                         [artist_match, title_collision])
+
+    def test_browse_file_alias_is_not_a_general_fuzzy_match_or_structured_identity(self):
+        candidate = Candidate("wikimedia-commons", "Commons", "discovery", "1", "Aria", "Creator",
+                              source_file_title="File:Goldberg Variations BWV 988 01 Aria.flac")
+        query = "Goldberg Variations BWV 988 Aria"
+        self.assertGreaterEqual(match_score(SearchRequest(query, browse=True), candidate)[0], .78)
+        self.assertEqual(match_score(SearchRequest(query, title=query, artist="Creator",
+                                                  strict_identity=True), candidate)[0], 0)
+        candidate.source_id = "unknown"
+        self.assertEqual(match_score(SearchRequest(query, browse=True), candidate)[0], 0)
+
     def test_no_stream_is_ineligible(self):
         item = Candidate("x", "X", "discovery", "1", "Song")
         item.evidence["integrity"] = "verified_flac"
