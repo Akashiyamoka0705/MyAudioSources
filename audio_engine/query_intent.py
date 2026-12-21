@@ -22,7 +22,7 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
     if not q:
         return QueryIntent("unknown")
     groups = {"recording": [], "artist": [], "title": [], "album": []}
-    for record in records[:20]:
+    for record in records[:40]:
         title, artist = _browse_norm(record.title), _browse_norm(record.artist)
         if not title or not artist or not record.record_id or _preview_title(record.title):
             continue
@@ -55,7 +55,7 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
             return QueryIntent("title", tuple(groups["title"]))
         return QueryIntent("ambiguous", tuple(groups["title"]))
     if len(active) > 1:
-        return QueryIntent("ambiguous", tuple(r for r in records[:20]
+        return QueryIntent("ambiguous", tuple(r for r in records[:40]
                            if any(r in groups[k] for k in active)))
     kind = active[0]
     matches = tuple(groups[kind])
