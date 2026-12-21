@@ -125,6 +125,56 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["record_count"],2)
         self.assertEqual(row["playback_success_count"],0)
 
+    async def test_private_writer_uses_index_once_and_primary_native_lookup(self):
+        from test_wikimedia_adapter import fixture
+        from audio_engine.wikimedia import WikimediaSourceAdapter
+        class Discover(Adapter):
+            async def search(self,request):
+                raise AssertionError("direct Wikimedia search must not be called")
+            async def _pages(self,params):
+                page=fixture()
+                page["pageid"]=123
+                page["title"]="File:Goldberg Variations.flac"
+                return [page]
+            def _eligible(self,pages,request):
+                # Accept only the requested fixed topic in this synthetic fixture.
+                return [dict(id="123",title=request.query,artist="Test Artist",duration=180)]
+            async def lookup_public_track(self,native_id):
+                if native_id==ID:
+                    return await super().lookup_public_track(native_id)
+                return dict(id=native_id,title=self.topic,artist="Test Artist",
+                    duration=180,file_title="File:Goldberg Variations.flac")
+        source=Discover()
+        class Catalog:
+            async def commons_titles(self,topic):
+                source.topic=topic
+                return ["File:Goldberg Variations.flac"]
+        catalog=Catalog()
+        catalog.commons_titles=AsyncMock(side_effect=catalog.commons_titles)
+        result=await maintain(self.store,adapter=source,lead_catalog=catalog,
+                              media_probe=AsyncMock(return_value=PROBE),
+                              range_probe=AsyncMock(return_value={"status":"range_supported"}))
+        catalog.commons_titles.assert_awaited_once()
+        self.assertEqual(result["discovery_source"],"openverse_index")
+        self.assertEqual(result["discovery_added"],1)
+        self.assertEqual(result["record_count"],2)
+        self.assertNotIn("https://",self.store.latest()[0].decode())
+
+    async def test_index_failure_does_not_trigger_direct_search_or_overwrite(self):
+        from audio_engine.openverse import OpenverseError
+        source=Adapter()
+        source.search=AsyncMock(side_effect=AssertionError("must not search"))
+        catalog=type("Catalog",(),{})()
+        catalog.commons_titles=AsyncMock(side_effect=OpenverseError("openverse_http_429"))
+        result=await maintain(self.store,adapter=source,lead_catalog=catalog,
+                              media_probe=AsyncMock(return_value=PROBE),
+                              range_probe=AsyncMock(return_value={"status":"range_supported"}))
+        self.assertEqual(result["discovery_status"],"openverse_http_429")
+        self.assertEqual(result["record_count"],1)
+        self.assertEqual(result["discovery_search_errors"],1)
+        source.search.assert_not_awaited()
+        catalog.commons_titles.assert_awaited_once()
+
     async def test_rejected_transport_and_license_do_not_publish(self):
         probe=AsyncMock(return_value=PROBE)
         seek=AsyncMock(return_value={"status":"range_ignored"})

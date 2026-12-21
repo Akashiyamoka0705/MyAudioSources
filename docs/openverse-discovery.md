@@ -18,3 +18,10 @@ its metadata is never sufficient to authorize playback.
   by this mechanism is eligible for permanent catalog ingestion merely because
   it appeared in search.
 - References: https://api.openverse.org/v1/ and https://openverse.org/about
+
+The private catalog maintenance job uses a separate, targeted CC0/FLAC
+index request with fixed search topics. Only matching native Commons pages
+are hydrated; no indexed media URL is fetched. Full primary source and
+media qualification is still required before publishing a reference. An
+index outage, quota failure, or empty search is not evidence of playback.
+This path does not enable Openverse forwarding in the production registry.

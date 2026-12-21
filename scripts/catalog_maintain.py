@@ -14,6 +14,8 @@ from addon_server.audius_catalog import normalize_record, parse_snapshot, snapsh
 from addon_server.catalog_snapshot_store import CatalogSnapshotStore
 from audio_engine.core import Candidate, SearchRequest, match_score, media_qualification
 from audio_engine.wikimedia import WikimediaSourceAdapter
+from audio_engine.openverse import OpenverseCatalog, OpenverseError
+from audio_engine.commons_index_leads import cc0_commons_leads
 from audio_engine.media_probe import probe_media_url_async
 from audio_engine.media_range_probe import probe_media_range_async
 
@@ -78,7 +80,7 @@ async def qualify(reference, expected_file, adapter, media_probe, range_probe, p
         failure_count=previous["failure_count"] if previous else 0))
 
 
-async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, range_probe=probe_media_range_async):
+async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_media_url_async, range_probe=probe_media_range_async):
     result=store.bootstrap()
     data, receipt=result
     if receipt["recovered_previous"]:
@@ -118,20 +120,41 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
     # rechecks. Search queries are fixed/admin-owned; never supplied by users.
     discovery_attempted=discovery_added=discovery_rejected=discovery_search_errors=0
     seen=set(rows)
-    if len(rows)<MAX_AUTO_RECORDS and attempted<MAX_RECHECK:
-        for query in DISCOVERY_QUERIES:
+    discovery_source = "openverse_index" if lead_catalog is not None else "commons_search"
+    discovery_status = "not_attempted"
+    # In the private job, an independent index supplies the fixed topic.
+    # Only one Openverse request per invocation (anonymous pacing budget).
+    # If any native recheck failed, do not issue further optional requests.
+    queries = ((DISCOVERY_QUERIES[datetime.now(timezone.utc).date().toordinal()%len(DISCOVERY_QUERIES)],)
+               if lead_catalog is not None else DISCOVERY_QUERIES)
+    if len(rows)<MAX_AUTO_RECORDS and attempted<MAX_RECHECK and (lead_catalog is None or attempted==updated):
+        for query in queries:
             if (discovery_attempted>=MAX_NEW or attempted+discovery_attempted>=MAX_RECHECK
                     or len(rows)>=MAX_AUTO_RECORDS):
                 break
             request=SearchRequest(query,browse=True,strict_identity=True)
             try:
-                leads=await asyncio.wait_for(adapter.search(request),8)
+                operation=(cc0_commons_leads(lead_catalog,adapter,request)
+                           if lead_catalog is not None else adapter.search(request))
+                leads=await asyncio.wait_for(operation,12 if lead_catalog is not None else 8)
+            except OpenverseError as exc:
+                discovery_search_errors+=1
+                allowed={"openverse_local_budget","openverse_http_403","openverse_http_429",
+                         "openverse_http_503","openverse_http_error","openverse_timeout",
+                         "openverse_request_failed","openverse_invalid_response","openverse_payload_too_large"}
+                discovery_status=str(exc) if str(exc) in allowed else "index_error"
+                break
             except Exception:
                 discovery_search_errors+=1
+                discovery_status="primary_lookup_failed" if lead_catalog is not None else "search_failed"
+                if lead_catalog is not None:
+                    break
                 continue
             if not isinstance(leads,list):
                 discovery_search_errors+=1
+                discovery_status="invalid_leads"
                 continue
+            discovery_status="leads_found" if leads else "no_qualified_leads"
             for lead in leads[:MAX_RECHECK]:
                 if (discovery_attempted>=MAX_NEW or attempted+discovery_attempted>=MAX_RECHECK
                         or len(rows)>=MAX_AUTO_RECORDS):
@@ -153,6 +176,10 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
                     row=await qualify(reference,None,adapter,media_probe,range_probe,lead=lead)
                 except Exception:
                     row=None
+                    if lead_catalog is not None:
+                        discovery_rejected+=1
+                        discovery_status="primary_qualification_failed"
+                        break
                 if row is None:
                     discovery_rejected+=1
                     continue
@@ -171,13 +198,14 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
             "attempted":attempted,"updated":updated,"skipped":skipped,
             "unqualified":attempted-(updated-discovery_added),
             "discovery_attempted":discovery_attempted,"discovery_added":discovery_added,
-            "discovery_rejected":discovery_rejected,"discovery_search_errors":discovery_search_errors}
+            "discovery_rejected":discovery_rejected,"discovery_search_errors":discovery_search_errors,
+            "discovery_source":discovery_source,"discovery_status":discovery_status}
 
 
 def main():
     store=CatalogSnapshotStore()
     try:
-        result=asyncio.run(maintain(store))
+        result=asyncio.run(maintain(store,lead_catalog=OpenverseCatalog()))
         print(json.dumps(result))
         # A failed initial seed is visible to the watchdog; no false pass.
         return int(result["unqualified"] > 0)
