@@ -45,7 +45,7 @@ host probing. No direct Openverse stream adapter is enabled here.
 https://openverse.org/about
 https://api.openverse.org/v1/
 
-## Jamendo (pending prerequisites)
+## Jamendo (staging adapter; pending prerequisites)
 
 The official tracks API supports FLAC streaming as a requested format.
 Production activation requires an application-specific client ID, agreement
@@ -55,6 +55,29 @@ appropriate permission. No test credential is used in production, no
 download endpoint is used to evade streaming permissions, and no permanent
 Jamendo media/cache ingestion is authorized. Integration should be
 activated only after the user confirms these prerequisites.
+
+`audio_engine/jamendo.py` now contains an isolated, disabled-by-default
+staging adapter. Even explicit authorized-test configuration does not enable
+it in the source registry. All current tests use synthetic fixtures and
+make no live Jamendo requests. It requests only the documented `audio`
+stream in FLAC format (not the download field), uses a small result limit,
+rejects unreviewed URL shapes, revalidates native track ID, recording
+identity, duration, license metadata and canonical creator backlink on
+resolution, and marks format as unverified. It rejects ISRC-specific
+requests because the track endpoint does not establish ISRC identity.
+It cannot write into the permanent Audius catalog.
+
+Activation checklist:
+- Confirm application-specific credential, permitted use and API terms.
+- Verify ReChord actually displays creator, provider, license and backlink.
+- Review real streaming host/redirect behavior, media integrity and seeking.
+- Implement a provider-specific no-persistence policy before registration;
+  do not create permanent Jamendo references or offline audio.
+- Keep this independent catalog separate from mainstream commercial
+  coverage claims; no licensed commercial catalog is established by this work.
+
+The staging code is not a production source. A subsequent reviewed change
+must explicitly enable registration only after these checkpoints pass.
 
 https://developer.jamendo.com/v3.0/tracks
 https://developer.jamendo.com/v3.0/authentication
