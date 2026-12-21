@@ -27,7 +27,19 @@ async def main():
             "manifest", "search", "qualifiedResults", "stream", "outcome",
             "mediaEvidence", "rangeEvidence", "failureCode", "errorType"
         ) if key in result}, sort_keys=True))
-        return 0 if result.get("outcome") == "qualified_stream" else 1
+        if result.get("outcome") != "qualified_stream":
+            return 1
+        query_result = await check(Namespace(
+            base_url=DEFAULT_BASE_URL,
+            query="Goldberg Variations BWV 988 Aria",
+            query_only=True,
+            verify_media=True,
+        ))
+        print(json.dumps({"mode": "query_only", **{key: query_result[key] for key in (
+            "manifest", "search", "qualifiedResults", "stream", "outcome",
+            "mediaEvidence", "rangeEvidence", "failureCode", "errorType"
+        ) if key in query_result}}, sort_keys=True))
+        return 0 if query_result.get("outcome") == "qualified_stream" else 1
     except Exception as exc:
         print(json.dumps({"outcome": "probe_failed", "errorType": type(exc).__name__}))
         return 1
