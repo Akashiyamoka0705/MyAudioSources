@@ -28,7 +28,8 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.known=AsyncMock()
         self.resolver=AsyncMock()
-        self.service=Unified(self.known,self.resolver,config)
+        self.verifier=AsyncMock(return_value={"status":"unverified","reason":"test"})
+        self.service=Unified(self.known,self.resolver,config,media_verifier=self.verifier)
         self.rate=patch.object(discovery,"_enforce_search_rate_limit")
         self.rate.start()
         self.addCleanup(self.rate.stop)
