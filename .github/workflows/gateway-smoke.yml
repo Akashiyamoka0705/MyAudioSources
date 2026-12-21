@@ -2,6 +2,8 @@ name: Deployed gateway smoke check
 
 on:
   push:
+    # Only main is deployed; branch CI must not probe the current production gateway.
+    branches: [main]
     paths:
       - "addon_server/app.py"
       - "addon_server/discovery.py"
@@ -64,3 +66,4 @@ jobs:
                   time.sleep(15)
           raise SystemExit(f"Gateway smoke check failed ({last_error}); no credentials were logged.")
           PY
+

@@ -3,6 +3,7 @@ name: Discovery ReChord endpoint smoke test
 on:
   workflow_dispatch:
   workflow_run:
+    branches: [main]
     workflows:
       - "Deployed gateway smoke check"
     types:
@@ -33,3 +34,4 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python scripts/discovery_gateway_smoke.py
+
