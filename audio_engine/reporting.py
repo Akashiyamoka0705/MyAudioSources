@@ -117,8 +117,8 @@ def build_discovery_run_report(
         "media_inspection": _stage(media_status, probe_count, media_passed, 0, probe_failures),
         "quality_evidence": _stage(quality_status, quality_inputs, quality_passed,
                                    quality_rejected, 0,
-                                   {"media_unverified": reasons.get("media_unverified", 0)}
-                                   if reasons.get("media_unverified", 0) else None),
+                                   {key: reasons[key] for key in ("media_unverified", "media_qualification_rejected")
+                                    if reasons.get(key, 0)} or None),
         "transport_verification": _stage(
             transport_status, transport_count, range_supported, range_ignored, range_unverified,
         ),
