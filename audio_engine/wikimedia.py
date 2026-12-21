@@ -12,7 +12,7 @@ import re
 import threading
 import time
 import unicodedata
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, unquote
 
 import httpx
 
@@ -82,7 +82,9 @@ def _safe_media(url):
     try:
         p = urlsplit(url)
         return (p.scheme == "https" and p.hostname == "upload.wikimedia.org"
-                and p.port in (None,443) and not (p.username or p.password or p.query or p.fragment)
+                and p.port in (None,443) and not (p.username or p.password or p.fragment)
+                and (not p.query or re.fullmatch(r"[0-9]{14}",p.query) or p.query=="download=1")
+                and not any(x in unquote(p.path.rsplit("/",1)[-1]) for x in ("/","\\"))
                 and bool(re.fullmatch(r"/wikipedia/commons/[a-f0-9]/[a-f0-9]{2}/[^/]+\.flac",p.path,re.I)))
     except ValueError:
         return False

@@ -38,6 +38,12 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
             page["imageinfo"][0]["extmetadata"][key]["value"]=value
             self.assertIsNone(_record(page))
 
+    def test_public_cache_timestamp_only(self):
+        page=fixture()
+        page["imageinfo"][0]["url"] += "?20130924072650"
+        page["imageinfo"][0]["extmetadata"]["LicenseUrl"]["value"] = "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+        self.assertIsNotNone(_record(page))
+
     async def test_search_and_fresh_resolution(self):
         seen=[]
         page=fixture()
