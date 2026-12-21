@@ -118,6 +118,30 @@ async def check(args) -> dict:
         report["stream"] = "ok"
         report["format"] = str(stream.get("format", "unknown"))[:40]
         report["audioQuality"] = str(stream.get("audioQuality", "UNKNOWN"))[:20]
+        if getattr(args, "verify_media", False):
+            from audio_engine.media_probe import probe_media_url_async
+            from audio_engine.media_range_probe import probe_media_range_async
+            try:
+                media = await probe_media_url_async(url)
+                report["mediaEvidence"] = {
+                    key: media.get(key) for key in
+                    ("integrity", "sample_rate", "bit_depth", "channels")
+                }
+                if (media.get("integrity") != "verified_flac"
+                        or not 1 <= (media.get("sample_rate") or 0) <= 655350
+                        or not 4 <= (media.get("bit_depth") or 0) <= 32
+                        or not 1 <= (media.get("channels") or 0) <= 8):
+                    report["failureCode"] = "positive_media_not_verified_flac"
+                    return report
+                seek = await probe_media_range_async(url)
+                report["rangeEvidence"] = seek.get("status")
+                if seek.get("status") != "range_supported":
+                    report["failureCode"] = "positive_media_range_unverified"
+                    return report
+            except Exception as exc:
+                report["failureCode"] = "positive_media_probe_failed"
+                report["errorType"] = type(exc).__name__
+                return report
         report["outcome"] = "qualified_stream"
         return report
 
