@@ -293,7 +293,7 @@ def install_unified(app, known_search, known_stream, configured):
     @router.get("/manifest.json")
     async def manifest():
         return {"id":"org.myaudiosources.unified","name":"MyAudioSources Unified (Preview)",
-                "version":"0.2.0","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
+                "version":"0.2.1","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
 
     @router.get("/search")
     async def search(context: Request,q:str=Query("",max_length=200),title:str=Query("",max_length=200),

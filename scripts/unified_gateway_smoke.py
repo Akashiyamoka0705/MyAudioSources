@@ -17,7 +17,7 @@ async def main():
                 catalog=await client.get(BASE+"/discovery/catalog/status")
                 catalog.raise_for_status()
                 receipt=catalog.json()
-                if (r.json().get("id")=="org.myaudiosources.unified" and r.json().get("version")=="0.2.0" and receipt.get("state")=="ready"
+                if (r.json().get("id")=="org.myaudiosources.unified" and r.json().get("version")=="0.2.1" and receipt.get("state")=="ready"
                         and receipt.get("revision",0)>=2 and receipt.get("record_count",0)>=1):
                     print(json.dumps({"manifest":"ok","catalogRevision":receipt["revision"],"catalogRecords":receipt["record_count"]}),flush=True)
                     break
@@ -62,6 +62,16 @@ async def main():
                     "sourceTiers":sorted({row.get("sourceTier","unknown") for row in correct})}),flush=True)
                 if len(correct)!=len(rows):
                     return 1
+                candidate=next((row for row in correct if row.get("sourceTier")=="known_provider"),None)
+                if candidate and re.fullmatch("[a-f0-9]{32}",candidate.get("id","")):
+                    resolved=await client.get(BASE+"/unified/stream/"+candidate["id"],params={"quality":"LOSSLESS"})
+                    media=resolved.json() if resolved.is_success else {}
+                    evidence=media.get("mediaVerification",{})
+                    print(json.dumps({"knownResolutionHttp":resolved.status_code,"sourceTier":media.get("sourceTier"),
+                                      "qualityEvidence":media.get("qualityEvidence"),"mediaStatus":evidence.get("status"),
+                                      "audioQuality":media.get("audioQuality")}),flush=True)
+                    if resolved.is_success and (media.get("sourceTier")!="known_provider" or media.get("audioQuality")=="LOSSY"):
+                        return 1
             except (httpx.HTTPError,ValueError):
                 print(json.dumps({"commercialQuery":"Yellow Coldplay","state":"unavailable"}),flush=True)
             return 0

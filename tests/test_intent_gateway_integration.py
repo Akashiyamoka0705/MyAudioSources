@@ -127,3 +127,27 @@ class UnifiedIntegration(unittest.IsolatedAsyncioTestCase):
             stream=await service.stream(result["tracks"][0]["id"],"","")
         self.assertEqual(stream["sourceTier"],"known_provider")
         self.assertEqual([c.args[0] for c in resolve.await_args_list],["serein.primary.x","serein.alternate.x","muzo.primary.x"])
+
+
+class MetadataCollisionRegression(unittest.IsolatedAsyncioTestCase):
+    async def test_self_titled_album_does_not_hide_artist_intent(self):
+        rows = [record("itunes","1","Decode","Paramore","Paramore"),
+                record("itunes","2","Still Into You","Paramore","Paramore"),
+                record("itunes","3","Paramore","Other","Unrelated")]
+        result = await resolve_gateway_intent(request("Paramore"),lookup=IntentLookup(adapter(rows),adapter()))
+        self.assertEqual(result.browse_kind,"artist")
+        self.assertEqual(match_score(result,Candidate("p","P","discovery","x","Paramore","Other"))[0],0)
+
+    async def test_single_title_wins_over_album_name_collision(self):
+        rows = [record("itunes","1","Like Jennie","Jennie","Ruby"),
+                record("itunes","2","Like Jennie (Remix)","Other","Like Jennie")]
+        result=await resolve_gateway_intent(request("Like Jennie"),lookup=IntentLookup(adapter(rows),adapter()))
+        self.assertEqual(result.artist,"Jennie")
+        self.assertEqual(match_score(result,Candidate("p","P","discovery","x","Like Jennie","Other"))[0],0)
+
+    async def test_ambiguous_title_browse_excludes_uncorroborated_artist(self):
+        rows=[record("itunes","1","Yellow","Coldplay"),record("itunes","2","Yellow","Other")]
+        result=await resolve_gateway_intent(request("Yellow"),lookup=IntentLookup(adapter(rows),adapter()))
+        self.assertEqual(result.browse_kind,"metadata_ambiguous")
+        self.assertEqual(match_score(result,Candidate("p","P","discovery","x","Yellow","Unlisted"))[0],0)
+        self.assertGreater(match_score(result,Candidate("p","P","discovery","x","Yellow","Coldplay"))[0],0)

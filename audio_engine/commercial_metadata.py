@@ -158,7 +158,7 @@ class IntentLookup:
             if not text:
                 return ()
             try:
-                return tuple(await asyncio.wait_for(adapter.search(text, limit=limit), 3.5))
+                return tuple(await asyncio.wait_for(adapter.search(text, limit=limit), 7.0))
             except Exception:
                 return ()
         batches = await asyncio.gather(
@@ -166,16 +166,20 @@ class IntentLookup:
             get(self.musicbrainz or _musicbrainz_cache(), _browse_lucene(query)))
         classified = [(classify_query(query, rows), rows) for rows in batches]
         known = [(intent, rows) for intent, rows in classified if intent.kind != "unknown"]
-        if not known or any(intent.kind == "ambiguous" for intent, _ in known):
+        if not known:
             return ()
+        if len(known) == 1:
+            return known[0][1]
+        if any(intent.kind == "ambiguous" for intent, _ in known):
+            return tuple(r for intent, _ in known for r in intent.records[:10])
         kinds = {intent.kind for intent, _ in known}
         if len(kinds) != 1:
-            return ()
+            return tuple(r for intent, _ in known for r in intent.records[:10])
         if kinds & {"title", "recording"}:
             identities = {(_browse_norm(intent.records[0].title), _browse_norm(intent.records[0].artist))
                           for intent, _ in known}
             if len(identities) != 1:
-                return ()
+                return tuple(r for intent, _ in known for r in intent.records[:10])
         # Prefer MusicBrainz when both agree; each source retains its own IDs.
         return known[-1][1]
 
@@ -184,7 +188,8 @@ async def resolve_gateway_intent(request, *, lookup=None):
     """Use one shared preflight per gateway request; structured inputs are authoritative."""
     if request.intent_checked:
         return request
-    refined = await resolve_request_intent(request, lookup or IntentLookup())
+    refined = await resolve_request_intent(request, lookup or IntentLookup(),
+                                           constrain_ambiguous=True, timeout=7.5)
     return replace(refined, intent_checked=True)
 
 def _failure_reason(exc):

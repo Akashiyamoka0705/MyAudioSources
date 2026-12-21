@@ -24,6 +24,7 @@ class SearchRequest:
     strict_identity: bool = False
     browse_kind: str = ""
     browse_leads: tuple[str, ...] = ()
+    browse_pairs: tuple[tuple[str, str], ...] = ()
     intent_checked: bool = False
 
 @dataclass
@@ -118,7 +119,10 @@ def browse_match(request, candidate):
         return 0.0, {"identity": "browse_no_match", "reasons": ["browse_no_match"]}
     # Exact normalized phrases only; never turn a related title into a match.
     combined = {f"{title} {artist}", f"{artist} {title}", f"{title} by {artist}"}
-    if request.browse_kind == "artist":
+    if request.browse_kind == "metadata_ambiguous":
+        exact_query = query in combined or query in (title, artist, _browse_norm(candidate.album))
+        score, kind = (0.86, "browse_catalog_choice") if exact_query and (title, artist) in request.browse_pairs else (0.0, "browse_no_match")
+    elif request.browse_kind == "artist":
         score, kind = (0.90, "browse_artist") if query == artist else (0.0, "browse_no_match")
     elif request.browse_kind == "album":
         score, kind = (0.90, "browse_album") if query == _browse_norm(candidate.album) else (0.0, "browse_no_match")

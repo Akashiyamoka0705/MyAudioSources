@@ -30,7 +30,7 @@ def main():
         for attempt in range(18):
             try:
                 result = client.get(BASE+"/manifest.json")
-                if result.is_success and result.json().get("version") == "0.4.0":
+                if result.is_success and result.json().get("version") == "0.4.1":
                     break
             except (ValueError,httpx.HTTPError):
                 pass
@@ -69,6 +69,7 @@ def main():
                         summary[name+"_expected_identity_count"]=sum(expected_identity(query, row) for row in rows if isinstance(row, dict))
                         summary[name+"_other_identity_count"]=len(rows)-summary[name+"_expected_identity_count"]
                         if name == "playable":
+                            summary["identity_labels"] = [{"title":str(row.get("title",""))[:120], "artist":str(row.get("artist",""))[:120]} for row in rows[:5] if isinstance(row,dict)]
                             summary["reported_qualities"] = sorted({str(row.get("audioQuality","unknown"))[:20]
                                                                      for row in rows})
                     elif name == "playable" and response.status_code == 503:

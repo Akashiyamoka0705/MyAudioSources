@@ -202,3 +202,19 @@ The fallback implementation remains opt-in through `/unified/manifest.json`.
 An unknown or ambiguous metadata result leaves browse matching unchanged.
 Explicit recording fields remain authoritative; catalog lead queries cannot
 bypass identity, access, media or transport gates.
+
+
+### PR #55 live results and follow-up (2026-12-22)
+
+PR #55 merged as `938cd39fa6eb480dcf8741555aa696585a1a8ded`.
+- [x] Post-merge catalog validation [#50905451390](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50905451390): 398 tests passed.
+- [x] Deployed gateway smoke [#50905451341](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50905451341): passed.
+- [x] Unified live smoke [#50905451302](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50905451302): verified preview manifest, catalog revision 2, discovery FLAC at 24-bit/96 kHz with Range support, and ten exact Yellow/Coldplay title/artist results from known-provider fallback. This proves search fallback, not resolution or ReChord playback of those ten rows.
+- [ ] Discovery relevance [#50905451200](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50905451200): iTunes available, MusicBrainz throttled/cooldown; 20 metadata results for Paramore all matched expected artist, but one playable lossy result did not. Like Jennie had one expected metadata identity and no expected playable result. Still Into You, Yellow and Brand New Eyes returned partial pipeline 503. The workflow succeeded as a diagnostic, not a relevance pass.
+- [x] Follow-up implementation: disambiguate repeated exact artist matches from self-titled album/name collisions, prioritize a single exact title against a same-name album, restrict ambiguous browse candidates to exact catalog title/artist pairs, and allow the bounded metadata request enough time for the existing upstream rate gate. Ambiguous catalog rows remain choices, not proof of original recording identity.
+- [ ] Verify the 0.4.1 Discovery / 0.2.1 Unified deployments and live known-provider stream resolution.
+- [ ] Real ReChord playback/seek and device transitions remain mandatory before replacing root routing.
+
+No new provider credentials, provider order changes, or production route
+replacement. Lack of qualifying results must not trigger relaxed audio
+identity or access restrictions.
