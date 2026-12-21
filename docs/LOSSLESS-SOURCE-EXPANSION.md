@@ -101,3 +101,18 @@ no retries, alternative hosts, or relaxed recording/license gates.
 The process-local cooldown is not a distributed limiter. Live FLAC smoke is
 manual dispatch after recovery rather than on each commit; the existing
 automatic repository tests and private catalog maintenance remain active.
+
+
+### Internet Archive transport diagnostics
+
+The fixed public metadata diagnostic returned HTTP 200 and 20 rows in CI,
+while the deployed Discovery search returned a request failure. This is not
+proof of a DNS, TLS, remote-server, or hosting-platform fault. The engine
+classifies typed transport exceptions with bounded categories (DNS, TLS,
+connect, read, write, protocol, proxy, decoding or timeout); it never exposes
+exception text, request URLs or private data. Malformed Audius and Archive
+response envelopes are errors rather than legitimate empty catalogs.
+No retry, alternate host, certificate bypass or routing change is introduced.
+Production gateway smoke runs automatically on main pushes only, and the
+downstream ReChord smoke follows main gateway runs or its existing schedule.
+Branch CI still runs unit tests without spending production source requests.

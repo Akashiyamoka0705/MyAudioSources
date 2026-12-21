@@ -137,10 +137,12 @@ class InternetArchiveSourceAdapter:
             "page": "1",
             "output": "json",
         })
-        response = payload.get("response", {}) if isinstance(payload, Mapping) else {}
-        docs = response.get("docs", []) if isinstance(response, Mapping) else []
+        response = payload.get("response") if isinstance(payload, Mapping) else None
+        docs = response.get("docs") if isinstance(response, Mapping) else None
+        if not isinstance(docs, list):
+            raise InternetArchiveError("internet_archive_invalid_response")
         results = []
-        for row in docs[:MAX_RESULTS] if isinstance(docs, list) else []:
+        for row in docs[:MAX_RESULTS]:
             if not isinstance(row, Mapping):
                 continue
             identifier = _text(row.get("identifier"), 120)
@@ -221,4 +223,5 @@ class InternetArchiveSourceAdapter:
                 "file_origin": "original",
             },
         }
+
 

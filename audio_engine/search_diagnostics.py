@@ -1,13 +1,17 @@
 """Allowlisted, privacy-safe catalog-search telemetry (no exception text)."""
 from __future__ import annotations
 
+import socket
+import ssl
+
 import httpx
 
 # Fixed categories, not arbitrary upstream response messages.
 SEARCH_FAILURES = frozenset({
     "timeout", "rate_limited", "upstream_unavailable", "access_denied",
     "http_error", "invalid_response", "request_failed", "local_budget",
-    "api_error", "internal_error",
+    "api_error", "internal_error", "dns_error", "tls_error", "connection_error",
+    "protocol_error", "read_error", "write_error", "proxy_error",
 })
 PUBLIC_DISCOVERY_SOURCES = frozenset({"audius", "wikimedia-commons", "internet-archive", "jamendo"})
 SEARCH_STATES = frozenset({"matched", "no_candidates", "no_eligible_match", "search_error"})
@@ -47,6 +51,37 @@ _CODES = {
 _ADAPTER_ERRORS = {"AudiusAdapterError", "WikimediaError", "InternetArchiveError", "OpenverseError"}
 
 
+def _request_error_category(exc: httpx.RequestError) -> str:
+    """Only exception classes, never messages, URLs, or TLS/DNS details."""
+    current = exc
+    seen = set()
+    for _ in range(8):
+        if id(current) in seen:
+            break
+        seen.add(id(current))
+        if isinstance(current, socket.gaierror):
+            return "dns_error"
+        if isinstance(current, ssl.SSLError):
+            return "tls_error"
+        cause = current.__cause__ or (
+            current.__context__ if not current.__suppress_context__ else None
+        )
+        if not isinstance(cause, Exception):
+            break
+        current = cause
+    for cls, code in (
+        (httpx.ConnectError, "connection_error"),
+        (httpx.ProtocolError, "protocol_error"),
+        (httpx.ReadError, "read_error"),
+        (httpx.WriteError, "write_error"),
+        (httpx.ProxyError, "proxy_error"),
+        (httpx.DecodingError, "invalid_response"),
+    ):
+        if isinstance(exc, cls):
+            return code
+    return "request_failed"
+
+
 def classify_search_error(exc: Exception) -> str:
     """Distinguish upstream status from parser/internal bugs without logging messages."""
     fallback = "internal_error"
@@ -68,7 +103,7 @@ def classify_search_error(exc: Exception) -> str:
                 return "upstream_unavailable"
             return "http_error"
         if isinstance(current, httpx.RequestError):
-            return "request_failed"
+            return _request_error_category(current)
         if type(current).__name__ in _ADAPTER_ERRORS and len(current.args) == 1:
             value = current.args[0]
             if isinstance(value, str) and value in _CODES:
@@ -101,4 +136,5 @@ def public_source_search(rows):
             item["failureCode"] = code if isinstance(code, str) and code in SEARCH_FAILURES else "internal_error"
         result[source] = item
     return [result[key] for key in sorted(result)]
+
 
