@@ -59,7 +59,8 @@ async def resolve_request_intent(request, metadata_enricher):
     from dataclasses import replace
 
     if (metadata_enricher is None or not request.browse or
-            any((request.title, request.artist, request.album,
+            any((request.title and _browse_norm(request.title) != _browse_norm(request.query),
+                 request.artist, request.album,
                  request.duration_seconds is not None, request.isrc))):
         return request
     try:
