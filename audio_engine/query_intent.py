@@ -54,7 +54,7 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
 
 
 async def resolve_request_intent(request, metadata_enricher):
-    """Refine only unambiguous combined recording queries; fail open."""
+    """Refine unambiguous recording or exact-title queries; fail open."""
     import asyncio
     from dataclasses import replace
 
@@ -69,7 +69,7 @@ async def resolve_request_intent(request, metadata_enricher):
         intent = classify_query(request.query, records)
     except Exception:
         return request
-    if intent.kind != "recording":
+    if intent.kind not in {"recording", "title"}:
         return request
     record = intent.records[0]
     return replace(request, title=record.title, artist=record.artist,
