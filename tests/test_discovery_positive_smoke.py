@@ -24,8 +24,14 @@ class PositiveDiscoverySmokeTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(await smoke.main(), expected)
                     adapter.return_value._pages.assert_awaited_once_with({"titles": smoke.FIXTURES[0]})
                     if eligible:
-                        check.assert_awaited_once()
-                        args = check.await_args.args[0]
+                        self.assertEqual(check.await_count, 2 if outcome == "qualified_stream" else 1)
+                        args = check.await_args_list[0].args[0]
+                        if outcome == "qualified_stream":
+                            query_args = check.await_args_list[1].args[0]
+                            self.assertTrue(query_args.query_only)
+                            self.assertFalse(hasattr(query_args, "title"))
+                            self.assertFalse(hasattr(query_args, "artist"))
+                            self.assertEqual(query_args.query, "Goldberg Variations BWV 988 Aria")
                         self.assertEqual((args.title, args.artist), (record["title"], record["artist"]))
                     else:
                         check.assert_not_awaited()

@@ -48,7 +48,8 @@ async def check(args) -> dict:
         try:
             response = await client.get(
                 base + "/discovery/search",
-                params={"q": args.query, "title": args.title, "artist": args.artist},
+                params=({"q": args.query} if getattr(args, "query_only", False)
+                        else {"q": args.query, "title": args.title, "artist": args.artist}),
             )
             response.raise_for_status()
             payload = response.json()
