@@ -22,6 +22,9 @@ class SearchRequest:
     isrc: str = ""
     browse: bool = False
     strict_identity: bool = False
+    browse_kind: str = ""
+    browse_leads: tuple[str, ...] = ()
+    intent_checked: bool = False
 
 @dataclass
 class Candidate:
@@ -115,7 +118,11 @@ def browse_match(request, candidate):
         return 0.0, {"identity": "browse_no_match", "reasons": ["browse_no_match"]}
     # Exact normalized phrases only; never turn a related title into a match.
     combined = {f"{title} {artist}", f"{artist} {title}", f"{title} by {artist}"}
-    if query in combined:
+    if request.browse_kind == "artist":
+        score, kind = (0.90, "browse_artist") if query == artist else (0.0, "browse_no_match")
+    elif request.browse_kind == "album":
+        score, kind = (0.90, "browse_album") if query == _browse_norm(candidate.album) else (0.0, "browse_no_match")
+    elif query in combined:
         score, kind = 0.99, "browse_title_artist"
     elif query == artist:
         score, kind = 0.90, "browse_artist"
@@ -388,13 +395,17 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                 # identity/probe candidates, not arbitrary provider result order.
                 metadata_shortlist = rank_candidates(request, output, minimum_match)[:5]
                 # Metadata never supplies or changes media URLs.
+                deadline = asyncio.get_running_loop().time() + 4.0
                 for candidate in metadata_shortlist:
+                    remaining = deadline - asyncio.get_running_loop().time()
+                    if remaining <= 0:
+                        break
                     try:
                         from .metadata import enrich_candidate_metadata
                         if candidate.isrc and hasattr(metadata_enricher, "lookup_isrc"):
                             records = await asyncio.wait_for(
                                 metadata_enricher.lookup_isrc(candidate.isrc, limit=10),
-                                timeout=SEARCH_TIMEOUT_SECONDS,
+                                timeout=remaining,
                             )
                         else:
                             title = candidate.title.replace("\\", "\\\\").replace('"', '\\"')
@@ -404,7 +415,7 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                                 query += ' AND artist:"' + artist + '"'
                             records = await asyncio.wait_for(
                                 metadata_enricher.search(query, limit=10),
-                                timeout=SEARCH_TIMEOUT_SECONDS,
+                                timeout=remaining,
                             )
                         enrich_candidate_metadata(candidate, records)
                     except Exception as exc:
@@ -474,7 +485,8 @@ async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[S
                           probe_candidate=None, minimum_match: float = 0.78,
                           metadata_enricher=None):
     from .query_intent import resolve_request_intent
-    request = await resolve_request_intent(request, metadata_enricher)
+    if not request.intent_checked:
+        request = await resolve_request_intent(request, metadata_enricher)
     stages = (("discovery", discovery_adapters), ("curated", curated_adapters), ("last_resort", last_resort_adapters))
     searched = []
     source_diagnostics = []

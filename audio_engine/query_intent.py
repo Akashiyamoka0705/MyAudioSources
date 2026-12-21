@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from typing import Sequence
 
-from .core import _browse_norm
+from .core import _browse_norm, _preview_title, _version_markers
 from .metadata import MetadataRecord
 
 
@@ -24,7 +24,7 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
     groups = {"recording": [], "artist": [], "title": [], "album": []}
     for record in records[:20]:
         title, artist = _browse_norm(record.title), _browse_norm(record.artist)
-        if not title or not artist or not record.record_id:
+        if not title or not artist or not record.record_id or _preview_title(record.title):
             continue
         if q in (f"{title} {artist}", f"{artist} {title}", f"{title} by {artist}"):
             groups["recording"].append(record)
@@ -38,7 +38,7 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
             groups["album"].append(record)
     if groups["recording"]:
         matches = tuple(groups["recording"])
-        return QueryIntent("recording" if len({r.record_id for r in matches}) == 1
+        return QueryIntent("recording" if len({(r.source_id, r.record_id) for r in matches}) == 1
                            else "ambiguous", matches)
     active = [kind for kind in ("artist", "title", "album") if groups[kind]]
     if not active:
@@ -48,7 +48,7 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
                            if any(r in groups[k] for k in active)))
     kind = active[0]
     matches = tuple(groups[kind])
-    if kind == "title" and len({r.record_id for r in matches}) > 1:
+    if kind == "title" and len({(r.source_id, r.record_id) for r in matches}) > 1:
         kind = "ambiguous"
     return QueryIntent(kind, matches)
 
@@ -58,19 +58,25 @@ async def resolve_request_intent(request, metadata_enricher):
     import asyncio
     from dataclasses import replace
 
-    if (metadata_enricher is None or not request.browse or
+    if (metadata_enricher is None or request.intent_checked or not request.browse or
             any((request.title and _browse_norm(request.title) != _browse_norm(request.query),
                  request.artist, request.album,
                  request.duration_seconds is not None, request.isrc))):
         return request
     try:
         records = await asyncio.wait_for(
-            metadata_enricher.search(request.query, limit=10), timeout=4.0)
+            metadata_enricher.search(request.query, limit=20), timeout=4.0)
         intent = classify_query(request.query, records)
     except Exception:
         return request
+    if intent.kind in {"artist", "album"}:
+        leads = tuple(dict.fromkeys((r.title + " " + r.artist)[:300] for r in intent.records))[:2]
+        return replace(request, browse_kind=intent.kind, browse_leads=leads, strict_identity=True)
     if intent.kind not in {"recording", "title"}:
         return request
     record = intent.records[0]
+    # A disambiguation-only version marker must not be silently discarded.
+    if set(_version_markers(record.disambiguation)) - set(_version_markers(record.title)):
+        return request
     return replace(request, title=record.title, artist=record.artist,
                    browse=False, strict_identity=True)

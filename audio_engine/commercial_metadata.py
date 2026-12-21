@@ -7,17 +7,20 @@ import re
 import threading
 import time
 import weakref
+from dataclasses import replace
 
 import httpx
 
 from .metadata import (CachedMetadataEnricher, MetadataRecord, MetadataAdapterError,
                        MusicBrainzMetadataAdapter, _AsyncRequestGate)
-from .core import Candidate, SearchRequest, match_score
+from .core import Candidate, SearchRequest, match_score, _browse_norm
+from .query_intent import classify_query, resolve_request_intent
 
 ITUNES_URL = "https://itunes.apple.com/search"
 _gates = weakref.WeakKeyDictionary()
 _lock = threading.Lock()
 _musicbrainz_caches = weakref.WeakKeyDictionary()
+_itunes_caches = weakref.WeakKeyDictionary()
 
 
 def _gate():
@@ -121,6 +124,69 @@ def _musicbrainz_cache():
         return _musicbrainz_caches[loop]
 
 
+
+class _BoundedITunesClient:
+    source_id = "itunes"
+
+    async def search(self, query, *, limit=20):
+        return await asyncio.wait_for(ITunesMetadataAdapter().search(query, limit=limit), 8)
+
+
+def _itunes_cache():
+    with _lock:
+        loop = asyncio.get_running_loop()
+        if loop not in _itunes_caches:
+            _itunes_caches[loop] = CachedMetadataEnricher(
+                _BoundedITunesClient(), max_entries=256, positive_ttl=900, negative_ttl=60)
+        return _itunes_caches[loop]
+
+
+def _browse_lucene(query):
+    terms = re.findall(r"[^\W_]+", query, flags=re.UNICODE)[:12]
+    return " AND ".join('(recording:"'+t+'" OR artist:"'+t+'" OR release:"'+t+'")' for t in terms)
+
+
+class IntentLookup:
+    """Bounded, metadata-only consensus; never merge cross-catalog IDs."""
+
+    def __init__(self, itunes=None, musicbrainz=None):
+        self.itunes = itunes
+        self.musicbrainz = musicbrainz
+
+    async def search(self, query, *, limit=10):
+        async def get(adapter, text):
+            if not text:
+                return ()
+            try:
+                return tuple(await asyncio.wait_for(adapter.search(text, limit=limit), 3.5))
+            except Exception:
+                return ()
+        batches = await asyncio.gather(
+            get(self.itunes or _itunes_cache(), query),
+            get(self.musicbrainz or _musicbrainz_cache(), _browse_lucene(query)))
+        classified = [(classify_query(query, rows), rows) for rows in batches]
+        known = [(intent, rows) for intent, rows in classified if intent.kind != "unknown"]
+        if not known or any(intent.kind == "ambiguous" for intent, _ in known):
+            return ()
+        kinds = {intent.kind for intent, _ in known}
+        if len(kinds) != 1:
+            return ()
+        if kinds & {"title", "recording"}:
+            identities = {(_browse_norm(intent.records[0].title), _browse_norm(intent.records[0].artist))
+                          for intent, _ in known}
+            if len(identities) != 1:
+                return ()
+        # Prefer MusicBrainz when both agree; each source retains its own IDs.
+        return known[-1][1]
+
+
+async def resolve_gateway_intent(request, *, lookup=None):
+    """Use one shared preflight per gateway request; structured inputs are authoritative."""
+    if request.intent_checked:
+        return request
+    refined = await resolve_request_intent(request, lookup or IntentLookup())
+    return replace(refined, intent_checked=True)
+
 def _failure_reason(exc):
     """Expose only fixed diagnostic categories, not exception messages."""
     if isinstance(exc, (asyncio.TimeoutError, httpx.TimeoutException)):
@@ -154,7 +220,7 @@ def _failure_reason(exc):
 async def commercial_search(request, *, itunes=None, musicbrainz=None):
     async def apple():
         query = " ".join(part for part in (request.title, request.artist, request.album) if part) or request.query
-        return await (itunes or ITunesMetadataAdapter()).search(query)
+        return await itunes.search(query) if itunes is not None else await _itunes_cache().search(query, limit=20)
     async def mb():
         adapter = musicbrainz or _musicbrainz_cache()
         if request.isrc:
@@ -167,10 +233,9 @@ async def commercial_search(request, *, itunes=None, musicbrainz=None):
             if request.artist:
                 query += ' AND artist:"' + escape(request.artist) + '"'
         else:
-            terms = re.findall(r"[^\W_]+", request.query, flags=re.UNICODE)[:12]
-            if not terms:
+            query = _browse_lucene(request.query)
+            if not query:
                 return ()
-            query = " AND ".join('(recording:"'+t+'" OR artist:"'+t+'")' for t in terms)
         return await adapter.search(query, limit=20)
     async def safe(name, call):
         try:
@@ -187,12 +252,17 @@ async def commercial_search(request, *, itunes=None, musicbrainz=None):
             confirmed_isrc = (request.isrc if request.isrc and request.isrc in row.isrcs
                               else row.isrcs[0] if len(row.isrcs) == 1 else "")
             albums = [row.album]
-            if request.album:
+            if request.album or request.browse:
                 albums.extend(release.title for release in row.releases)
             matches = [(*match_score(request, Candidate(source, source, "metadata", row.record_id,
                         row.title, row.artist, album, row.duration_seconds, confirmed_isrc)), album)
                        for album in albums]
             score, evidence, matched_album = max(matches, key=lambda match: match[0])
+            # Album-only metadata browsing may return exact release members.
+            if score < 0.78 and request.browse and _browse_norm(request.query):
+                exact = next((a for a in albums if _browse_norm(a) == _browse_norm(request.query)), None)
+                if exact:
+                    score, evidence, matched_album = 0.90, {"identity": "browse_album"}, exact
             if score < 0.78:
                 continue
             key = (source, row.record_id)

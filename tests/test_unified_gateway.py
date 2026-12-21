@@ -35,7 +35,7 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(self.rate.stop)
 
     async def test_discovery_wins_without_spending_provider_searches(self):
-        with patch.object(discovery,"discovery_search",AsyncMock(return_value={"tracks":[known_row(audioQuality="LOSSLESS")]})), \
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[known_row(audioQuality="LOSSLESS")]})), \
              patch.object(discovery,"_get_cached_candidate",return_value=item()):
             result=await self.service.search(context(),req(),"lossless","")
         self.assertEqual(result["tracks"][0]["sourceTier"],"discovery")
@@ -44,7 +44,7 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_lossy_discovery_does_not_block_lossless_fallback(self):
         self.known.return_value={"tracks":[known_row()]}
-        with patch.object(discovery,"discovery_search",AsyncMock(return_value={"tracks":[known_row(audioQuality="LOSSY")]})), \
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[known_row(audioQuality="LOSSY")]})), \
              patch.object(discovery,"_get_cached_candidate",return_value=item()):
             result=await self.service.search(context(),req(),"LOSSLESS","")
         self.assertEqual(result["tracks"][0]["sourceTier"],"known_provider")
@@ -55,14 +55,14 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
         self.known.side_effect=[{"tracks":[known_row(title="Wrong track")]},
                                 {"tracks":[known_row(instance="alternate",title="Track (Preview)")]},
                                 {"tracks":[known_row("muzo")]}]
-        with patch.object(discovery,"discovery_search",AsyncMock(return_value={"tracks":[]})):
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[]})):
             result=await self.service.search(context(),req(),"","")
         self.assertEqual(result["tracks"][0]["source"],"muzo.primary")
         self.assertEqual([(c.kwargs["provider"],c.kwargs["instance"]) for c in self.known.await_args_list],list(ORDER))
 
     async def test_atmos_does_not_query_discovery(self):
         self.known.return_value={"tracks":[known_row()]}
-        with patch.object(discovery,"discovery_search",AsyncMock()) as d:
+        with patch.object(discovery,"search_discovery",AsyncMock()) as d:
             await self.service.search(context(),req(),"","true")
         d.assert_not_awaited()
         self.assertEqual(self.known.await_args.kwargs["atmos"],"true")
@@ -70,7 +70,7 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
     async def test_failed_discovery_resolves_exact_recording_via_known_only(self):
         self.known.return_value={"tracks":[known_row()]}
         self.resolver.return_value={"url":"https://cdn.example/audio","format":"flac","audioQuality":"LOSSLESS"}
-        with patch.object(discovery,"discovery_search",AsyncMock(return_value={"tracks":[known_row(audioQuality="LOSSLESS")]})), \
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[known_row(audioQuality="LOSSLESS")]})), \
              patch.object(discovery,"_get_cached_candidate",return_value=item()), \
              patch.object(discovery,"discovery_stream",AsyncMock(side_effect=HTTPException(502,"failed"))):
             result=await self.service.search(context(),req(),"","")
@@ -82,7 +82,7 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
     async def test_known_stream_cannot_silently_downgrade(self):
         self.known.side_effect=[{"tracks":[known_row()]},{"tracks":[]},{"tracks":[]}]
         self.resolver.return_value={"url":"https://cdn.example/audio","format":"mp3","audioQuality":"LOSSY"}
-        with patch.object(discovery,"discovery_search",AsyncMock(return_value={"tracks":[]})):
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[]})):
             found=await self.service.search(context(),req(),"LOSSLESS","")
             with self.assertRaises(HTTPException) as error:
                 await self.service.stream(found["tracks"][0]["id"],"","")
@@ -90,7 +90,7 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_unsupported_identity_cannot_bypass_filters(self):
         self.known.return_value={"tracks":[known_row()]}
-        with patch.object(discovery,"discovery_search",AsyncMock(return_value={"tracks":[]})):
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[]})):
             rows=await self.service.search(context(),req(isrc="USAAA1234567"),"","")
         self.assertEqual(rows,{"tracks":[]})
 

@@ -184,3 +184,21 @@ The browse alias is a search label rather than proof of recording identity, and
 quality-first ordering still applies to structured recording requests. A live
 server smoke does not prove device playback or the availability of mainstream
 recordings from authorized sources.
+
+
+### Metadata intent and opt-in fallback integration (2026-12-22)
+
+- [x] Exact-title refinement landed in PR #54; post-merge catalog validation #50903224173 and gateway smoke #50903224124 succeeded. These checks do not prove mainstream recording availability.
+- [x] Implement bounded, cached iTunes and MusicBrainz preflight with safe field queries and a conservative cross-catalog agreement check; keep metadata separate from audio.
+- [x] Implement exact artist and album browse identity filters, bounded Audius metadata leads, and preserve ambiguous queries without guessing a recording.
+- [x] Share the resolved query between isolated discovery and the opt-in unified known-provider fallback. Preserve configured Serein primary → alternate → Muzo ordering; continue to later providers on exact-identity stream-resolution failure. Do not change the existing root gateway.
+- [x] Local regression suite: 398 tests passed (local FastAPI version differs from production pin; CI verification required).
+- [ ] PR CI and deployed version 0.4.0 discovery / 0.2.0 unified smoke verification.
+- [ ] Validate actual artist, album and original recording availability; a metadata hit is not a playable result.
+- [ ] Complete real ReChord discovery and unified playback, timeline seek, and next/previous qualification.
+- [ ] Production promotion only after device qualification and explicit release decision.
+
+The fallback implementation remains opt-in through `/unified/manifest.json`.
+An unknown or ambiguous metadata result leaves browse matching unchanged.
+Explicit recording fields remain authoritative; catalog lead queries cannot
+bypass identity, access, media or transport gates.
