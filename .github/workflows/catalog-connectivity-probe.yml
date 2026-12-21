@@ -1,0 +1,24 @@
+name: Public catalog connectivity diagnostic
+on:
+  workflow_dispatch:
+  push:
+    branches: [diagnostics/catalog-connectivity]
+    paths:
+      - scripts/catalog_connectivity_probe.py
+      - .github/workflows/catalog-connectivity-probe.yml
+permissions:
+  contents: read
+concurrency:
+  group: public-catalog-connectivity
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r addon_server/requirements.txt
+      - run: python -m scripts.catalog_connectivity_probe
