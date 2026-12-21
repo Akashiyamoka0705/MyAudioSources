@@ -178,7 +178,7 @@ PR #10 adds more accurate empty/outage/partial status semantics, separates unres
 - [x] Confirm the changed query-only route in the deployed service via the exact-fixture positive smoke. [Run #50876215204, attempt 2](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50876215204/attempts/2) passed both structured and query-only searches of the exact fixture (one result each, verified stereo 24-bit/96 kHz FLAC headers and non-zero byte-range support). The initial attempt returned no query-only match; the follow-up passed. CI run #50876105606 passed all 378 tests.
 - [ ] Validate artist intent and canonical recording lookup for broader catalog browsing; an artist match cannot be returned if no authorized source supplies it. Do not treat metadata-only leads or remixes as the original recording.
 - [ ] Complete real ReChord discovery playback, seek and track-transition tests.
-- [ ] Integrate the existing known-provider fallback tier only after discovery qualification; leave production provider order and credentials unchanged for now.
+- [x] Implement the existing known-provider tier in an opt-in Unified preview; server-side fallback search and bounded stream resolution now qualified in run #50906460831. Root production promotion still requires real-device qualification.
 
 The browse alias is a search label rather than proof of recording identity, and
 quality-first ordering still applies to structured recording requests. A live
@@ -193,7 +193,7 @@ recordings from authorized sources.
 - [x] Implement exact artist and album browse identity filters, bounded Audius metadata leads, and preserve ambiguous queries without guessing a recording.
 - [x] Share the resolved query between isolated discovery and the opt-in unified known-provider fallback. Preserve configured Serein primary → alternate → Muzo ordering; continue to later providers on exact-identity stream-resolution failure. Do not change the existing root gateway.
 - [x] Local regression suite: 398 tests passed (local FastAPI version differs from production pin; CI verification required).
-- [ ] PR CI and deployed version 0.4.0 discovery / 0.2.0 unified smoke verification.
+- [x] PR CI and deployed version 0.4.0 discovery / 0.2.0 unified smoke verification (PR #55).
 - [ ] Validate actual artist, album and original recording availability; a metadata hit is not a playable result.
 - [ ] Complete real ReChord discovery and unified playback, timeline seek, and next/previous qualification.
 - [ ] Production promotion only after device qualification and explicit release decision.
@@ -212,9 +212,21 @@ PR #55 merged as `938cd39fa6eb480dcf8741555aa696585a1a8ded`.
 - [x] Unified live smoke [#50905451302](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50905451302): verified preview manifest, catalog revision 2, discovery FLAC at 24-bit/96 kHz with Range support, and ten exact Yellow/Coldplay title/artist results from known-provider fallback. This proves search fallback, not resolution or ReChord playback of those ten rows.
 - [ ] Discovery relevance [#50905451200](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50905451200): iTunes available, MusicBrainz throttled/cooldown; 20 metadata results for Paramore all matched expected artist, but one playable lossy result did not. Like Jennie had one expected metadata identity and no expected playable result. Still Into You, Yellow and Brand New Eyes returned partial pipeline 503. The workflow succeeded as a diagnostic, not a relevance pass.
 - [x] Follow-up implementation: disambiguate repeated exact artist matches from self-titled album/name collisions, prioritize a single exact title against a same-name album, restrict ambiguous browse candidates to exact catalog title/artist pairs, and allow the bounded metadata request enough time for the existing upstream rate gate. Ambiguous catalog rows remain choices, not proof of original recording identity.
-- [ ] Verify the 0.4.1 Discovery / 0.2.1 Unified deployments and live known-provider stream resolution.
+- [x] Verify the 0.4.1 Discovery / 0.2.1 Unified deployments and live known-provider stream resolution (PR #56, runs below).
 - [ ] Real ReChord playback/seek and device transitions remain mandatory before replacing root routing.
 
 No new provider credentials, provider order changes, or production route
 replacement. Lack of qualifying results must not trigger relaxed audio
 identity or access restrictions.
+
+
+### Server-side fallback integration milestone — PR #56 (2026-12-22)
+
+Merged as `841f79b189fe5af987b20885eab3fe40a8830815`. All five post-merge workflows succeeded:
+- [Catalog validation #50906460714](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50906460714): 401 tests passed.
+- [Gateway smoke #50906460720](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50906460720): passed.
+- [Discovery-first qualification #50906460708](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50906460708): workflow passed.
+- [Unified smoke #50906460831](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50906460831): deployed preview 0.2.1, catalog revision 2, authorized discovery FLAC 24-bit/96 kHz with non-zero Range support. Yellow Coldplay returned 10 title/artist-matched known-provider rows; one selected known-provider stream resolved HTTP 200, with independently verified media header and LOSSLESS reported. This is bounded evidence, not a guarantee of exact mastering, complete-file integrity, seek, or ReChord playback.
+- [Discovery expansion #50906460924](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50906460924): verified deployed discovery 0.4.1 and metadata availability. iTunes available, MusicBrainz throttled then cooldown. All five isolated discovery queries returned 503 partial pipeline with two source search failures and no qualified candidates. Incorrect lossy playable rows did not recur for Paramore and Like Jennie in this run, but correct audio recall is not demonstrated. Diagnostic success is not a catalog relevance pass.
+
+**Status:** server-side discovery-first known-provider integration is implemented and live-qualified for the tested fallback selection and bounded header. The existing root remains untouched. The next required gate is actual ReChord device use with the opt-in manifest at https://myaudiosources-rechord.onrender.com/unified/manifest.json, including playback, forward/back timeline seek, next/previous transitions, and correctness of artist/title/version. Broad independent discovery availability and metadata ambiguity remain open; do not mark public release complete.
