@@ -165,7 +165,11 @@ class Unified:
                     if ident in seen_ids: continue
                     seen_ids.add(ident)
                     eligible.append((row,item,position))
-                if eligible: return eligible,unavailable
+                if eligible:
+                    if request.browse and after is None:
+                        # Stable sort: retain provider ordering for equal relevance.
+                        eligible.sort(key=lambda entry: -match_score(request,entry[1])[0])
+                    return eligible,unavailable
             except (HTTPException,TimeoutError,ValueError,OSError):
                 unavailable+=1
             except Exception:
