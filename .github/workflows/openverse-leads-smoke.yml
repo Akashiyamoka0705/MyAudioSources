@@ -1,11 +1,8 @@
 name: Openverse music lead qualification
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - audio_engine/openverse.py
-      - scripts/openverse_lead_smoke.py
-      - .github/workflows/openverse-leads-smoke.yml
+  # Live anonymous index capacity is shared and rate-limited. Run on demand
+  # after the cooldown, rather than automatically on branch and merge pushes.
 permissions:
   contents: read
 concurrency:
@@ -22,3 +19,4 @@ jobs:
           python-version: '3.12'
       - run: pip install -r addon_server/requirements.txt
       - run: python -m scripts.openverse_lead_smoke
+

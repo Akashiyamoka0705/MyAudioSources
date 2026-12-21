@@ -174,11 +174,14 @@ class WikimediaSourceAdapter:
             if not isinstance(payload,dict) or "error" in payload:
                 if isinstance(payload,dict) and isinstance(payload.get("error"),dict) and payload["error"].get("code")=="maxlag":
                     self.gate.cooldown()
+                    raise WikimediaError("commons_api_maxlag")
                 raise WikimediaError("commons_api_error")
             pages=payload.get("query",{}).get("pages",[])
             if not isinstance(pages,list):
                 raise WikimediaError("commons_invalid_response")
             return pages[:MAX_RESULTS]
+        except WikimediaError:
+            raise
         except (httpx.HTTPError,ValueError) as exc:
             raise WikimediaError("commons_request_failed") from exc
         finally:
@@ -252,3 +255,4 @@ class WikimediaSourceAdapter:
             raise WikimediaError("commons_recording_or_license_changed")
         return {"url":row["_media"],"codec":"flac","quality":"Original FLAC (media probe required)",
                 "evidence":{"access_class":"cc0_recording","source_page":"https://commons.wikimedia.org/?curid="+row["id"]}}
+

@@ -81,6 +81,7 @@ class DiscoveryRunReportTests(unittest.TestCase):
         }
         report = build_discovery_run_report(result, run_id="partial-run")
         self.assertEqual(report["pipelineStatus"], "partial")
+        self.assertEqual(report["stages"]["catalog_search"]["status"], "partial")
 
     def test_stream_resolution_failure_makes_run_partial(self):
         result = {
@@ -114,4 +115,5 @@ class DiscoveryRunReportTests(unittest.TestCase):
             build_discovery_run_report({}, run_id="x", trigger="unknown")
         with self.assertRaises(ValueError):
             build_discovery_run_report({}, run_id="")
+
 

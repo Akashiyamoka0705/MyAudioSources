@@ -25,3 +25,10 @@ are hydrated; no indexed media URL is fetched. Full primary source and
 media qualification is still required before publishing a reference. An
 index outage, quota failure, or empty search is not evidence of playback.
 This path does not enable Openverse forwarding in the production registry.
+
+
+Live anonymous index qualification now runs only on manual dispatch after
+any upstream cooldown. It is not repeated automatically on branch and main
+pushes (which previously hit HTTP 429 after successful branch qualification). Main
+repository unit tests and private snapshot verification are unchanged. This
+reduces duplicate requests, not a distributed upstream rate-limit guarantee.

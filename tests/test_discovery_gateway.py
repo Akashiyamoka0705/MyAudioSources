@@ -163,6 +163,30 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(caught.exception.detail["code"], "discovery_sources_unavailable")
         self.assertEqual(caught.exception.detail["pipelineStatus"], "failed")
 
+    async def test_unavailable_sources_return_only_sanitized_search_diagnostics(self):
+        fake = FakeNoMatchRegistry("partial")
+        fake.find_best_audio = AsyncMock(return_value={
+            "selected": None, "alternatives": [],
+            "discoveryReport": {"pipelineStatus": "partial", "sourceSearch": [
+                {"sourceId": "audius", "status": "search_error", "failureCode": "rate_limited",
+                 "url": "https://example.invalid/private"},
+                {"sourceId": "wikimedia-commons", "status": "no_candidates"},
+                {"sourceId": "private", "status": "search_error", "failureCode": "secret"},
+            ]},
+        })
+        with patch.object(discovery, "registry", fake):
+            with self.assertRaises(HTTPException) as caught:
+                await discovery.discovery_search(
+                    request_context=request_context("sanitized"), q="Song", title="Song",
+                    artist="Artist", album="", duration=None, isrc=""
+                )
+        self.assertEqual(caught.exception.status_code, 503)
+        self.assertEqual(caught.exception.detail["sourceSearch"], [
+            {"sourceId": "audius", "status": "search_error", "failureCode": "rate_limited"},
+            {"sourceId": "wikimedia-commons", "status": "no_candidates"},
+        ])
+        self.assertNotIn("private", str(caught.exception.detail))
+
     async def test_internal_search_exception_returns_only_sanitized_error_type(self):
         with patch.object(discovery, "registry", FakeBrokenRegistry()):
             with self.assertRaises(HTTPException) as caught:
@@ -250,3 +274,4 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -118,9 +118,11 @@ class AudiusSourceAdapter:
                 if not tracks_by_id:
                     raise
                 break
-            rows = payload.get("data", []) if isinstance(payload, Mapping) else []
+            rows = payload.get("data") if isinstance(payload, Mapping) else None
             if not isinstance(rows, list):
-                continue
+                if not tracks_by_id:
+                    raise AudiusAdapterError("audius_invalid_response")
+                break
             for track in rows[:MAX_RESULTS]:
                 if not isinstance(track, Mapping):
                     continue
@@ -198,4 +200,5 @@ class AudiusSourceAdapter:
             "quality": "Audius public stream endpoint (MP3; unverified)",
             "evidence": {"source_protocol": "audius_public_api", "access_class": "public_only"},
         }
+
 

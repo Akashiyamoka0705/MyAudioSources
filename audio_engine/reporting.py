@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from typing import Any, Mapping, Sequence
 
 
+from .search_diagnostics import public_source_search
+
 TIERS = ("discovery", "curated", "last_resort")
 
 
@@ -88,7 +90,8 @@ def build_discovery_run_report(
                 if isinstance(key, str) and key.replace("_", "").isalnum() and isinstance(value, int) and value > 0:
                     reasons[key[:80]] = reasons.get(key[:80], 0) + value
 
-    search_status = "passed" if search_successes else ("failed" if search_errors else "no_candidates")
+    search_status = ("partial" if search_errors and search_successes else
+                     "passed" if search_successes else "failed" if search_errors else "no_candidates")
     identity_status = "passed" if identity_passed else ("rejected" if identity_rejected else "no_candidates")
     resolution_status = "passed" if resolved_count else ("failed" if resolve_failures else "no_candidates")
     media_passed = max(0, probe_count - probe_failures)
@@ -153,6 +156,7 @@ def build_discovery_run_report(
         "trigger": trigger,
         "pipelineStatus": pipeline_status,
         "sourceTiers": source_tiers,
+        "sourceSearch": public_source_search(diagnostics),
         "stages": stages,
         "providerHealth": provider_health,
         "promotion": {"decision": "not_evaluated"},
@@ -160,3 +164,4 @@ def build_discovery_run_report(
     if isinstance(selected_source_id, str) and selected_source_id:
         report["selectedSourceId"] = selected_source_id[:80]
     return report
+
