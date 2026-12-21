@@ -23,7 +23,9 @@ USER_AGENT = "MyAudioSourcesBot/0.3 (https://github.com/Akashiyamoka0705/MyAudio
 MAX_BYTES = 1_500_000
 MAX_RESULTS = 5
 CC0_URLS = {"https://creativecommons.org/publicdomain/zero/1.0/",
-            "http://creativecommons.org/publicdomain/zero/1.0/"}
+            "http://creativecommons.org/publicdomain/zero/1.0/",
+            "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+            "http://creativecommons.org/publicdomain/zero/1.0/deed.en"}
 
 
 class WikimediaError(ValueError):

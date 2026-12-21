@@ -1,6 +1,7 @@
 """Read-only qualification of a known CC0 recording; never log media URLs."""
 import asyncio
 import json
+from urllib.parse import urlsplit
 
 from audio_engine.core import Candidate, SearchRequest
 from audio_engine.wikimedia import WikimediaSourceAdapter, _record, _safe_media, _meta, _plain, CC0_URLS
@@ -22,11 +23,16 @@ async def main():
                 page=pages[0] if len(pages)==1 else {}
                 info=page.get("imageinfo",[{}])[0] if page.get("imageinfo") else {}
                 meta=info.get("extmetadata",{})
+                media=urlsplit(info.get("url") or "")
                 # Public fixture metadata only, no URLs or arbitrary content.
                 print(json.dumps({"fixture":title,"license_metadata":"not_qualified",
                     "ns":page.get("ns"),"pageid_present":bool(page.get("pageid")),
                     "mime":info.get("mime"),"mediatype":info.get("mediatype"),
                     "original_url_safe":_safe_media(info.get("url")),
+                    "media_scheme":media.scheme,"media_host":media.hostname,
+                    "media_path_prefix":media.path.rsplit("/",1)[0][:100],
+                    "media_suffix_flac":media.path.lower().endswith(".flac"),
+                    "media_query_present":bool(media.query),"media_fragment_present":bool(media.fragment),
                     "license_url_exact":_meta(meta,"LicenseUrl") in CC0_URLS,
                     "license_short_name":_plain(_meta(meta,"LicenseShortName"))[:30],
                     "restrictions_type":type(_meta(meta,"Restrictions")).__name__,
