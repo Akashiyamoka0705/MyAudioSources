@@ -785,3 +785,7 @@ async def agent_status():
 # root manifest/search/stream routes continue to serve the known-provider gateway.
 from addon_server.discovery import router as discovery_router
 app.include_router(discovery_router, prefix="/discovery")
+
+# Read-only catalog restoration; no changes to Discovery or fallback routing.
+from addon_server.catalog_runtime import install_catalog_runtime
+install_catalog_runtime(app)
