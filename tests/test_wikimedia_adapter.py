@@ -44,6 +44,14 @@ class CommonsTests(unittest.IsolatedAsyncioTestCase):
         page["imageinfo"][0]["extmetadata"]["LicenseUrl"]["value"] = "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
         self.assertIsNotNone(_record(page))
 
+    def test_known_tracking_removed_but_other_parameters_rejected(self):
+        page=fixture()
+        original=page["imageinfo"][0]["url"]
+        page["imageinfo"][0]["url"]=original+"?utm_source=commons&utm_campaign=api&utm_content=original"
+        self.assertEqual(_record(page)["_media"],original)
+        page["imageinfo"][0]["url"]+="&token=opaque"
+        self.assertIsNone(_record(page))
+
     async def test_search_and_fresh_resolution(self):
         seen=[]
         page=fixture()

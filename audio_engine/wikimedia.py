@@ -12,7 +12,7 @@ import re
 import threading
 import time
 import unicodedata
-from urllib.parse import urlsplit, unquote
+from urllib.parse import urlsplit, unquote, parse_qsl, urlunsplit
 
 import httpx
 
@@ -76,6 +76,18 @@ def _meta(meta, key):
     return entry.get("value") if isinstance(entry, dict) else None
 
 
+def _tracking_only(query):
+    if not query:
+        return False
+    try:
+        pairs=parse_qsl(query,strict_parsing=True,max_num_fields=3)
+    except ValueError:
+        return False
+    return (bool(pairs) and len({k for k,_ in pairs})==len(pairs)
+            and all(k in {"utm_source","utm_campaign","utm_content"} and
+                    bool(re.fullmatch(r"[A-Za-z0-9_. -]{1,100}",v)) for k,v in pairs))
+
+
 def _safe_media(url):
     if not isinstance(url, str) or len(url) > 4096:
         return False
@@ -83,7 +95,7 @@ def _safe_media(url):
         p = urlsplit(url)
         return (p.scheme == "https" and p.hostname == "upload.wikimedia.org"
                 and p.port in (None,443) and not (p.username or p.password or p.fragment)
-                and (not p.query or re.fullmatch(r"[0-9]{14}",p.query) or p.query=="download=1")
+                and (not p.query or re.fullmatch(r"[0-9]{14}",p.query) or p.query=="download=1" or _tracking_only(p.query))
                 and not any(x in unquote(p.path.rsplit("/",1)[-1]) for x in ("/","\\"))
                 and bool(re.fullmatch(r"/wikipedia/commons/[a-f0-9]/[a-f0-9]{2}/[^/]+\.flac",p.path,re.I)))
     except ValueError:
@@ -124,7 +136,8 @@ def _record(page):
         duration=None
     return {"id":str(page["pageid"]),"title":title,"artist":creator,"duration":duration,
             "codec":"flac","quality":"Original FLAC file (unverified bytes)",
-            "_media":info["url"]}
+            "_media":urlunsplit(urlsplit(info["url"])._replace(query=""))
+                     if _tracking_only(urlsplit(info["url"]).query) else info["url"]}
 
 
 class WikimediaSourceAdapter:
