@@ -1,0 +1,52 @@
+name: Private documentation Drive storage
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Verify the existing Drive root or upload a versioned DOCX from encrypted repository secrets
+        type: choice
+        options:
+          - check
+          - upload
+        default: check
+      filename:
+        description: Simple versioned DOCX filename (upload only, no document content)
+        type: string
+        default: MyAudioSources_Development_Roadmap_v1.0.docx
+permissions:
+  contents: read
+concurrency:
+  group: documentation-drive
+  cancel-in-progress: false
+jobs:
+  documentation:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Akashiyamoka0705/MyAudioSources'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing HTTP transport
+        run: pip install httpx==0.28.1
+      - name: Verify authenticated MyAudioSources root
+        env:
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+        run: python scripts/drive_document.py check
+      - name: Upload privately and verify downloaded bytes
+        if: inputs.operation == 'upload'
+        env:
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+          DOCX_BASE64_PART_1: ${{ secrets.DOCUMENT_DOCX_PART_1 }}
+          DOCX_BASE64_PART_2: ${{ secrets.DOCUMENT_DOCX_PART_2 }}
+          DOCX_NAME: ${{ inputs.filename }}
+        run: python scripts/drive_document.py upload-secret "$DOCX_NAME"
