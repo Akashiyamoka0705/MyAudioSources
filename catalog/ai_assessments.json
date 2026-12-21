@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T05:55:08+00:00",
+  "generatedAt": "2026-12-21T06:19:43+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
@@ -9,21 +9,7 @@
       "fullName": "aiskendi/pencarimovie-server",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader acting as a media bridge rather than a dedicated music search and stream resolution add-on.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "emperorgosu21-coder/archive-lossless",
-      "relevance": "relevant",
-      "risk": "elevated",
-      "summary": "BitChord Internet Archive Lossless Music Addon with manifest evidence but missing license and test information.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "abdoprogrammer2011/bitchord-quran-addon",
-      "relevance": "relevant",
-      "risk": "elevated",
-      "summary": "Quran music add-on targeting BitChord with manifest evidence and tests, but lacking a license.",
+      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions BitChord, but functions as a general bridge rather than a dedicated native music source add-on.",
       "recommendation": "manual_review"
     }
   ]
