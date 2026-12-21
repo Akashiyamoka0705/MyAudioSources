@@ -13,7 +13,7 @@ def main():
         for attempt in range(18):
             try:
                 result = client.get(BASE+"/manifest.json")
-                if result.is_success and result.json().get("version") == "0.2.1":
+                if result.is_success and result.json().get("version") == "0.3.0":
                     break
             except (ValueError,httpx.HTTPError):
                 pass
@@ -58,3 +58,4 @@ def main():
 
 if __name__=="__main__":
     raise SystemExit(main())
+

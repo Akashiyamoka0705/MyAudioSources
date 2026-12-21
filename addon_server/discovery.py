@@ -27,6 +27,7 @@ from audio_engine import (
 )
 from audio_engine.media_range_probe import probe_media_range_async
 from audio_engine.commercial_metadata import commercial_search
+from audio_engine.wikimedia import WikimediaSourceAdapter
 from .discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
 
 
@@ -58,6 +59,7 @@ class _LimitedAdapter:
 
 registry = SourceRegistry()
 registry.register(_LimitedAdapter(AudiusSourceAdapter()))
+registry.register(_LimitedAdapter(WikimediaSourceAdapter()))
 registry.register(_LimitedAdapter(InternetArchiveSourceAdapter()))
 
 _cache: OrderedDict[str, tuple[Candidate, float]] = OrderedDict()
@@ -117,7 +119,7 @@ def _audio_quality(integrity: str) -> str:
 def _track_row(candidate: Candidate, token: str) -> dict[str, Any]:
     integrity = str(candidate.evidence.get("integrity", ""))
     detected = candidate.evidence.get("detected_codec") or candidate.evidence.get("detected_container")
-    return {
+    row = {
         "id": token,
         "title": candidate.title,
         "artist": candidate.artist,
@@ -126,6 +128,10 @@ def _track_row(candidate: Candidate, token: str) -> dict[str, Any]:
         "format": str(detected or "unknown")[:40],
         "audioQuality": _audio_quality(integrity),
     }
+    if candidate.source_id == "wikimedia-commons":
+        row["source"] = "Wikimedia Commons"
+        row["sourcePage"] = "https://commons.wikimedia.org/?curid=" + candidate.track_id
+    return row
 
 
 def _require_public_https(url: Any) -> str:
@@ -141,6 +147,8 @@ def _require_public_https(url: Any) -> str:
 
 async def _probe_candidate(candidate: Candidate) -> dict[str, Any]:
     media = await probe_media_url_async(candidate.stream_url)
+    if candidate.source_id == "wikimedia-commons" and media.get("integrity") != "verified_flac":
+        return {"integrity":"unknown","stream_probe":"transport_unverified"}
     try:
         seek = await probe_media_range_async(candidate.stream_url)
         media["stream_probe"] = seek.get("status", "transport_unverified")
@@ -155,7 +163,7 @@ async def discovery_manifest():
     return {
         "id": "org.myaudiosources.discovery",
         "name": "MyAudioSources Discovery",
-        "version": "0.2.1",
+        "version": "0.3.0",
         "resources": ["search", "stream"],
         "searchMetadata": True,
         "bitchordAuth": False,
@@ -276,6 +284,8 @@ async def discovery_stream(track_id: str):
         range_state = "range_probe_error"
 
     integrity = str(probe.get("integrity", ""))
+    if candidate.source_id == "wikimedia-commons" and integrity != "verified_flac":
+        raise HTTPException(status_code=502, detail="Original FLAC verification failed")
     if integrity not in {"verified_flac", "verified_lossy", "valid_media_container"}:
         raise HTTPException(status_code=502, detail="Selected stream no longer meets media qualification")
     codec = str(probe.get("detected_codec") or "")[:40]
@@ -299,6 +309,9 @@ async def discovery_stream(track_id: str):
         "audioQuality": _audio_quality(integrity),
         "rangeSupport": range_state,
     }
+    if candidate.source_id == "wikimedia-commons":
+        payload["source"] = "Wikimedia Commons"
+        payload["sourcePage"] = "https://commons.wikimedia.org/?curid=" + candidate.track_id
     sample_rate = probe.get("sample_rate")
     bit_depth = probe.get("bit_depth")
     channels = probe.get("channels")
@@ -320,3 +333,4 @@ async def discovery_metadata_search(request_context: Request, q: str = Query(...
     _enforce_search_rate_limit(request_context.client.host if request_context.client else "unknown")
     async with _search_semaphore:
         return await commercial_search(SearchRequest(query, browse=True, strict_identity=True))
+
