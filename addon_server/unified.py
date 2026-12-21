@@ -204,7 +204,11 @@ class Unified:
 
     async def _discovery_rows(self, context, request, quality, atmos, deadline):
         mode=_mode(quality)
-        response=await discovery.search_discovery(context,request,deadline=deadline)
+        def early_accept(item):
+            return (item.evidence.get("stream_probe")=="range_supported"
+                    and _quality_ok(mode,discovery._audio_quality(item.evidence.get("integrity")),
+                                    item.evidence.get("sample_rate"),item.evidence.get("bit_depth")))
+        response=await discovery.search_discovery(context,request,deadline=deadline,early_accept=early_accept)
         chosen=[]
         for row in response.get("tracks",[])[:5]:
             if not isinstance(row,dict) or not isinstance(row.get("id"),str): continue
@@ -381,7 +385,7 @@ def install_unified(app, known_search, known_stream, configured):
     @router.get("/manifest.json")
     async def manifest():
         return {"id":"org.myaudiosources.unified","name":"MyAudioSources Unified (Preview)",
-                "version":"0.2.2","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
+                "version":"0.2.3","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
 
     @router.get("/search")
     async def search(context: Request,q:str=Query("",max_length=200),title:str=Query("",max_length=200),
