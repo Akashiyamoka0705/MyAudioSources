@@ -34,7 +34,7 @@ $report.directories = @()
 $rootSafe = $false
 foreach ($relative in @('', 'agent', 'watchdog', 'archives', 'recovery', 'learning', 'diagnostics', 'repairs', 'sync-queue', 'temp', 'catalog')) {
     $label = if ($relative) { $relative } else { 'root' }
-    $path = if ($relative) { Join-Path $root $relative } else { $root }
+    $path = if ($relative) { $root + '\' + $relative } else { $root }
     $entry = [ordered]@{ directory = $label }
     if ($relative -and -not $rootSafe) {
         $entry.status = 'skipped_unsafe_root'
