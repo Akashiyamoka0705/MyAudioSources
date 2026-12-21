@@ -135,6 +135,7 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
             with patch.object(discovery, "probe_media_url_async", new=AsyncMock(return_value={
                 "integrity": "verified_flac", "detected_codec": "flac",
                 "detected_container": "flac", "sample_rate": 44100, "bit_depth": 16,
+                "channels": 2, "total_samples": 44100 * 180,
             })), patch.object(discovery, "probe_media_range_async",
                               new=AsyncMock(return_value={"status": "range_supported"})):
                 response = await discovery.discovery_stream(token)
@@ -142,6 +143,7 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response["audioQuality"], "LOSSLESS")
         self.assertEqual(response["sampleRate"], 44100)
         self.assertEqual(response["bitDepth"], 16)
+        self.assertEqual(response["durationVerification"], "duration_matched")
         self.assertNotIn("encrypted", response)
 
     async def test_empty_catalog_returns_empty_tracks_but_total_outage_returns_503(self):
@@ -210,6 +212,7 @@ class DiscoveryEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("frame headers verified", response["quality"])
         self.assertEqual(response["sampleRate"], 44100)
         self.assertEqual(response["channels"], 2)
+        self.assertEqual(response["durationVerification"], "duration_unverified")
 
     async def test_unknown_or_expired_search_token_is_rejected(self):
         with self.assertRaises(HTTPException) as caught:
