@@ -98,3 +98,18 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
         result=await find_best_audio(SearchRequest("Song Artist",browse=True,strict_identity=True),[Adapter()],[],[])
         self.assertEqual(result["sourceDiagnostics"][0]["resolveFailures"],0)
         self.assertIsNone(result["selected"])
+
+    async def test_free_text_short_variant_preserves_full_query(self):
+        seen=[]
+        def handler(req):
+            query=req.url.params["query"]
+            seen.append(query)
+            data=[{"id":"wrong","title":"Still Into You","user":{"name":"Other"}}]
+            if query=="Still Into You":
+                data.append({"id":"right","title":"Still Into You","user":{"name":"Paramore"}})
+            return httpx.Response(200,json={"data":data})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            rows=await AudiusSourceAdapter(client).search(SearchRequest("Still Into You Paramore",browse=True,strict_identity=True))
+        self.assertEqual(seen,["Still Into You Paramore","Still Into You"])
+        self.assertEqual(rows[0]["id"],"right")
+        self.assertEqual(len(rows),2)

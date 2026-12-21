@@ -96,11 +96,28 @@ class AudiusSourceAdapter:
             if alternate and alternate.casefold() != query.casefold():
                 variants.append(alternate)
 
+        if request.browse and not request.artist and len(query.split()) >= 3:
+            # A shorter phrase is a recall hint only. Every result is still
+            # matched against the complete original user query.
+            alternate = " ".join(query.split()[:-1])
+            if alternate and alternate.casefold() != query.casefold():
+                variants.append(alternate)
+
         tracks_by_id: dict[str, dict[str, Any]] = {}
-        for search_query in variants[:2]:
-            payload = await self._request_json(
-                "/tracks/search", {"query": search_query, "limit": str(MAX_RESULTS), "sort_method": "relevant"}
-            )
+        for index, search_query in enumerate(variants[:2]):
+            if request.browse and index and any(
+                match_score(request, Candidate.from_mapping(row, self.source_id, self.source_name, self.tier))[0] >= 0.78
+                for row in tracks_by_id.values()
+            ):
+                break
+            try:
+                payload = await self._request_json(
+                    "/tracks/search", {"query": search_query, "limit": str(MAX_RESULTS), "sort_method": "relevant"}
+                )
+            except AudiusAdapterError:
+                if not tracks_by_id:
+                    raise
+                break
             rows = payload.get("data", []) if isinstance(payload, Mapping) else []
             if not isinstance(rows, list):
                 continue
@@ -133,10 +150,6 @@ class AudiusSourceAdapter:
                     "codec": "mp3",
                     "quality": "Audius public stream endpoint (MP3; unverified)",
                 }
-                if len(tracks_by_id) >= MAX_RESULTS:
-                    break
-            if len(tracks_by_id) >= MAX_RESULTS:
-                break
 
         results = list(tracks_by_id.values())
         # Audius can return loosely related rows; reorder locally so bounded
@@ -153,7 +166,7 @@ class AudiusSourceAdapter:
             return title_score * 0.72 + artist_score * 0.28
         return [row for _, row in sorted(
             enumerate(results), key=lambda pair: (-relevance(pair[1]), pair[0])
-        )]
+        )][:MAX_RESULTS]
 
     async def lookup_public_track(self, track_id: str) -> dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", track_id):

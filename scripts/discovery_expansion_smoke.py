@@ -13,7 +13,7 @@ def main():
         for attempt in range(18):
             try:
                 result = client.get(BASE+"/manifest.json")
-                if result.is_success and result.json().get("version") == "0.2.0":
+                if result.is_success and result.json().get("version") == "0.2.1":
                     break
             except (ValueError,httpx.HTTPError):
                 pass
@@ -37,6 +37,17 @@ def main():
                                 raise ValueError("metadata classified as playable")
                             summary["metadata_sources"]=payload.get("sources")
                         summary[name+"_count"]=len(rows)
+                        if name == "playable":
+                            summary["reported_qualities"] = sorted({str(row.get("audioQuality","unknown"))[:20]
+                                                                     for row in rows})
+                    elif name == "playable" and response.status_code == 503:
+                        detail = response.json().get("detail", {})
+                        if isinstance(detail, dict):
+                            summary["pipeline_status"] = detail.get("pipelineStatus")
+                            for stage in ("catalogSearch","streamResolution","mediaInspection","transportVerification"):
+                                value=detail.get(stage,{})
+                                if isinstance(value,dict):
+                                    summary[stage] = {"status":value.get("status"),"failedCount":value.get("failedCount")}
                 except (ValueError,httpx.HTTPError) as exc:
                     summary[name+"_error"]=type(exc).__name__
             print(json.dumps(summary),flush=True)
