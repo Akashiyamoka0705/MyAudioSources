@@ -12,6 +12,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from audio_engine.search_diagnostics import public_source_search
+
 
 DEFAULT_BASE_URL = "https://myaudiosources-rechord.onrender.com"
 
@@ -61,6 +63,7 @@ async def check(args) -> dict:
                     report["detailCode"] = detail.get("code")
                     report["errorType"] = detail.get("errorType")
                     report["pipelineStatus"] = detail.get("pipelineStatus")
+                    report["sourceSearch"] = public_source_search(detail.get("sourceSearch"))
                     report["stageDiagnostics"] = {
                         key: detail[key] for key in (
                             "catalogSearch", "streamResolution", "mediaInspection", "transportVerification"
@@ -133,3 +136,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
