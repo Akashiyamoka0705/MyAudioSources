@@ -146,9 +146,10 @@ class WikimediaSourceAdapter:
     tier="discovery"
     enabled=True
 
-    def __init__(self, client=None, gate=None):
+    def __init__(self, client=None, gate=None, lead_catalog=None):
         self.client=client
         self.gate=gate or _GATE
+        self.lead_catalog=lead_catalog
 
     async def _pages(self, params):
         await self.gate.enter()
@@ -193,7 +194,24 @@ class WikimediaSourceAdapter:
         if not tokens:
             return []
         query="filetype:audio " + " ".join('"'+t+'"' for t in tokens)
+        # Preserve direct search. A bounded index lookup is optional and may
+        # never override an eligible native result or suppress a direct error.
         pages=await self._pages({"generator":"search","gsrnamespace":"6","gsrlimit":str(MAX_RESULTS),"gsrsearch":query})
+        rows=self._eligible(pages,request)
+        if rows or self.lead_catalog is None:
+            return rows
+        try:
+            async with asyncio.timeout(3.5):
+                titles=await self.lead_catalog.commons_titles(request.query)
+                if not titles:
+                    return []
+                pages=await self._pages({"titles":"|".join(titles)})
+                # The same primary metadata and identity checks still apply.
+                return self._eligible(pages,request)
+        except Exception:
+            return []
+
+    def _eligible(self,pages,request):
         rows=[]
         for page in pages:
             row=_record(page)

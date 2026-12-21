@@ -8,6 +8,7 @@ integrated separately after discovery qualification is complete.
 from __future__ import annotations
 
 import asyncio
+import os
 import threading
 import time
 from collections import OrderedDict, deque
@@ -28,6 +29,7 @@ from audio_engine import (
 from audio_engine.media_range_probe import probe_media_range_async
 from audio_engine.commercial_metadata import commercial_search
 from audio_engine.wikimedia import WikimediaSourceAdapter
+from audio_engine.openverse import OpenverseCatalog, OpenverseError
 from .discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
 
 
@@ -59,7 +61,9 @@ class _LimitedAdapter:
 
 registry = SourceRegistry()
 registry.register(_LimitedAdapter(AudiusSourceAdapter()))
-registry.register(_LimitedAdapter(WikimediaSourceAdapter()))
+_openverse = OpenverseCatalog()
+registry.register(_LimitedAdapter(WikimediaSourceAdapter(lead_catalog=_openverse
+    if os.getenv("DISCOVERY_OPENVERSE_COMMONS_LEADS", "").lower() == "true" else None)))
 registry.register(_LimitedAdapter(InternetArchiveSourceAdapter()))
 
 _cache: OrderedDict[str, tuple[Candidate, float]] = OrderedDict()
@@ -334,3 +338,16 @@ async def discovery_metadata_search(request_context: Request, q: str = Query(...
     async with _search_semaphore:
         return await commercial_search(SearchRequest(query, browse=True, strict_identity=True))
 
+
+@router.get("/leads/search")
+async def discovery_leads_search(request_context: Request, q: str = Query(..., min_length=1, max_length=200)):
+    query = q.strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="Search query is required")
+    _enforce_search_rate_limit(request_context.client.host if request_context.client else "unknown")
+    async with _search_semaphore:
+        try:
+            rows = await _openverse.leads(query)
+            return {"source":"openverse","status":"available","results":rows}
+        except OpenverseError:
+            return {"source":"openverse","status":"unavailable","results":[]}

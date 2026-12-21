@@ -1,0 +1,24 @@
+name: Openverse music lead qualification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - audio_engine/openverse.py
+      - scripts/openverse_lead_smoke.py
+      - .github/workflows/openverse-leads-smoke.yml
+permissions:
+  contents: read
+concurrency:
+  group: openverse-qualification
+  cancel-in-progress: false
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r addon_server/requirements.txt
+      - run: python -m scripts.openverse_lead_smoke
