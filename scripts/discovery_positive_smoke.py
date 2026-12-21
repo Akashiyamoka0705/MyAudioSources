@@ -1,0 +1,35 @@
+"""One bounded positive gateway probe using current CC0 fixture metadata."""
+import asyncio
+import json
+from argparse import Namespace
+
+from audio_engine.wikimedia import WikimediaSourceAdapter, _record
+from scripts.wikimedia_flac_smoke import FIXTURES
+from scripts.discovery_gateway_smoke import check, DEFAULT_BASE_URL
+
+
+async def main():
+    adapter = WikimediaSourceAdapter()
+    try:
+        pages = await adapter._pages({"titles": FIXTURES[0]})
+        record = _record(pages[0]) if len(pages) == 1 else None
+        if not record:
+            print(json.dumps({"outcome": "fixture_not_qualified"}))
+            return 1
+        result = await check(Namespace(
+            base_url=DEFAULT_BASE_URL,
+            query=record["title"],
+            title=record["title"],
+            artist=record["artist"],
+        ))
+        print(json.dumps({key: result[key] for key in (
+            "manifest", "search", "qualifiedResults", "stream", "outcome"
+        ) if key in result}, sort_keys=True))
+        return 0 if result.get("outcome") == "qualified_stream" else 1
+    except Exception as exc:
+        print(json.dumps({"outcome": "probe_failed", "errorType": type(exc).__name__}))
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))
