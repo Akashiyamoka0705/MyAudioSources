@@ -175,7 +175,7 @@ PR #10 adds more accurate empty/outage/partial status semantics, separates unres
 - [x] Query-only failure localized by sanitized smoke diagnostics: Commons no candidates, Audius no eligible match, Archive timeout (HTTP 503 / partial pipeline).
 - [x] Add native Commons file-title browse aliases, including narrowly bounded classical catalog/movement-number formatting; structured identity, native ID revalidation, license and media gates stay unchanged. Prefer exact artist matches over unrelated title collisions in query-only ranking.
 - [x] Require the positive smoke to find the exact native fixture page in both search and stream resolution, not merely any playable result.
-- [ ] Confirm the changed query-only route in the deployed service via the exact-fixture positive smoke.
+- [x] Confirm the changed query-only route in the deployed service via the exact-fixture positive smoke. [Run #50876215204, attempt 2](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50876215204/attempts/2) passed both structured and query-only searches of the exact fixture (one result each, verified stereo 24-bit/96 kHz FLAC headers and non-zero byte-range support). The initial attempt returned no query-only match; the follow-up passed. CI run #50876105606 passed all 378 tests.
 - [ ] Validate artist intent and canonical recording lookup for broader catalog browsing; an artist match cannot be returned if no authorized source supplies it. Do not treat metadata-only leads or remixes as the original recording.
 - [ ] Complete real ReChord discovery playback, seek and track-transition tests.
 - [ ] Integrate the existing known-provider fallback tier only after discovery qualification; leave production provider order and credentials unchanged for now.
