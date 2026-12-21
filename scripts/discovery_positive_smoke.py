@@ -26,7 +26,8 @@ async def main():
         print(json.dumps({key: result[key] for key in (
             "manifest", "search", "qualifiedResults", "stream", "outcome",
             "mediaEvidence", "rangeEvidence", "failureCode", "errorType",
-            "searchHttpStatus", "detailCode", "pipelineStatus"
+            "searchHttpStatus", "detailCode", "pipelineStatus",
+            "sourceSearch", "stageDiagnostics"
         ) if key in result}, sort_keys=True))
         if result.get("outcome") != "qualified_stream":
             return 1
@@ -39,7 +40,8 @@ async def main():
         print(json.dumps({"mode": "query_only", **{key: query_result[key] for key in (
             "manifest", "search", "qualifiedResults", "stream", "outcome",
             "mediaEvidence", "rangeEvidence", "failureCode", "errorType",
-            "searchHttpStatus", "detailCode", "pipelineStatus"
+            "searchHttpStatus", "detailCode", "pipelineStatus",
+            "sourceSearch", "stageDiagnostics"
         ) if key in query_result}}, sort_keys=True))
         return 0 if query_result.get("outcome") == "qualified_stream" else 1
     except Exception as exc:
