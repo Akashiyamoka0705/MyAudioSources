@@ -8,6 +8,7 @@ import re
 import threading
 import time
 from urllib.parse import unquote, urlsplit
+from email.utils import parsedate_to_datetime
 
 import httpx
 
@@ -38,9 +39,9 @@ class _Gate:
                 raise OpenverseError("openverse_local_budget")
             self.hits.append(now)
 
-    def cooldown(self):
+    def cooldown(self, seconds=3600):
         with self.lock:
-            self.blocked_until = max(self.blocked_until, time.monotonic() + 3600)
+            self.blocked_until = max(self.blocked_until, time.monotonic() + max(3600,seconds))
 
 
 _GATE = _Gate()
@@ -50,6 +51,23 @@ def _plain(value):
     if not isinstance(value, str) or len(value) > 300 or any(ord(c) < 32 or c in "<>" for c in value):
         return ""
     return value.strip()
+
+
+def valid_commons_title(title):
+    return (isinstance(title,str) and 11 <= len(title) <= 300
+            and title.startswith("File:") and title.lower().endswith(".flac")
+            and not any(ord(c) < 32 or c in "/\\|%#?<>[]" for c in title))
+
+
+def _retry_after(value):
+    try:
+        if isinstance(value,str) and value.isdecimal() and len(value)<=12:
+            return max(3600,int(value))
+        if value:
+            return max(3600,parsedate_to_datetime(value).timestamp()-time.time())
+    except (ValueError,TypeError,OverflowError):
+        pass
+    return 3600
 
 
 def commons_title(row):
@@ -67,8 +85,7 @@ def commons_title(row):
                 or p.query or p.fragment or not p.path.startswith("/wiki/File:")):
             return None
         title = unquote(p.path[len("/wiki/"):], errors="strict").replace("_", " ")
-        if (not 11 <= len(title) <= 300 or not title.lower().endswith(".flac")
-                or any(ord(c) < 32 or c in "/\\|%#?<>[]" for c in title)):
+        if not valid_commons_title(title):
             return None
         return title
     except (ValueError, UnicodeError):
@@ -80,7 +97,7 @@ class OpenverseCatalog:
         self.client = client
         self.gate = gate or _GATE
 
-    async def _search(self, query):
+    async def _search(self, query, *, cc0_flac_only=False):
         if not isinstance(query, str) or not query.strip():
             return []
         # Treat user input as words, not API query syntax.
@@ -94,11 +111,14 @@ class OpenverseCatalog:
                 async with client.stream("GET", API, params={
                     "q": query, "category": "music", "page_size": str(MAX_ROWS),
                     "mature": "false",
+                    **({"license":"cc0", "extension":"flac"} if cc0_flac_only else {}),
                 }, headers={"Accept":"application/json","User-Agent":USER_AGENT},
                     follow_redirects=False) as response:
-                    if response.status_code == 429:
-                        self.gate.cooldown()
-                    response.raise_for_status()
+                    if response.status_code in (403,429,503):
+                        self.gate.cooldown(_retry_after(response.headers.get("Retry-After")))
+                        raise OpenverseError(f"openverse_http_{response.status_code}")
+                    if response.status_code != 200:
+                        raise OpenverseError("openverse_http_error")
                     data = bytearray()
                     async for chunk in response.aiter_bytes():
                         if len(data) + len(chunk) > MAX_BYTES:
@@ -110,14 +130,18 @@ class OpenverseCatalog:
                 raise OpenverseError("openverse_invalid_response")
             return [r for r in rows[:MAX_ROWS] if isinstance(r, dict)
                     and r.get("category") == "music" and r.get("mature") is False]
-        except (httpx.HTTPError, ValueError, TimeoutError) as exc:
-            raise OpenverseError("openverse_request_failed") from exc
+        except OpenverseError:
+            raise
+        except (httpx.TimeoutException, TimeoutError):
+            raise OpenverseError("openverse_timeout") from None
+        except (httpx.HTTPError, ValueError):
+            raise OpenverseError("openverse_request_failed") from None
         finally:
             if self.client is None:
                 await client.aclose()
 
     async def commons_titles(self, query):
-        titles = [commons_title(row) for row in await self._search(query)]
+        titles = [commons_title(row) for row in await self._search(query, cc0_flac_only=True)]
         return list(dict.fromkeys(t for t in titles if t))[:2]
 
     async def leads(self, query):

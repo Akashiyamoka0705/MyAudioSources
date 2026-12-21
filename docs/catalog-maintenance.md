@@ -24,9 +24,13 @@ also restores the latest valid revision. The prior schema remains compatible.
 
 Server-qualified reference is NOT playback-confirmed: actual ReChord device
 playback/seek telemetry is not available. We do not fabricate or increment
-playback history. The reviewed seed remains pinned. A bounded scheduler may also look for
-new CC0 original FLAC records using two fixed public search topics (Goldberg
-Variations and Scott Joplin), never live user searches. It admits at most
+playback history. The reviewed seed remains pinned. The private scheduler now uses an independent Openverse CC0 FLAC index query,
+rotating two fixed public topics (Goldberg Variations and Scott Joplin), never
+live user searches. At most one index request per run. Only exact native
+Commons page titles may be hydrated, and primary metadata and media checks
+remain mandatory. Neither Wikimedia text search nor a fallback is invoked
+if the independent index fails or returns no leads. A failed scheduled
+native recheck prevents optional discovery. It admits at most
 two new qualifications per run, at most five total qualification attempts,
 and at most twelve catalog records from this expansion. The native page,
 title/creator, any supplied duration, CC0 status, measured FLAC and seek
