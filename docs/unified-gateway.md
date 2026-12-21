@@ -38,3 +38,10 @@ queries. The root production add-on remains unchanged. A known provider's
 header evidence is independently inspected where supported; unverified
 provider-reported media stays explicitly labelled and is not proof of
 lossless, Atmos, or real-device compatibility.
+
+Version 0.2.1 also restricts ambiguous metadata-backed browsing to known
+title/artist catalog pairs and original-query matches. Repeated exact
+artist credits take priority over a same-name album/title; users can still
+request a specific recording with explicit title and artist. The live
+smoke now attempts one known-provider stream resolution when an exact
+commercial search result is returned.
