@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from datetime import datetime, timezone, timedelta
 
 from addon_server.audius_catalog import normalize_record, parse_snapshot, snapshot_bytes, now_text, parse_time
@@ -21,19 +22,29 @@ from audio_engine.media_range_probe import probe_media_range_async
 SEEDS = {"28518178": "File:Goldberg Variations BWV 988 01 Aria.flac"}
 MAX_RECHECK = 5
 RECHECK_DAYS = 3
+# Fixed public-domain-composition search topics, not user activity. The
+# recording itself still requires explicit CC0 evidence on its native page.
+DISCOVERY_QUERIES = ("Goldberg Variations", "Scott Joplin")
+MAX_NEW = 2
+MAX_AUTO_RECORDS = 12
 
 
-async def qualify(reference, expected_file, adapter, media_probe, range_probe, previous=None):
+async def qualify(reference, expected_file, adapter, media_probe, range_probe, previous=None, lead=None):
     current = await asyncio.wait_for(adapter.lookup_public_track(reference), 8)
-    if current.get("id") != reference or current.get("file_title") != expected_file:
+    file_title = current.get("file_title")
+    if (current.get("id") != reference or not isinstance(file_title, str)
+            or not file_title.startswith("File:") or not file_title.lower().endswith(".flac")
+            or (expected_file is not None and file_title != expected_file)):
         return None
     item = Candidate.from_mapping(current, adapter.source_id, adapter.source_name, adapter.tier)
     if not item.title or not item.artist:
         return None
-    if previous:
-        request = SearchRequest(previous["title"], title=previous["title"], artist=previous["artist"], strict_identity=True)
-        if match_score(request,item)[0] < .78:
-            return None
+    for identity in (previous, lead):
+        if identity:
+            request = SearchRequest(identity["title"], title=identity["title"],
+                                    artist=identity["artist"], strict_identity=True)
+            if match_score(request,item)[0] < .78:
+                return None
     resolved = await asyncio.wait_for(adapter.resolve(item), 8)
     evidence = resolved.get("evidence") or {}
     if evidence.get("access_class") != "cc0_recording":
@@ -47,10 +58,11 @@ async def qualify(reference, expected_file, adapter, media_probe, range_probe, p
     measured = qualification.get("measuredDurationSeconds")
     if type(measured) not in (int,float) or not 1 <= measured <= 86400:
         return None
-    if previous and previous["duration_seconds"] is not None:
-        old = previous["duration_seconds"]
-        if abs(measured-old)>max(3,min(8,old*.02)):
-            return None
+    for identity in (previous, lead):
+        if identity:
+            old = identity.get("duration_seconds", identity.get("duration"))
+            if type(old) in (int,float) and old > 0 and abs(measured-old)>max(3,min(8,old*.02)):
+                return None
     seek=await asyncio.wait_for(range_probe(resolved["url"]),10)
     if seek.get("status") != "range_supported":
         return None
@@ -76,7 +88,16 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
     cutoff=datetime.now(timezone.utc)-timedelta(days=RECHECK_DAYS)
     attempted=updated=skipped=0
     adapter=adapter or WikimediaSourceAdapter()
-    for reference, expected_file in list(SEEDS.items())[:MAX_RECHECK]:
+    if adapter.source_id != "wikimedia-commons":
+        raise RuntimeError("Only Wikimedia Commons qualifies for this writer")
+    # Keep refreshed records in rotation, oldest first, retaining the reviewed
+    # seed priority. No other provider may enter this writer.
+    known = [(row["native_id"], None) for key, row in sorted(
+        rows.items(), key=lambda entry: entry[1]["server_verified_at"] or "")
+        if key[0]=="wikimedia-commons" and key[1] not in SEEDS]
+    for reference, expected_file in list(SEEDS.items()) + known:
+        if attempted >= MAX_RECHECK:
+            break
         key=("wikimedia-commons",reference)
         previous=rows.get(key)
         if previous and previous["state"]=="quarantined":
@@ -93,6 +114,51 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
         if row is not None and row!=previous:
             rows[key]=row
             updated+=1
+    # Reserve a bounded budget for new candidates only after scheduled
+    # rechecks. Search queries are fixed/admin-owned; never supplied by users.
+    discovery_attempted=discovery_added=discovery_rejected=discovery_search_errors=0
+    seen=set(rows)
+    if len(rows)<MAX_AUTO_RECORDS and attempted<MAX_RECHECK:
+        for query in DISCOVERY_QUERIES:
+            if (discovery_attempted>=MAX_NEW or attempted+discovery_attempted>=MAX_RECHECK
+                    or len(rows)>=MAX_AUTO_RECORDS):
+                break
+            request=SearchRequest(query,browse=True,strict_identity=True)
+            try:
+                leads=await asyncio.wait_for(adapter.search(request),8)
+            except Exception:
+                discovery_search_errors+=1
+                continue
+            if not isinstance(leads,list):
+                discovery_search_errors+=1
+                continue
+            for lead in leads[:MAX_RECHECK]:
+                if (discovery_attempted>=MAX_NEW or attempted+discovery_attempted>=MAX_RECHECK
+                        or len(rows)>=MAX_AUTO_RECORDS):
+                    break
+                if not isinstance(lead,dict):
+                    continue
+                reference=lead.get("id")
+                if not isinstance(reference,str) or not re.fullmatch(r"[1-9][0-9]{0,15}",reference):
+                    continue
+                key=("wikimedia-commons",reference)
+                if key in seen:
+                    continue
+                seen.add(key)
+                item=Candidate.from_mapping(lead,adapter.source_id,adapter.source_name,adapter.tier)
+                if not item.title or not item.artist or match_score(request,item)[0]<.78:
+                    continue
+                discovery_attempted+=1
+                try:
+                    row=await qualify(reference,None,adapter,media_probe,range_probe,lead=lead)
+                except Exception:
+                    row=None
+                if row is None:
+                    discovery_rejected+=1
+                    continue
+                rows[key]=row
+                discovery_added+=1
+                updated+=1
     revision=receipt["revision"]
     if updated:
         new=snapshot_bytes(list(rows.values()),revision+1)
@@ -103,7 +169,9 @@ async def maintain(store, *, adapter=None, media_probe=probe_media_url_async, ra
         revision=confirmed["revision"]
     return {"state":"verified","revision":revision,"record_count":len(rows),
             "attempted":attempted,"updated":updated,"skipped":skipped,
-            "unqualified":attempted-updated}
+            "unqualified":attempted-(updated-discovery_added),
+            "discovery_attempted":discovery_attempted,"discovery_added":discovery_added,
+            "discovery_rejected":discovery_rejected,"discovery_search_errors":discovery_search_errors}
 
 
 def main():
