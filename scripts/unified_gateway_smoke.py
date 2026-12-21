@@ -1,5 +1,7 @@
 """Check deployed opt-in unified route and actual catalog revision; never print URLs."""
+import argparse
 import asyncio
+import os
 import json
 import re
 from urllib.parse import urlsplit
@@ -8,7 +10,77 @@ import httpx
 
 BASE="https://myaudiosources-rechord.onrender.com"
 
-async def main():
+def safe_https(value):
+    try:
+        url = urlsplit(value or "")
+        return url.scheme == "https" and bool(url.hostname) and not url.username and not url.password
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
+def readiness_exit_code(state, strict=False):
+    return int(state == "identity_or_contract_failed" or (strict and state != "server_qualified"))
+
+
+def emit_readiness(state):
+    print(json.dumps({"serverReadiness": state, "deviceQualification": "not_tested",
+                      "productionActivation": "not_authorized_by_smoke"}), flush=True)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as output:
+            output.write("### Unified release readiness\n"
+                         f"- Server readiness: **{state}**\n"
+                         "- Real ReChord playback and seeking: **not tested by this workflow**\n"
+                         "- Root production activation: **not authorized by this workflow**\n")
+
+
+async def check_fallback(client):
+    """Check one exact known-provider result without logging credentials or URLs."""
+    try:
+        search = await client.get(BASE+"/unified/search", params={
+            "q": "Yellow Coldplay", "quality": "LOSSLESS"})
+        if not search.is_success:
+            print(json.dumps({"commercialQuery": "Yellow Coldplay", "http": search.status_code}), flush=True)
+            return "fallback_unavailable"
+        payload = search.json()
+        rows = payload.get("tracks") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            return "identity_or_contract_failed"
+        correct = [row for row in rows if isinstance(row, dict)
+                   and expected_identity("yellow coldplay", row)]
+        print(json.dumps({"commercialQuery": "Yellow Coldplay", "http": search.status_code,
+                          "resultCount": len(rows), "exactTitleArtistCount": len(correct)}), flush=True)
+        if len(correct) != len(rows):
+            return "identity_or_contract_failed"
+        candidate = next((row for row in correct if row.get("sourceTier") == "known_provider"), None)
+        if not candidate:
+            return "fallback_not_exercised"
+        token = candidate.get("id")
+        if not isinstance(token, str) or not re.fullmatch("[a-f0-9]{32}", token):
+            return "identity_or_contract_failed"
+        resolved = await client.get(BASE+"/unified/stream/"+token, params={"quality": "LOSSLESS"})
+        print(json.dumps({"knownResolutionHttp": resolved.status_code}), flush=True)
+        if not resolved.is_success:
+            return "fallback_unavailable"
+        media = resolved.json()
+        if not isinstance(media, dict):
+            return "identity_or_contract_failed"
+        evidence = media.get("mediaVerification")
+        if (not safe_https(media.get("url")) or media.get("sourceTier") != "known_provider"
+                or media.get("audioQuality") == "LOSSY"):
+            return "identity_or_contract_failed"
+        if (media.get("qualityEvidence") != "media_header"
+                or not isinstance(evidence, dict) or evidence.get("status") != "header_verified"
+                or media.get("audioQuality") != "LOSSLESS"):
+            return "fallback_media_unverified"
+        return "server_qualified"
+    except httpx.HTTPError:
+        return "fallback_unavailable"
+    except (ValueError, TypeError, AttributeError):
+        return "identity_or_contract_failed"
+
+
+async def main(strict=False):
     async with httpx.AsyncClient(timeout=httpx.Timeout(85,connect=15),follow_redirects=False) as client:
         for _ in range(15):
             try:
@@ -26,6 +98,7 @@ async def main():
             await asyncio.sleep(10)
         else:
             print(json.dumps({"state":"deployment_or_catalog_not_ready"}),flush=True)
+            emit_readiness("deployment_or_catalog_not_ready")
             return 1
         try:
             response=await client.get(BASE+"/unified/search",params={
@@ -35,6 +108,7 @@ async def main():
             first=next((row for row in rows if row.get("sourceTier")=="discovery" and row.get("audioQuality")=="LOSSLESS"),None)
             if not first or not re.fullmatch("[a-f0-9]{32}",first.get("id","")):
                 print(json.dumps({"state":"no_qualified_discovery_result"}),flush=True)
+                emit_readiness("discovery_unqualified")
                 return 1
             stream=await client.get(BASE+"/unified/stream/"+first["id"],params={"quality":"LOSSLESS"})
             stream.raise_for_status()
@@ -48,36 +122,19 @@ async def main():
                               "rangeSupport":data.get("rangeSupport"),"sampleRate":data.get("sampleRate"),
                               "bitDepth":data.get("bitDepth")}),flush=True)
             if not qualified:
+                emit_readiness("discovery_unqualified")
                 return 1
-            # One bounded commercial-catalog query, not a guarantee of access.
-            # The existing provider order and account limits still apply.
-            try:
-                fallback = await client.get(BASE+"/unified/search",params={"q":"Yellow Coldplay","quality":"LOSSLESS"})
-                rows = fallback.json().get("tracks",[]) if fallback.is_success else []
-                if not isinstance(rows,list):
-                    raise ValueError("bad tracks shape")
-                correct = [row for row in rows if isinstance(row,dict) and expected_identity("yellow coldplay",row)]
-                print(json.dumps({"commercialQuery":"Yellow Coldplay","http":fallback.status_code,
-                    "resultCount":len(rows),"exactTitleArtistCount":len(correct),
-                    "sourceTiers":sorted({row.get("sourceTier","unknown") for row in correct})}),flush=True)
-                if len(correct)!=len(rows):
-                    return 1
-                candidate=next((row for row in correct if row.get("sourceTier")=="known_provider"),None)
-                if candidate and re.fullmatch("[a-f0-9]{32}",candidate.get("id","")):
-                    resolved=await client.get(BASE+"/unified/stream/"+candidate["id"],params={"quality":"LOSSLESS"})
-                    media=resolved.json() if resolved.is_success else {}
-                    evidence=media.get("mediaVerification",{})
-                    print(json.dumps({"knownResolutionHttp":resolved.status_code,"sourceTier":media.get("sourceTier"),
-                                      "qualityEvidence":media.get("qualityEvidence"),"mediaStatus":evidence.get("status"),
-                                      "audioQuality":media.get("audioQuality")}),flush=True)
-                    if resolved.is_success and (media.get("sourceTier")!="known_provider" or media.get("audioQuality")=="LOSSY"):
-                        return 1
-            except (httpx.HTTPError,ValueError):
-                print(json.dumps({"commercialQuery":"Yellow Coldplay","state":"unavailable"}),flush=True)
-            return 0
+            state = await check_fallback(client)
+            # Availability failures are not deployment incidents. A strict release
+            # check fails closed; ordinary monitoring still fails on wrong identity.
+            emit_readiness(state)
+            return readiness_exit_code(state, strict)
         except Exception as exc:
             print(json.dumps({"state":"unavailable","errorType":type(exc).__name__}),flush=True)
+            emit_readiness("discovery_unavailable")
             return 1
 
 if __name__=="__main__":
-    raise SystemExit(asyncio.run(main()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--strict", action="store_true", help="Require server-side fallback qualification; never proof of device playback")
+    raise SystemExit(asyncio.run(main(parser.parse_args().strict)))

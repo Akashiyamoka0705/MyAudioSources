@@ -45,3 +45,26 @@ artist credits take priority over a same-name album/title; users can still
 request a specific recording with explicit title and artist. The live
 smoke now attempts one known-provider stream resolution when an exact
 commercial search result is returned.
+
+## Production readiness and release gate
+
+The live smoke now records a separate server readiness verdict in its Actions
+job summary. A missing, unavailable, or provider-reported-only fallback is
+**not qualified**, even when diagnostic monitoring exits successfully. Wrong
+identity, wrong tier, lossy substitution, invalid opaque ID, or unsafe URL
+fails the smoke. Run `python -m scripts.unified_gateway_smoke --strict` for
+an explicit server-only release gate. This does not activate any route.
+
+Before root production activation:
+
+1. Require green catalog CI and a current `server_qualified` smoke verdict.
+2. Test the opt-in Unified addon in real ReChord with the authorized Goldberg
+   Variations BWV 988 Aria discovery fixture and Yellow by Coldplay fallback:
+   confirm track identity, requested quality, sustained playback, forward and
+   backward seek, next and previous transitions. Check Paramore artist browse
+   and Like Jennie (not a remix); report absent results honestly.
+3. Record the tested app version, release SHA and device results. Do not treat
+   a server/header probe as device qualification.
+4. Only after these gates, prepare and verify a separate root-routing change
+   with backward-compatible IDs and a rollback to the current Serein-first root.
+   Re-run live smoke after activation; roll back if regression is observed.
