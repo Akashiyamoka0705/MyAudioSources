@@ -1,0 +1,34 @@
+name: Windows storage audit validation
+on:
+  push:
+    paths:
+      - scripts/audit_local_storage.ps1
+      - .github/workflows/storage-audit-validation.yml
+  pull_request:
+    paths:
+      - scripts/audit_local_storage.ps1
+      - .github/workflows/storage-audit-validation.yml
+permissions:
+  contents: read
+jobs:
+  audit-validation:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse and smoke-test sanitized audit
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "scripts/audit_local_storage.ps1"), [ref]$tokens, [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) { throw "PowerShell parse errors" }
+          # Hosted runner normally has no M: partition; exercise graceful unknown states.
+          $result = & .\scripts\audit_local_storage.ps1 | ConvertFrom-Json
+          if ($result.schema_version -ne 1 -or -not $result.directories -or
+              -not $result.limitations -or -not $result.task) { throw "Audit schema invalid" }
+          Write-Host "Read-only Windows audit schema verified (not a device audit)"
