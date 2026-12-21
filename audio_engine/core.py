@@ -473,6 +473,8 @@ async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[S
                           curated_adapters: Sequence[SourceAdapter], last_resort_adapters: Sequence[SourceAdapter],
                           probe_candidate=None, minimum_match: float = 0.78,
                           metadata_enricher=None):
+    from .query_intent import resolve_request_intent
+    request = await resolve_request_intent(request, metadata_enricher)
     stages = (("discovery", discovery_adapters), ("curated", curated_adapters), ("last_resort", last_resort_adapters))
     searched = []
     source_diagnostics = []

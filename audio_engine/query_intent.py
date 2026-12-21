@@ -51,3 +51,25 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
     if kind == "title" and len({r.record_id for r in matches}) > 1:
         kind = "ambiguous"
     return QueryIntent(kind, matches)
+
+
+async def resolve_request_intent(request, metadata_enricher):
+    """Refine only unambiguous combined recording queries; fail open."""
+    import asyncio
+    from dataclasses import replace
+
+    if (metadata_enricher is None or not request.browse or
+            any((request.title, request.artist, request.album,
+                 request.duration_seconds is not None, request.isrc))):
+        return request
+    try:
+        records = await asyncio.wait_for(
+            metadata_enricher.search(request.query, limit=10), timeout=4.0)
+        intent = classify_query(request.query, records)
+    except Exception:
+        return request
+    if intent.kind != "recording":
+        return request
+    record = intent.records[0]
+    return replace(request, title=record.title, artist=record.artist,
+                   browse=False, strict_identity=True)
