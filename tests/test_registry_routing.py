@@ -1,3 +1,4 @@
+import asyncio
 import unittest
 from audio_engine.core import SearchRequest
 from audio_engine.registry import SourceRegistry
@@ -40,6 +41,27 @@ class RegistryRoutingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(discovery.search_calls, 1)
         self.assertEqual(curated.search_calls, 1)
         self.assertEqual(last.search_calls, 0)
+
+    async def test_deadline_retains_completed_qualified_adapter(self):
+        fast = FakeAdapter("fast", "discovery", [
+            {"id":"d1","title":"Song","artist":"Artist"}
+        ])
+        slow = FakeAdapter("slow", "discovery")
+        async def delayed(request):
+            await asyncio.sleep(10)
+        slow.search = delayed
+        registry = SourceRegistry()
+        registry.register(fast)
+        registry.register(slow)
+        async def probe(_):
+            return {"integrity":"verified_flac","stream_probe":"range_supported"}
+        result = await registry.find_best_audio(
+            SearchRequest("Song",title="Song",artist="Artist"), probe,
+            deadline=asyncio.get_running_loop().time()+0.04)
+        self.assertEqual(result["selected"].source_id,"fast")
+        diagnostics = {row["sourceId"]:row for row in result["sourceDiagnostics"]}
+        self.assertEqual(diagnostics["slow"]["failureCode"],"timeout")
+        self.assertEqual(diagnostics["fast"]["status"],"matched")
 
     async def test_discovery_success_prevents_curated_and_last_resort_search(self):
         discovery = FakeAdapter("broad", "discovery", [

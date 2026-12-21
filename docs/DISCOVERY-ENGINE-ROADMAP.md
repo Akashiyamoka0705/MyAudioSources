@@ -239,3 +239,15 @@ Merged as `841f79b189fe5af987b20885eab3fe40a8830815`. All five post-merge workfl
 - [x] PR #57 merged as `c5a75b9fb24c9a0f48572f821b8a49c90a6233f1`. Post-merge [catalog validation #50910785239](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50910785239): 408 tests passed. [Unified live smoke #50910785114](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50910785114): `server_qualified`, catalog revision 2, discovery 24-bit/96 kHz FLAC with Range support, 10/10 exact Yellow/Coldplay search results and HTTP 200 known fallback with verified lossless header. Device qualification remains `not_tested`.
 - [ ] Real ReChord tests on Unified 0.2.1 (discovery and known fallback); verify original-version search, sustained playback, forward/back seek, next/previous.
 - [ ] Separate root production change and rollback test after qualification. No production route or provider order changed in this readiness-gate patch.
+
+
+### Unified interactive search latency (2026-12-22)
+
+The user confirmed actual ReChord playback, forward/backward seeking, next/previous track transitions, artist browse and original-version matching on the Unified preview. Search remains unreliable on the first attempt: a repeated query returns results. This is consistent with timeout or cache warming, not proof of either cause. Production activation remains blocked by first-attempt search reliability.
+
+- [x] Bound interactive search including admission wait, run independent discovery and the ordered known-provider chain concurrently after a short discovery head start, preserve discovery priority within a bounded grace window, and keep the Serein instances sequential. Coalesce identical in-flight requests for the same client and quality, with no completed result/failure cache. Metadata retains its existing TTL cache and a shorter interactive preflight budget.
+- [x] Preserve completed adapter results at a discovery deadline instead of discarding them with a slow source. Standalone discovery has unchanged budgets.
+- [ ] Offline CI and deployed Unified 0.2.2 latency and quality smoke verification.
+- [ ] Real ReChord first-attempt search retest; production routing and rollback qualification after successful device tests.
+
+The nine-second server ceiling is not a guarantee that ReChord will wait that long; responsive searches should finish earlier. No root route, provider credentials, access limits, or stream validation changed.

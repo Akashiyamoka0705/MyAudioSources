@@ -335,7 +335,7 @@ def rank_candidates(request: SearchRequest, candidates: Sequence[Candidate], min
                                           -int(x.duration_seconds is not None), x.source_id, x.track_id))
 
 async def _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher=None,
-                      source_diagnostics=None):
+                      source_diagnostics=None, deadline=None):
     async def one(adapter):
         diagnostic = {
             "sourceId": adapter.source_id, "sourceName": adapter.source_name, "tier": adapter.tier,
@@ -473,6 +473,11 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
                     diagnostic["rejectedReasons"][reason] = diagnostic["rejectedReasons"].get(reason, 0) + 1
             diagnostic["status"] = "matched" if ranked else ("no_eligible_match" if output else "no_candidates")
             return ranked
+        except asyncio.CancelledError:
+            diagnostic["status"] = "search_error"
+            diagnostic["failureCode"] = "timeout"
+            diagnostic["failureType"] = "TimeoutError"
+            raise
         except Exception as exc:
             diagnostic["status"] = "search_error"
             diagnostic["failureType"] = type(exc).__name__
@@ -481,13 +486,23 @@ async def _search_tier(adapters, request, probe_candidate, minimum_match, metada
         finally:
             if source_diagnostics is not None:
                 source_diagnostics.append(diagnostic)
-    batches = await asyncio.gather(*(one(adapter) for adapter in adapters))
+    if deadline is None:
+        batches = await asyncio.gather(*(one(adapter) for adapter in adapters))
+    else:
+        tasks = [asyncio.create_task(one(adapter)) for adapter in adapters]
+        try:
+            done, _ = await asyncio.wait(tasks, timeout=max(0, deadline-asyncio.get_running_loop().time()))
+            batches = [task.result() for task in tasks if task in done and not task.cancelled()]
+        finally:
+            for task in tasks:
+                if not task.done(): task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
     return rank_candidates(request, [item for batch in batches for item in batch], minimum_match)
 
 async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[SourceAdapter],
                           curated_adapters: Sequence[SourceAdapter], last_resort_adapters: Sequence[SourceAdapter],
                           probe_candidate=None, minimum_match: float = 0.78,
-                          metadata_enricher=None):
+                          metadata_enricher=None, deadline=None):
     from .query_intent import resolve_request_intent
     if not request.intent_checked:
         request = await resolve_request_intent(request, metadata_enricher)
@@ -499,7 +514,7 @@ async def find_best_audio(request: SearchRequest, discovery_adapters: Sequence[S
             continue
         searched.extend(a.source_id for a in adapters)
         ranked = await _search_tier(adapters, request, probe_candidate, minimum_match, metadata_enricher,
-                                    source_diagnostics=source_diagnostics)
+                                    source_diagnostics=source_diagnostics, deadline=deadline)
         if ranked:
             return {"status": "match_found", "stage": stage_name, "selected": ranked[0],
                     "alternatives": ranked[1:5], "searchedSources": searched,

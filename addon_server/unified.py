@@ -16,13 +16,18 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from audio_engine.core import Candidate, SearchRequest, match_score
 from audio_engine.known_media import verify_known_media
-from audio_engine.commercial_metadata import resolve_gateway_intent
+from audio_engine.commercial_metadata import IntentLookup, resolve_gateway_intent
 from . import discovery
 
 ORDER=(("serein","primary"),("serein","alternate"),("muzo","primary"))
 TTL=30*60
 MAX_ENTRIES=500
-DISCOVERY_BUDGET=18
+DISCOVERY_BUDGET=7.0
+SEARCH_BUDGET=9.0
+INTENT_BUDGET=2.5
+DISCOVERY_HEAD_START=0.20
+DISCOVERY_GRACE=0.75
+MAX_INFLIGHT_SEARCHES=12
 KNOWN_BUDGET=12
 STREAM_BUDGET=18
 
@@ -105,6 +110,7 @@ class Unified:
         self.entries=OrderedDict()
         self.lock=threading.Lock()
         self.semaphore=asyncio.Semaphore(3)
+        self.searches={}
 
     def _remember(self, entry):
         token=uuid4().hex
@@ -163,39 +169,121 @@ class Unified:
                 unavailable+=1
         return [],unavailable
 
+    def _search_finished(self, key, task):
+        # Retrieve exceptions even if all waiting HTTP clients disconnected.
+        if not task.cancelled():
+            task.exception()
+        if self.searches.get(key) is task:
+            self.searches.pop(key, None)
+
     async def search(self, context, request, quality, atmos):
-        # Separate per-client admission even when an Atmos request skips Discovery.
-        discovery._enforce_search_rate_limit("unified:"+(context.client.host if context.client else "unknown"))
-        async with self.semaphore:
-            request = await resolve_gateway_intent(request)
-            discovery_failed=False
-            mode=_mode(quality)
-            if not _atmos(atmos) and mode!="other":
-                try:
-                    response=await asyncio.wait_for(discovery.search_discovery(context, request),DISCOVERY_BUDGET)
-                    chosen=[]
-                    for row in response.get("tracks",[])[:5]:
-                        if not isinstance(row,dict) or not isinstance(row.get("id"),str): continue
-                        item=discovery._get_cached_candidate(row["id"])
-                        if (item.evidence.get("stream_probe")!="range_supported"
-                                or not _quality_ok(mode,row.get("audioQuality"),item.evidence.get("sample_rate"),item.evidence.get("bit_depth"))):
-                            continue
-                        entry=Entry("discovery",row["id"],item.source_name,None,
-                                    self._identity(item,request),quality,atmos,row.get("audioQuality",""))
-                        chosen.append(_safe_row(row,self._remember(entry),"discovery",item.source_name))
-                    if chosen: return {"tracks":chosen}
-                except HTTPException as exc:
-                    if exc.status_code in {400,429}: raise
-                    discovery_failed=True
-                except Exception:
-                    discovery_failed=True
+        client=context.client.host if context.client else "unknown"
+        discovery._enforce_search_rate_limit("unified:"+client)
+        key=(client,request,quality,atmos)
+        task=self.searches.get(key)
+        if task is None or task.done():
+            if len(self.searches)>=MAX_INFLIGHT_SEARCHES:
+                raise HTTPException(503,"Search capacity reached; retry shortly")
+            task=asyncio.create_task(self._search_bounded(context,request,quality,atmos))
+            self.searches[key]=task
+            task.add_done_callback(lambda done: self._search_finished(key,done))
+        # A timed-out client must not cancel a shared lookup. No completed
+        # results or failures are cached here; metadata already has a TTL cache.
+        return await asyncio.shield(task)
+
+    async def _search_bounded(self, context, request, quality, atmos):
+        loop=asyncio.get_running_loop()
+        deadline=loop.time()+SEARCH_BUDGET
+        try:
+            async with asyncio.timeout_at(deadline):
+                async with self.semaphore:
+                    refined=await resolve_gateway_intent(request,lookup=IntentLookup(timeout=INTENT_BUDGET))
+                    return await self._search_tiers(context,refined,quality,atmos,deadline)
+        except TimeoutError:
+            raise HTTPException(503,"Search deadline exceeded; retry shortly") from None
+
+    async def _discovery_rows(self, context, request, quality, atmos, deadline):
+        mode=_mode(quality)
+        response=await discovery.search_discovery(context,request,deadline=deadline)
+        chosen=[]
+        for row in response.get("tracks",[])[:5]:
+            if not isinstance(row,dict) or not isinstance(row.get("id"),str): continue
+            item=discovery._get_cached_candidate(row["id"])
+            if (item.evidence.get("stream_probe")!="range_supported"
+                    or not _quality_ok(mode,row.get("audioQuality"),item.evidence.get("sample_rate"),item.evidence.get("bit_depth"))):
+                continue
+            entry=Entry("discovery",row["id"],item.source_name,None,
+                        self._identity(item,request),quality,atmos,row.get("audioQuality",""))
+            chosen.append((row,entry))
+        return chosen
+
+    def _known_rows(self, rows, request, quality, atmos):
+        return {"tracks":[_safe_row(row,self._remember(Entry("known_provider",row["id"],".".join(pos),pos,
+                   self._identity(item,request),quality,atmos)),"known_provider",".".join(pos))
+                   for row,item,pos in rows[:10]]}
+
+    async def _search_tiers(self, context, request, quality, atmos, deadline):
+        if _atmos(atmos) or _mode(quality)=="other":
             rows,failures=await self._known(request,quality,atmos)
+            if not rows and failures:
+                raise HTTPException(503,"No qualified result; one or more sources unavailable")
+            return self._known_rows(rows,request,quality,atmos)
+
+        loop=asyncio.get_running_loop()
+        discovery_deadline=min(deadline-0.1,loop.time()+DISCOVERY_BUDGET)
+        d=asyncio.create_task(self._discovery_rows(context,request,quality,atmos,discovery_deadline))
+        k=None
+        failed=False
+        rows=None
+
+        def pick_discovery():
+            nonlocal failed
+            try:
+                choices=d.result()
+                if choices:
+                    return {"tracks":[_safe_row(row,self._remember(entry),"discovery",entry.source)
+                                      for row,entry in choices]}
+            except HTTPException as exc:
+                if exc.status_code in {400,429}: raise
+                failed=True
+            except Exception:
+                failed=True
+            return None
+
+        try:
+            # Fast discovery wins without spending provider requests. After a
+            # small head start, start the existing sequential provider chain.
+            await asyncio.wait({d},timeout=DISCOVERY_HEAD_START)
+            if d.done():
+                chosen=pick_discovery()
+                if chosen: return chosen
+            k=asyncio.create_task(self._known(request,quality,atmos))
+            if not d.done():
+                await asyncio.wait({d,k},return_when=asyncio.FIRST_COMPLETED)
+                if k.done() and not d.done():
+                    rows,failures=k.result()
+                    if rows:
+                        # Give discovery a brief additional chance to win.
+                        await asyncio.wait({d},timeout=min(DISCOVERY_GRACE,max(0,discovery_deadline-loop.time())))
+                        if not d.done():
+                            return self._known_rows(rows,request,quality,atmos)
+                    else:
+                        await asyncio.wait({d})
+                if d.done():
+                    chosen=pick_discovery()
+                    if chosen: return chosen
+            if rows is None:
+                rows,failures=await k
             if rows:
-                return {"tracks":[_safe_row(row,self._remember(Entry("known_provider",row["id"],".".join(pos),pos,
-                    self._identity(item,request),quality,atmos)),"known_provider",".".join(pos)) for row,item,pos in rows[:10]]}
-            if discovery_failed or failures:
+                return self._known_rows(rows,request,quality,atmos)
+            if failed or failures:
                 raise HTTPException(503,"No qualified result; one or more sources unavailable")
             return {"tracks":[]}
+        finally:
+            tasks=[task for task in (d,k) if task is not None]
+            for task in tasks:
+                if not task.done(): task.cancel()
+            await asyncio.gather(*tasks,return_exceptions=True)
 
     async def _resolve_known(self, ident, quality, atmos, identity):
         response=await asyncio.wait_for(self.known_stream(ident,quality=quality,atmos=atmos),STREAM_BUDGET)
@@ -293,7 +381,7 @@ def install_unified(app, known_search, known_stream, configured):
     @router.get("/manifest.json")
     async def manifest():
         return {"id":"org.myaudiosources.unified","name":"MyAudioSources Unified (Preview)",
-                "version":"0.2.1","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
+                "version":"0.2.2","resources":["search","stream"],"searchMetadata":True,"bitchordAuth":False}
 
     @router.get("/search")
     async def search(context: Request,q:str=Query("",max_length=200),title:str=Query("",max_length=200),
