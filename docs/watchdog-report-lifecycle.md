@@ -1,7 +1,8 @@
 # Watchdog report lifecycle
 
-Status: PR #79 merged. Active report persistence and workflow execution verified;
-live Drive archive and Instant model pin remain unverified.
+Status: PRs #79–#82 merged. Active report persistence, synthetic live Drive archive
+and independent retrieval, and archive/retirement workflow execution verified.
+A complete real audit's archive/retirement and Instant model pin remain unverified.
 
 ## Instant-only operation
 
@@ -15,7 +16,10 @@ verified. A prompt instruction is not a model pin.
 
 Use `watchdog/reports/active/<auditId>.json` (UTC timestamp plus 12 hex digits).
 Validate and canonicalize with `scripts/watchdog_report.py:report_bytes`.
-Schema v2 adds the workflow cadence checkpoint, discovery-stage counts, job IDs,\nreason and action codes, and escalation inventory. It is structured evidence,\nnot verbatim human-readable audit prose. Legacy v1 remains supported for\nexisting minimal reports. Never label partial evidence complete. No credentials, private
+Schema v2 adds the workflow cadence checkpoint, discovery-stage counts, job IDs,
+reason and action codes, and escalation inventory. It is structured evidence,
+not verbatim human-readable audit prose. Legacy v1 remains supported for
+existing minimal reports. Never label partial evidence complete. No credentials, private
 addon URLs, signed links, raw payloads or personal paths may be published.
 Git history is public and deleting a file does not erase its history.
 
@@ -35,9 +39,25 @@ handoff first. Partial reports remain active. Identical retries verify existing
 bytes; duplicates, mismatches, malformed data and Drive errors fail closed.
 Receipts in `watchdog/reports/archive-index/<auditId>.json` contain audit ID,
 digest, byte count, verified state, revision and issue numbers; never Drive
-credentials, private IDs or signed links. No active file is automatically
-deleted in this phase, even after receipt creation. Removal and retrieval
-verification are separate acceptance gates. Retention is owner-controlled.
+credentials, private IDs or signed links. After the receipt has been committed to main, a separate retirement job checks
+out main, retrieves the actual archive using a new credential session, verifies
+the canonical content, digest, size, revision, issue references and exact active
+bytes, then removes only the verified active copy. Failure or a partial audit
+retains the active copy. Drive objects and Git history are not deleted.
+The manual `Watchdog archived report retrieval` workflow accepts a validated
+audit ID, verifies the archive against its receipt and publishes a short-lived
+sanitized report artifact. Retention is owner-controlled.
+
+## Model-free evidence collector
+
+The read-only `Watchdog audit evidence` workflow is scheduled at 20:45 Manila
+(12:45 UTC), 75 minutes before the nominal watchdog. It paginates GitHub Actions
+and open issues, reads current workflow schedules and produces a bounded rolling
+24-hour artifact and sanitized job log. It is preliminary evidence: the expected
+cadence and missed-count lower bound are provisional, uncertain counts remain
+null, and the Instant watchdog must inspect failing jobs/artifacts, compare with
+the previous verified audit, and collect the delta since the snapshot. No provider
+calls, no GitHub content writes, and no additional ChatGPT task slot.
 
 ## Acceptance checklist
 
@@ -46,11 +66,16 @@ verification are separate acceptance gates. Retention is owner-controlled.
   and active-file retention (17 watchdog tests).
 - [x] Existing automation prompt updated without changing schedule.
 - [x] GitHub CI passed (51098040291 and 51098021171); PR #79 merged.
-- [x] Detailed structured checkpoint (v2).\n- [x] First partial report persisted on main and exact bytes read back.\n- [x] Archive workflow ran successfully (51098251000); partial report correctly remains pending.\n- [ ] Scheduled automatic report persistence and full sanitized narrative coverage.
+- [x] Detailed structured checkpoint (v2).
+- [x] First partial report persisted on main and exact bytes read back.
+- [x] Archive workflow ran successfully (51098251000); partial report correctly remains pending.
+- [ ] Scheduled automatic report persistence and full sanitized narrative coverage.
 - [ ] Confirm actual scheduled model pin or an equivalent verified Instant-only
   execution arrangement.
-- [ ] Live Drive OAuth, folder and checksum round trip with a real sanitized audit.
-- [ ] Live archive receipt persistence, retrieval and safe active-file removal.
+- [x] Live Drive synthetic immutable upload and independent readback verified (51099441221; 50 bytes).
+- [ ] Complete real sanitized audit Drive archive, receipt, removal and retrieval.
+- [x] Archive and retirement job execution verified (51100598444); partial report retained.
+- [x] Independent retrieval/retirement tested locally; 30 targeted watchdog tests pass across reporting, storage and collection.
 - [ ] Verify watchdog audit coverage and safe repair path on actual incidents.
 
 No provider routing, production deployment settings or provider credentials are
