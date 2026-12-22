@@ -174,13 +174,15 @@ class Unified:
         for position in ORDER[start:]:
             if position not in configured: continue
             provider,instance=position
+            depth=60 if after is None and request.browse and request.browse_kind in {"artist","album"} else 30
+            options={"candidate_limit":depth} if depth>30 else {}
             try:
                 payload=await asyncio.wait_for(self.known_search(q=request.query,title=request.title if not request.browse else "",
-                    artist=request.artist,quality=quality,atmos=atmos,provider=provider,instance=instance),KNOWN_BUDGET)
+                    artist=request.artist,quality=quality,atmos=atmos,provider=provider,instance=instance,**options),KNOWN_BUDGET)
                 rows=payload.get("tracks",[]) if isinstance(payload,dict) else []
                 eligible=[]
                 seen_ids=set()
-                for row in rows[:30] if isinstance(rows,list) else []:
+                for row in rows[:depth] if isinstance(rows,list) else []:
                     if not isinstance(row,dict) or row.get("preview_only") is True or row.get("is_preview") is True: continue
                     ident=row.get("id")
                     if not isinstance(ident,str) or len(ident)>1000 or not ident.startswith(f"{provider}.{instance}."): continue
@@ -197,9 +199,9 @@ class Unified:
                         try:
                             extra=await asyncio.wait_for(self.known_search(
                                 q=request.browse_leads[0],title="",artist="",quality=quality,
-                                atmos=atmos,provider=provider,instance=instance),timeout=0.75)
+                                atmos=atmos,provider=provider,instance=instance,**options),timeout=0.75)
                             extra_rows=extra.get("tracks",[]) if isinstance(extra,dict) else []
-                            for row in extra_rows[:30] if isinstance(extra_rows,list) else []:
+                            for row in extra_rows[:depth] if isinstance(extra_rows,list) else []:
                                 if not isinstance(row,dict) or row.get("preview_only") is True or row.get("is_preview") is True: continue
                                 ident=row.get("id")
                                 if not isinstance(ident,str) or len(ident)>1000 or not ident.startswith(f"{provider}.{instance}.") or ident in seen_ids: continue
