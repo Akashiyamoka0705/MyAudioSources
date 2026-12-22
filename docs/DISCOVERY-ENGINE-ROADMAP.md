@@ -339,3 +339,10 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - [x] Owner approved Instant-first maintenance: small readable modules, focused commits, independent tests, clear diagnostics, documented rollback, no unnecessary paid dependencies. Ask before changing reasoning effort. Preserve security and authorization; do not circumvent tool restrictions. Free-plan connector and automation availability is not guaranteed.
 - [ ] Next: inspect catalog persistence and document current restart/deployment behavior; test recovery using synthetic metadata and temporary storage before changing production storage.
 - [ ] Audit local agent startup and storage availability, then watchdog diagnostics and recovery. Full audio caching and category expansion remain deferred. Keep production routing unchanged.
+
+
+### Catalog recovery checkpoint — 2026-12-22
+
+- PR #75 merged at `4b6acbde566c7c2b2d0be9b8645d5af552ba3713`; catalog CI 51068811678 passed. Synthetic populated snapshot restored into independent temporary SQLite indexes.
+- PR #76 merged at `03e9cc9934636e27e7c07766e218eea863727830`; catalog CI 51069218120 passed. Empty-snapshot tests cover rollback rejection and active index retention after simulated remote read failure.
+- Remaining: populated outage recovery, periodic refresh loop, live restart durability, local replica and watchdog integration. No production routing changes or live recovery claims.
