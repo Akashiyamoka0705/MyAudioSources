@@ -109,3 +109,28 @@ class SnapshotTests(unittest.TestCase):
                          {"state":"ready","revision":1,"record_count":0})
         self.addCleanup(runtime._temp.cleanup)
         self.assertTrue((runtime.root / "audius-catalog.sqlite3").exists())
+
+
+    def test_populated_catalog_cold_restore(self):
+        from addon_server.catalog_runtime import CatalogRuntime
+        from addon_server.audius_catalog import now_text
+        stamp = now_text()
+        row = dict(source_id="audius", native_id="synthetic1",
+                   title="Example Recording", artist="Example Artist",
+                   state="server_qualified", updated_at=stamp,
+                   server_verified_at=stamp, permitted_access=True,
+                   identity="metadata_matched", integrity="verified_flac",
+                   codec="flac", sample_rate=44100, bit_depth=16, channels=2)
+        self.store.bootstrap()
+        self.store.publish(snapshot_bytes([row], 2, stamp))
+        first = CatalogRuntime()
+        first.restore_once(self.store)
+        self.addCleanup(first._temp.cleanup)
+        second = CatalogRuntime()
+        status = second.restore_once(self.store)
+        self.addCleanup(second._temp.cleanup)
+        self.assertNotEqual(first.root, second.root)
+        self.assertEqual(status["revision"], 2)
+        self.assertEqual(status["record_count"], 1)
+        self.assertEqual(second.lookup("Example Recording")[0]["native_id"],
+                         "synthetic1")
