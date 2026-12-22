@@ -134,3 +134,39 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(status["record_count"], 1)
         self.assertEqual(second.lookup("Example Recording")[0]["native_id"],
                          "synthetic1")
+
+
+    def test_active_index_survives_older_snapshot(self):
+        from addon_server.catalog_runtime import CatalogRuntime
+        from unittest.mock import Mock
+        original, receipt = self.store.bootstrap()
+        self.store.publish(snapshot_bytes([], 2))
+        runtime = CatalogRuntime()
+        runtime.restore_once(self.store)
+        self.addCleanup(runtime._temp.cleanup)
+        root = runtime.root
+        status = dict(runtime.status)
+        older = Mock()
+        older.latest.return_value = (original, receipt)
+        with self.assertRaises(RuntimeError):
+            runtime.restore_once(older)
+        self.assertEqual(runtime.root, root)
+        self.assertEqual(runtime.status, status)
+        self.assertEqual(runtime.lookup("Example"), [])
+
+    def test_active_index_survives_remote_read_failure(self):
+        from addon_server.catalog_runtime import CatalogRuntime
+        from unittest.mock import Mock
+        self.store.bootstrap()
+        runtime = CatalogRuntime()
+        runtime.restore_once(self.store)
+        self.addCleanup(runtime._temp.cleanup)
+        root = runtime.root
+        status = dict(runtime.status)
+        unavailable = Mock()
+        unavailable.latest.side_effect = OSError("Synthetic remote outage")
+        with self.assertRaises(OSError):
+            runtime.restore_once(unavailable)
+        self.assertEqual(runtime.root, root)
+        self.assertEqual(runtime.status, status)
+        self.assertEqual(runtime.lookup("Example"), [])
