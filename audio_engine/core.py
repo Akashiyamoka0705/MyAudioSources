@@ -124,7 +124,10 @@ def browse_match(request, candidate):
         score, kind = (0.86, "browse_catalog_choice") if exact_query and (title, artist) in request.browse_pairs else (0.0, "browse_no_match")
     elif request.browse_kind == "soundtrack":
         release_match = f" {query} " in f" {_browse_norm(candidate.album)} "
-        score, kind = (0.90, "browse_soundtrack") if release_match and (title, artist) in request.browse_pairs else (0.0, "browse_no_match")
+        supported = (title, artist) in request.browse_pairs
+        score, kind = ((0.90, "browse_soundtrack_release") if release_match else
+                       (0.86, "browse_soundtrack_catalog") if supported else
+                       (0.0, "browse_no_match"))
     elif request.browse_kind == "artist":
         # Only explicit featured-credit separators; never split band names on '&'.
         credits = {_browse_norm(part) for part in re.split(
