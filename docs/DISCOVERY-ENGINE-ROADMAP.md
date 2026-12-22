@@ -333,3 +333,9 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - [x] Instant read/write verified on the draft branch: `da11f3b806827ef14e3dda0c8861d327702e8595` recognizes subject-prefix releases with an explicit soundtrack token, including standard motion-picture qualifiers; `5ae7e2ea1636138cd32a043929239193040cb0a7` adds a metadata-only regression excluding unrelated releases.
 - [x] Catalog validation [#50968776996](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50968776996) completed successfully (test count not independently inspected).
 - [ ] The downstream candidate matcher still requires the contiguous release phrase and catalog pair. The metadata improvement alone does not establish end-to-end recall. Keep draft; bare franchise queries and broader catalog coverage remain unresolved. Do not retry the previously rejected gateway edit or change playback safeguards. No production routing or permission changes.
+
+### Superseding maintenance decision (2026-12-22)
+- [x] PR #74 closed without merge; retain its historical branch. The independent category metadata design branch `feat/catalog-category-metadata` is parked, not deployed.
+- [x] Owner approved Instant-first maintenance: small readable modules, focused commits, independent tests, clear diagnostics, documented rollback, no unnecessary paid dependencies. Ask before changing reasoning effort. Preserve security and authorization; do not circumvent tool restrictions. Free-plan connector and automation availability is not guaranteed.
+- [ ] Next: inspect catalog persistence and document current restart/deployment behavior; test recovery using synthetic metadata and temporary storage before changing production storage.
+- [ ] Audit local agent startup and storage availability, then watchdog diagnostics and recovery. Full audio caching and category expansion remain deferred. Keep production routing unchanged.
