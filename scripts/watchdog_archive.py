@@ -11,7 +11,7 @@ import re
 import uuid
 
 from addon_server.drive_store import DRIVE_API, UPLOAD_API, GoogleDriveStore
-from scripts.watchdog_report import report_bytes
+from scripts.watchdog_report import MAX_BYTES, report_bytes
 
 FOLDER = "WatchdogReports"
 FOLDER_MIME = "application/vnd.google-apps.folder"
@@ -148,3 +148,42 @@ class WatchdogArchiveStore(GoogleDriveStore):
         if len(matches) != 1:
             raise ArchiveError("Archive retrieval not uniquely verified")
         return self._verify(folder, matches[0], metadata, data)
+
+    def retrieve(self, receipt):
+        """Read a real archived audit using only its durable, sanitized receipt."""
+        fields = {"auditId", "sha256", "bytes", "verified", "revision", "issueNumbers"}
+        if not isinstance(receipt, dict) or set(receipt) != fields:
+            raise ArchiveError("Invalid archive receipt")
+        audit_id, sha, size = receipt["auditId"], receipt["sha256"], receipt["bytes"]
+        if (not isinstance(audit_id, str) or not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}", audit_id)
+                or not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{64}", sha)
+                or type(size) is not int or not 0 < size <= MAX_BYTES
+                or receipt["verified"] is not True
+                or not isinstance(receipt["revision"], str)
+                or not re.fullmatch(r"[a-f0-9]{40}", receipt["revision"])
+                or not isinstance(receipt["issueNumbers"], list)
+                or len(receipt["issueNumbers"]) > 10000
+                or not all(type(n) is int and 0 < n < 10**16 for n in receipt["issueNumbers"])):
+            raise ArchiveError("Invalid archive receipt")
+        folder = self._folder(create=False)
+        matches = self._matching(folder, audit_id)
+        if len(matches) != 1:
+            raise ArchiveError("Archive retrieval not uniquely verified")
+        item = matches[0]
+        metadata = {"name": f"{audit_id}-{sha}.json", "mimeType": "application/json",
+                    "parents": [folder], "appProperties": {**MARKER, "auditId": audit_id,
+                                                           "sha256": sha}}
+        if (any(item.get(k) != v for k, v in metadata.items())
+                or item.get("trashed") is not False or item.get("size") != str(size)):
+            raise ArchiveError("Archive metadata mismatch")
+        data = self._request("GET", f"{DRIVE_API}/files/{safe_id(item.get('id'))}",
+                             params={"alt": "media"}).content
+        if len(data) != size or hashlib.sha256(data).hexdigest() != sha:
+            raise ArchiveError("Archive content mismatch")
+        report = json.loads(data)
+        if (report_bytes(report) != data or report["auditId"] != audit_id
+                or report["revision"] != receipt["revision"]
+                or sorted({n for i in report["findings"] for n in i["issueNumbers"]})
+                != receipt["issueNumbers"] or not archive_eligible(report)):
+            raise ArchiveError("Archive report mismatch")
+        return data
