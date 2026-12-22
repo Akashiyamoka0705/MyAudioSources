@@ -375,3 +375,17 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - [x] #6 latest discovery endpoint failure 51068303150 verified: manifest OK, search 503, Audius no eligible match, Internet Archive timeout, Wikimedia upstream unavailable, no candidates for downstream probes. #5 and #6 remain open; no speculative routing/cron changes.
 - [x] Saved new partial audit checkpoint `watchdog/reports/active/20261222T155148Z-bff1aba234d7.json` based on verified collector evidence and incident dispositions. 30 targeted local watchdog tests passed.
 - [ ] Next scheduled end-to-end Instant audit, strict scheduler model pin verification (API does not expose a setter), complete sanitized audit with actual Drive receipt and removal/retrieval, remaining #5/#6 root cause and repair. Physical device playback remains owner-verified only.
+
+
+### Current development handoff — 2026-12-23 Manila
+
+- [x] Owner returned to Instant and approved resuming main development with watchdog operational for routine use, not fully autonomous certification.
+- [x] Manual evidence run 51102684800 passed: 581 rolling-window runs, 32 workflows, 35 historical failure records, two open escalations (#5/#6). Cadence 96 expected / 27 observed / 67 provisional matured gaps. Collector activation-date false positive possible; do not treat current cron as historical schedule.
+- [x] Manual Instant audit inspected discovery failed job 157682034108, confirmed #5/#6 open and #18/#67 closed, persisted schema-v2 partial report at watchdog/reports/active/20261222T160248Z-01d2038b7c64.json (commit fc78ec7d04a009f7f769e3b2a19c9ed78edcdc49), exact readback verified. No code repair or complete audit claimed; rolling-window counts are not prior-checkpoint deltas.
+- [ ] Observe scheduled 20:45 evidence and 22:00 watchdog, actual model pin (unverified), report archive workflow for manual report, complete real audit archive/retirement/retrieval, safe Instant repair and CI. Continue #5/#6 investigation in parallel; no speculative cron/routing changes.
+- [x] Catalog persistence foundation and synthetic cold restore, rollback rejection and periodic outage recovery (PRs #75–77) complete; live durability not proven.
+- [ ] Next engineering priority: inspect catalog refresh freshness telemetry and add isolated regression-tested diagnostics if missing; verify live restart/deploy recovery without disrupting production, then local agent startup/reboot and replica reliability. Local source files and physical tests may require owner input.
+- [ ] Expand authorized independent discovery coverage and address #6; retain strict identity/media gates, bounded search and sequential known-provider fallback. Latest Unified preview device regression remains outstanding; prior user-reported first-attempt search/playback/seek passed.
+- [ ] Release: strict live qualification, device regression, explicit owner approval for root routing, legacy ID compatibility and rollback. Root remains unchanged. Category/franchise work, full audio cache and advanced sync remain parked.
+
+Use Instant for routine work; ask owner before any higher reasoning effort. This handoff supersedes earlier pending watchdog infrastructure and search-branch checkpoints, not their historical evidence.
