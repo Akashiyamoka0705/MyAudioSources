@@ -96,6 +96,7 @@ class UnifiedIntegration(unittest.IsolatedAsyncioTestCase):
         rows = [record("itunes","1","Decode","Paramore")]
         known = AsyncMock(side_effect=[
             {"tracks":[{"id":"serein.primary.bad","title":"Paramore","artist":"Other"}]},
+            {"tracks":[{"id":"serein.alternate.good","title":"Decode","artist":"Paramore"}]},
             {"tracks":[{"id":"serein.alternate.good","title":"Decode","artist":"Paramore"}]}
         ])
         service=Unified(known,AsyncMock(),lambda:[SimpleNamespace(provider=p,instance=i) for p,i in ORDER])
@@ -107,7 +108,10 @@ class UnifiedIntegration(unittest.IsolatedAsyncioTestCase):
             result=await service.search(context,request("Paramore"),"","")
         self.assertIs(d.await_args.args[1],refined)
         self.assertEqual(result["tracks"][0]["source"],"serein.alternate")
-        self.assertEqual(known.await_count,2)
+        self.assertEqual(len(result["tracks"]),1)
+        self.assertEqual(known.await_count,3)
+        self.assertEqual([c.kwargs["instance"] for c in known.await_args_list], ["primary","alternate","alternate"])
+        self.assertEqual(known.await_args_list[-1].kwargs["q"],refined.browse_leads[0])
 
     async def test_failed_known_resolution_continues_to_next_provider(self):
         known=AsyncMock(side_effect=[
