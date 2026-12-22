@@ -1,7 +1,7 @@
 # Watchdog report lifecycle
 
-Status: implementation under review in PR #79. Production activation and live
-Drive verification remain pending.
+Status: PR #79 merged. Active report persistence and workflow execution verified;
+live Drive archive and Instant model pin remain unverified.
 
 ## Instant-only operation
 
@@ -43,10 +43,10 @@ verification are separate acceptance gates. Retention is owner-controlled.
 
 - [x] Strict bounded report validation and canonical SHA-256.
 - [x] Local synthetic tests for immutable upload, readback, replay, issue handoff
-  and active-file retention (16 watchdog tests).
+  and active-file retention (17 watchdog tests).
 - [x] Existing automation prompt updated without changing schedule.
-- [ ] GitHub CI for latest PR head and merge.
-- [x] Detailed structured checkpoint (v2).\n- [ ] Routine report persistence and full sanitized narrative coverage.
+- [x] GitHub CI passed (51098040291 and 51098021171); PR #79 merged.
+- [x] Detailed structured checkpoint (v2).\n- [x] First partial report persisted on main and exact bytes read back.\n- [x] Archive workflow ran successfully (51098251000); partial report correctly remains pending.\n- [ ] Scheduled automatic report persistence and full sanitized narrative coverage.
 - [ ] Confirm actual scheduled model pin or an equivalent verified Instant-only
   execution arrangement.
 - [ ] Live Drive OAuth, folder and checksum round trip with a real sanitized audit.
