@@ -15,9 +15,7 @@ verified. A prompt instruction is not a model pin.
 
 Use `watchdog/reports/active/<auditId>.json` (UTC timestamp plus 12 hex digits).
 Validate and canonicalize with `scripts/watchdog_report.py:report_bytes`.
-The v1 schema holds bounded component states, run IDs, issue numbers, revision
-and completeness; it does not yet carry the full audit narrative or cadence
-checkpoint. Never label partial evidence complete. No credentials, private
+Schema v2 adds the workflow cadence checkpoint, discovery-stage counts, job IDs,\nreason and action codes, and escalation inventory. It is structured evidence,\nnot verbatim human-readable audit prose. Legacy v1 remains supported for\nexisting minimal reports. Never label partial evidence complete. No credentials, private
 addon URLs, signed links, raw payloads or personal paths may be published.
 Git history is public and deleting a file does not erase its history.
 
@@ -45,10 +43,10 @@ verification are separate acceptance gates. Retention is owner-controlled.
 
 - [x] Strict bounded report validation and canonical SHA-256.
 - [x] Local synthetic tests for immutable upload, readback, replay, issue handoff
-  and active-file retention (11 watchdog tests).
+  and active-file retention (16 watchdog tests).
 - [x] Existing automation prompt updated without changing schedule.
 - [ ] GitHub CI for latest PR head and merge.
-- [ ] Full audit/checkpoint schema and routine report persistence.
+- [x] Detailed structured checkpoint (v2).\n- [ ] Routine report persistence and full sanitized narrative coverage.
 - [ ] Confirm actual scheduled model pin or an equivalent verified Instant-only
   execution arrangement.
 - [ ] Live Drive OAuth, folder and checksum round trip with a real sanitized audit.
