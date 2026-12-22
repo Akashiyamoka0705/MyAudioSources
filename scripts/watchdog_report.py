@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+from datetime import datetime
 
 COMPONENTS = frozenset(("discovery_endpoint", "discovery_search", "provider_health",
                         "provider_validation", "catalog_ci", "drive", "recovery", "device"))
@@ -18,24 +19,113 @@ def _identifier(value, pattern):
     return isinstance(value, str) and re.fullmatch(pattern, value) is not None
 
 
+CONCLUSIONS = ("success", "failure", "cancelled", "skipped", "timed_out",
+               "action_required", "neutral", "stale", "startup_failure", "pending", "unknown")
+REASONS = ("no_match", "upstream_outage", "rate_limit", "authentication", "policy",
+           "parser", "identity", "resolver", "media_transport", "missing_telemetry",
+           "schedule_gap", "internal_test", "configuration", "unknown", "none")
+ACTIONS = ("none", "retry_once", "inspect", "test", "safe_pr", "user_intervention",
+           "monitor", "transferred", "resolved")
+STAGES = ("candidate_discovery", "eligibility_screening", "static_inspection",
+          "adapter_qualification", "catalog_search", "recording_identity",
+          "stream_resolution", "media_probe", "range_transport", "rechord_contract",
+          "registry_promotion", "device_playback")
+REQUIRED_WORKFLOWS = frozenset(("provider-health-check.yml", "live-serein-provider-probe.yml",
+    "daily-provider-health-report.yml", "discovery.yml", "maintenance.yml",
+    "provider-validation.yml", "gateway-smoke.yml", "jiosaavn-monitor.yml",
+    "lossless-bridge-monitor.yml", "ci.yml", "immediate-failure-recovery.yml"))
+
+
+def _count(value):
+    return type(value) is int and 0 <= value < 10**16
+
+
+def _utc(value):
+    if not _identifier(value, r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z"):
+        return False
+    try:
+        datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+        return True
+    except ValueError:
+        return False
+
+
+def _ids(values):
+    return isinstance(values, list) and len(values) <= 100 and all(
+        _count(v) and v > 0 for v in values)
+
+
+def _checkpoint(report):
+    cp = report["checkpoint"]
+    _require(isinstance(cp, dict) and set(cp) == {
+        "completedAt", "previousCompletedAt", "workflowLedger", "openEscalations", "discoveryStages"})
+    _require(_utc(cp["completedAt"]))
+    previous = cp["previousCompletedAt"]
+    _require(previous is None or (_utc(previous) and previous <= cp["completedAt"]))
+    _require(_ids(cp["openEscalations"]))
+    ledger = cp["workflowLedger"]
+    _require(isinstance(ledger, list) and len(ledger) <= 100)
+    names = set()
+    for row in ledger:
+        _require(isinstance(row, dict) and set(row) == {"workflow", "latestRunId",
+            "latestRunAt", "latestConclusion", "newRuns", "expected", "observed", "missed"})
+        name = row["workflow"]
+        _require(_identifier(name, r"[a-z0-9][a-z0-9_-]{0,79}\.ya?ml") and name not in names)
+        names.add(name)
+        _require(row["latestRunId"] is None or (_count(row["latestRunId"]) and row["latestRunId"] > 0))
+        _require(row["latestRunAt"] is None or _utc(row["latestRunAt"]))
+        _require((row["latestRunId"] is None) == (row["latestRunAt"] is None))
+        _require(row["latestConclusion"] in CONCLUSIONS)
+        for field in ("newRuns", "expected", "observed", "missed"):
+            _require(row[field] is None or _count(row[field]))
+        if row["missed"] is not None:
+            _require(row["expected"] is not None and row["missed"] <= row["expected"])
+    stages = cp["discoveryStages"]
+    _require(isinstance(stages, list) and len(stages) <= len(STAGES))
+    seen = set()
+    for stage in stages:
+        _require(isinstance(stage, dict) and set(stage) == {
+            "stage", "state", "attempted", "passed", "failed", "runIds", "reason"})
+        name = stage["stage"]
+        _require(name in STAGES and name not in seen)
+        seen.add(name)
+        _require(stage["state"] in STATES and stage["reason"] in REASONS and _ids(stage["runIds"]))
+        for field in ("attempted", "passed", "failed"):
+            _require(stage[field] is None or _count(stage[field]))
+        if all(stage[k] is not None for k in ("attempted", "passed", "failed")):
+            _require(stage["passed"] + stage["failed"] <= stage["attempted"])
+    if report["completeness"] == "complete":
+        _require(REQUIRED_WORKFLOWS <= names and seen == set(STAGES))
+        _require({item["component"] for item in report["findings"]} == COMPONENTS)
+
+
 def report_bytes(report):
-    _require(isinstance(report, dict) and set(report) == {
-        "schemaVersion", "auditId", "revision", "completeness", "findings"})
-    _require(type(report["schemaVersion"]) is int and report["schemaVersion"] == 1)
+    _require(isinstance(report, dict) and type(report.get("schemaVersion")) is int)
+    version = report["schemaVersion"]
+    _require(version in (1, 2))
+    required = {"schemaVersion", "auditId", "revision", "completeness", "findings"}
+    _require(set(report) == (required | {"checkpoint"} if version == 2 else required))
+
     _require(_identifier(report["auditId"], r"[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}"))
     _require(_identifier(report["revision"], r"[a-f0-9]{40}"))
     _require(report["completeness"] in ("complete", "partial"))
     findings = report["findings"]
     _require(isinstance(findings, list) and 0 < len(findings) <= 100)
     for item in findings:
-        _require(isinstance(item, dict) and set(item) == {
-            "component", "state", "runIds", "issueNumbers"})
+        fields = {"component", "state", "runIds", "issueNumbers"}
+        _require(isinstance(item, dict) and set(item) == (
+            fields | {"reason", "action", "jobIds", "attempt"} if version == 2 else fields))
+        if version == 2:
+            _require(item["reason"] in REASONS and item["action"] in ACTIONS and _ids(item["jobIds"]))
+            _require(item["attempt"] is None or (_count(item["attempt"]) and item["attempt"] > 0))
         _require(isinstance(item["component"], str) and item["component"] in COMPONENTS)
         _require(isinstance(item["state"], str) and item["state"] in STATES)
         for field in ("runIds", "issueNumbers"):
             values = item[field]
             _require(isinstance(values, list) and len(values) <= 100)
             _require(all(type(v) is int and 0 < v < 10**16 for v in values))
+    if version == 2:
+        _checkpoint(report)
     data = (json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
     _require(len(data) <= MAX_BYTES)
     return data
