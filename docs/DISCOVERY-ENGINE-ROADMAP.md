@@ -291,3 +291,8 @@ Use this checkpoint together with the historical evidence above. Completed code,
 - [ ] Parked until initial release: full audio cache, local audio cache server, Drive audio cache fallback, advanced sync and additional streaming apps.
 
 Maintenance rule: update this roadmap after each meaningful merged implementation, validation, device report, blocker or approved design change; include evidence links/commit IDs and distinguish pending work from completed work. Review outstanding gates before advancing; never infer release readiness from workflow success alone.
+
+### PR #71 checkpoint (2026-12-22)
+- [x] Merged missing-lead selection as `249885b67348e9ee052f507911e37e5c4629e503`: retain up to 20 metadata leads, skip normalized title/artist already present and original query, expand classified sparse browse below 20 eligible rows rather than 10. One optional lookup, 750 ms timeout, deadline gate and exact fallback unchanged.
+- [x] Initial CI #50954870376 ran 432 tests with one failure: old integration expected a redundant third request. Corrected expectation and preserved provider ordering and identity assertions; CI [#50955475085](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50955475085) succeeded before merge.
+- [ ] Post-merge live checks and real catalog coverage validation pending. Matching normalized title/artist leads does not establish release identity or popularity. External free popularity source qualification remains next; no external integration or production routing change.
