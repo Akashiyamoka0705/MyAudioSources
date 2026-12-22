@@ -61,3 +61,21 @@ class ArchiveTests(unittest.TestCase):
         with self.assertRaises(ArchiveError):
             self.store.archive(self.report, verified_open_issues=[6])
         self.store._request.assert_not_called()
+
+    def test_duplicate_archive_is_not_overwritten(self):
+        self.store._matching.return_value = [self.item, self.item]
+        with self.assertRaises(ArchiveError):
+            self.store.archive(self.report, verified_open_issues=[6])
+        self.store._request.assert_not_called()
+
+    def test_verified_root_rejects_unmanaged_folder(self):
+        store = WatchdogArchiveStore(client=Mock(), environ={
+            "GOOGLE_DRIVE_CLIENT_ID": "synthetic", "GOOGLE_DRIVE_CLIENT_SECRET": "synthetic",
+            "GOOGLE_DRIVE_REFRESH_TOKEN": "synthetic", "GOOGLE_DRIVE_FOLDER_ID": "root"})
+        store._request = Mock(return_value=SimpleNamespace(json=lambda: {
+            "id": "root", "name": "MyAudioSources",
+            "mimeType": "application/vnd.google-apps.folder", "trashed": False,
+            "appProperties": {}}))
+        with self.assertRaises(ArchiveError):
+            store._folder()
+        self.assertEqual(store._request.call_count, 1)
