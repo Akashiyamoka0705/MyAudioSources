@@ -51,3 +51,12 @@ class SparseBrowseExpansionTests(unittest.IsolatedAsyncioTestCase):
         rows, _ = await self.gateway(search)._known(self.request(), "", "")
         self.assertEqual(len(rows), 10)
         self.assertEqual(search.await_count, 1)
+
+    async def test_near_deadline_skips_optional_expansion(self):
+        search = AsyncMock(return_value={"tracks": [row(1)]})
+        deadline = asyncio.get_running_loop().time() + 0.5
+        rows, failures = await self.gateway(search)._known(
+            self.request(), "", "", deadline=deadline)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(failures, 0)
+        self.assertEqual(search.await_count, 1)
