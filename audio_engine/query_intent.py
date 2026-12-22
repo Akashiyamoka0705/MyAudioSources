@@ -37,11 +37,16 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
         ):
             groups["album"].append(record)
     # Explicit soundtrack queries may match release names with extra qualifiers.
-    # Require the full query token sequence and a soundtrack marker in the release.
+    # Require the subject prefix and an explicit soundtrack marker in the release.
     if q.endswith(" soundtrack") and not groups["recording"] and not groups["title"] and not groups["artist"]:
         def soundtrack_release(record):
-            return any(f" {q} " in f" {_browse_norm(name)} " for name in
-                       (record.album, *(release.title for release in record.releases)))
+            subject = q.removesuffix(" soundtrack")
+            for name in (record.album, *(release.title for release in record.releases)):
+                normalized = _browse_norm(name)
+                if (normalized.startswith(subject + " ") and
+                        "soundtrack" in normalized.split()):
+                    return True
+            return False
         matches = tuple(r for r in records[:40] if r.record_id and _browse_norm(r.title)
                         and _browse_norm(r.artist) and not _preview_title(r.title) and soundtrack_release(r))
         if matches:
