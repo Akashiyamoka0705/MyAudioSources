@@ -346,3 +346,5 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - PR #75 merged at `4b6acbde566c7c2b2d0be9b8645d5af552ba3713`; catalog CI 51068811678 passed. Synthetic populated snapshot restored into independent temporary SQLite indexes.
 - PR #76 merged at `03e9cc9934636e27e7c07766e218eea863727830`; catalog CI 51069218120 passed. Empty-snapshot tests cover rollback rejection and active index retention after simulated remote read failure.
 - Remaining: populated outage recovery, periodic refresh loop, live restart durability, local replica and watchdog integration. No production routing changes or live recovery claims.
+
+- PR #77 merged at `3f88e505309099e1019de0dd6bc58d12c82b661c`; catalog CI 51072409336 passed. Populated catalog remains searchable through simulated periodic refresh outage and advances to revision two after recovery. Mocked delays and remote reads; live restart durability, local replica and watchdog integration remain open.
