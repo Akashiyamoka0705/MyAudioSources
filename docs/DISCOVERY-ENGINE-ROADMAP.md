@@ -427,3 +427,10 @@ Use Instant for routine work; ask owner before any higher reasoning effort. This
 - Run 51179922107, job 158071445649 completed successfully. Actual job log catalogHealth: state healthy, transport received, observedAt 2026-12-22T21:55:44.655343+00:00; historyComplete true for rolling run inventory.
 - Live read-only monitoring accepted for this observation. Full scheduled ChatGPT audit consumption, detailed metrics and autonomous repair remain unverified. Post-merge catalog validation 51179922182 was still running at inspection.
 - Next: bounded detailed metrics, watchdog consumption and restart recovery, then local replica.
+
+
+### Enhanced watchdog catalog metrics
+
+- PR #86 post-merge catalog CI 51179922182 passed.
+- PR #87 merged c02d5c37fb8ae54738e49d9df4dfd3587421ccca after CI 51181356396 passed. Sanitized revision, record count, readiness, outcome, UTC attempt/success, verified-read age, successful refresh duration and failure count now included in evidence. No raw response or recovery mutations.
+- Pending live enhanced evidence and post-merge CI, scheduled watchdog consumption, live restart recovery and local replica. Verified-read age is not record age or proof of newest remote revision.
