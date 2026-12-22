@@ -1,0 +1,41 @@
+name: Watchdog audit evidence
+
+on:
+  schedule:
+    - cron: "45 12 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/watchdog-audit-evidence.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  issues: read
+
+concurrency:
+  group: watchdog-audit-evidence
+  cancel-in-progress: false
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect sanitized GitHub audit evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.watchdog_evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watchdog-evidence
+          path: watchdog-evidence.json
+          if-no-files-found: error
+          retention-days: 30
