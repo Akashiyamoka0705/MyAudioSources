@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "watchdog/reports/active/**"
+      - ".github/workflows/watchdog-report-archive.yml"
   workflow_dispatch:
 
 permissions:
@@ -46,4 +47,36 @@ jobs:
               git commit -m "watchdog: record verified Drive archive receipts"
               git push origin HEAD:main
             fi
+          fi
+
+  retire:
+    needs: archive
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r addon_server/requirements.txt
+      - name: Independently retrieve before retiring active copies
+        env:
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+        run: python -m scripts.watchdog_restore retire
+      - name: Commit only verified active-file removals
+        run: |
+          if [ -n "$(git ls-files -- watchdog/reports/active)" ]; then
+            git add -u -- watchdog/reports/active
+          fi
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "watchdog: retire independently verified active copies"
+            git push origin HEAD:main
           fi
