@@ -302,3 +302,8 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - [x] PR #72 merged as `03586098b3623a9b88092d2e5fa45012bb0304ed`: classified artist/album browse uses normalized existing catalog leads as a secondary relevance tie-break. Provider order within ties and strict recording behavior preserved; no new API requests or telemetry. Not a popularity metric.
 - [x] Initial CI #50957258733 ran 434 tests with one failure due to old sparse expansion order expectation; corrected test retains filtering and dedup assertions. Revalidation [#50958407995](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50958407995) succeeded before merge.
 - [ ] PR #72 post-merge validation, broader metadata coverage, franchise/category recognition, permitted external popularity signals and device acceptance remain pending. Production routing unchanged.
+
+### PR #73 checkpoint (2026-12-22)
+- [x] PR #72 post-merge catalog #50958647132 and Unified #50958647060 workflow statuses succeeded; detailed readiness verdict not inspected.
+- [x] PR #73 merged as `d1aed917158d7ce7e3138a55daa57f45e6998d0c`: interleave matching records from agreeing artist/album catalog intents, up to 20 per catalog and 20 retained search leads. Preserve source IDs, exact recording and conflict handling, existing request budget. Tests cover combined artist/album and exact recording. CI [#50959095681](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50959095681) succeeded.
+- [ ] Post-merge validation and real catalog coverage remain pending. Franchise/category recognition next; avoid treating brand or franchise association as recording identity. External popularity integration and production activation remain pending.
