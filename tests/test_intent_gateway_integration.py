@@ -91,6 +91,33 @@ class IntentIntegration(unittest.IsolatedAsyncioTestCase):
         lookup.search.assert_not_awaited()
 
 
+class CombinedBrowseCatalogTests(unittest.IsolatedAsyncioTestCase):
+    async def test_agreed_artist_catalogs_contribute_unique_leads(self):
+        apple = adapter([record("itunes","1","Track A","Artist"),
+                         record("itunes","2","Track B","Artist")])
+        mb = adapter([record("musicbrainz","1","Track C","Artist"),
+                      record("musicbrainz","2","Track A","Artist")])
+        result = await resolve_gateway_intent(request("Artist"), lookup=IntentLookup(apple, mb))
+        self.assertEqual(result.browse_kind, "artist")
+        self.assertEqual(result.browse_leads, ("Track C Artist", "Track A Artist", "Track B Artist"))
+        self.assertEqual(apple.search.await_count, 1)
+        self.assertEqual(mb.search.await_count, 1)
+
+    async def test_agreed_album_catalogs_contribute_unique_leads(self):
+        apple = adapter([record("itunes","1","Track A","Artist","Album")])
+        mb = adapter([record("musicbrainz","1","Track B","Artist","Album")])
+        result = await resolve_gateway_intent(request("Album"), lookup=IntentLookup(apple, mb))
+        self.assertEqual(result.browse_kind, "album")
+        self.assertEqual(result.browse_leads, ("Track B Artist", "Track A Artist"))
+
+    async def test_agreed_exact_recording_keeps_single_catalog_identity(self):
+        apple = adapter([record("itunes","1","Song","Artist")])
+        mb = adapter([record("musicbrainz","1","Song","Artist")])
+        result = await resolve_gateway_intent(request("Song Artist"), lookup=IntentLookup(apple, mb))
+        self.assertFalse(result.browse)
+        self.assertEqual((result.title, result.artist), ("Song", "Artist"))
+
+
 class UnifiedIntegration(unittest.IsolatedAsyncioTestCase):
     async def test_preflight_identity_applies_to_known_fallback(self):
         rows = [record("itunes","1","Decode","Paramore")]
