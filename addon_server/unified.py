@@ -216,8 +216,11 @@ class Unified:
                         except Exception:
                             pass
                     if request.browse and after is None:
-                        # Stable sort: retain provider ordering for equal relevance.
-                        eligible.sort(key=lambda entry: -match_score(request,entry[1])[0])
+                        # Catalog corroboration breaks relevance ties for classified browse only.
+                        # It is not a popularity or release-identity signal.
+                        leads={_browse_norm(value) for value in request.browse_leads} if request.browse_kind in {"artist","album"} else set()
+                        eligible.sort(key=lambda entry: (-match_score(request,entry[1])[0],
+                            _browse_norm(entry[1].title+' '+entry[1].artist) not in leads))
                         eligible=_deduplicate_recordings(eligible)
                     return eligible,unavailable
             except (HTTPException,TimeoutError,ValueError,OSError):

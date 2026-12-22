@@ -26,7 +26,7 @@ class SparseBrowseExpansionTests(unittest.IsolatedAsyncioTestCase):
             {"tracks": [row(1)]},
             {"tracks": [row(1), row(2), row(3, "Unrelated")]}])
         rows, failures = await self.gateway(search)._known(self.request(), "", "")
-        self.assertEqual([r[0]["id"] for r in rows], ["serein.primary.1", "serein.primary.2"])
+        self.assertEqual([r[0]["id"] for r in rows], ["serein.primary.2", "serein.primary.1"])
         self.assertEqual(failures, 0)
         self.assertEqual(search.await_count, 2)
 
@@ -88,3 +88,17 @@ class SparseBrowseExpansionTests(unittest.IsolatedAsyncioTestCase):
         rows, _ = await self.gateway(search)._known(self.request(), "", "")
         self.assertEqual(len(rows), 1)
         self.assertEqual(search.await_count, 1)
+
+    async def test_catalog_corroboration_breaks_relevance_ties(self):
+        search = AsyncMock(return_value={"tracks": [row(1), row(2), row(3)]})
+        rows, _ = await self.gateway(search)._known(self.request(), "", "")
+        self.assertEqual([r[0]["id"] for r in rows],
+                         ["serein.primary.2", "serein.primary.1", "serein.primary.3"])
+        self.assertEqual(search.await_count, 1)
+
+    async def test_no_catalog_leads_preserves_provider_order(self):
+        search = AsyncMock(return_value={"tracks": [row(3), row(1), row(2)]})
+        req = replace(self.request(), browse_leads=())
+        rows, _ = await self.gateway(search)._known(req, "", "")
+        self.assertEqual([r[0]["id"] for r in rows],
+                         ["serein.primary.3", "serein.primary.1", "serein.primary.2"])
