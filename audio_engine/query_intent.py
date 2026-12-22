@@ -36,6 +36,16 @@ def classify_query(query: str, records: Sequence[MetadataRecord]) -> QueryIntent
             q == _browse_norm(release.title) for release in record.releases
         ):
             groups["album"].append(record)
+    # Explicit soundtrack queries may match release names with extra qualifiers.
+    # Require the full query token sequence and a soundtrack marker in the release.
+    if q.endswith(" soundtrack") and not groups["recording"] and not groups["title"] and not groups["artist"]:
+        def soundtrack_release(record):
+            return any(f" {q} " in f" {_browse_norm(name)} " for name in
+                       (record.album, *(release.title for release in record.releases)))
+        matches = tuple(r for r in records[:40] if r.record_id and _browse_norm(r.title)
+                        and _browse_norm(r.artist) and not _preview_title(r.title) and soundtrack_release(r))
+        if matches:
+            return QueryIntent("soundtrack", matches)
     if groups["recording"]:
         matches = tuple(groups["recording"])
         return QueryIntent("recording" if len({(r.source_id, r.record_id) for r in matches}) == 1
@@ -80,6 +90,10 @@ async def resolve_request_intent(request, metadata_enricher, *, constrain_ambigu
         intent = classify_query(request.query, records)
     except Exception:
         return request
+    if intent.kind == "soundtrack":
+        pairs = tuple(dict.fromkeys((_browse_norm(r.title), _browse_norm(r.artist)) for r in intent.records))
+        leads = tuple(dict.fromkeys((r.title + " " + r.artist)[:300] for r in intent.records))[:20]
+        return replace(request, browse_kind="soundtrack", browse_pairs=pairs, browse_leads=leads, strict_identity=True)
     if intent.kind in {"artist", "album"}:
         leads = tuple(dict.fromkeys((r.title + " " + r.artist)[:300] for r in intent.records))[:20]
         return replace(request, browse_kind=intent.kind, browse_leads=leads, strict_identity=True)
