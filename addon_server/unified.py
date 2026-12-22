@@ -166,6 +166,24 @@ class Unified:
                     seen_ids.add(ident)
                     eligible.append((row,item,position))
                 if eligible:
+                    # One optional same-provider metadata lead for sparse browse.
+                    if (after is None and request.browse and request.browse_kind in {"artist","album"}
+                            and len(eligible)<10 and request.browse_leads):
+                        try:
+                            extra=await asyncio.wait_for(self.known_search(
+                                q=request.browse_leads[0],title="",artist="",quality=quality,
+                                atmos=atmos,provider=provider,instance=instance),timeout=0.75)
+                            extra_rows=extra.get("tracks",[]) if isinstance(extra,dict) else []
+                            for row in extra_rows[:30] if isinstance(extra_rows,list) else []:
+                                if not isinstance(row,dict) or row.get("preview_only") is True or row.get("is_preview") is True: continue
+                                ident=row.get("id")
+                                if not isinstance(ident,str) or len(ident)>1000 or not ident.startswith(f"{provider}.{instance}.") or ident in seen_ids: continue
+                                item=_candidate(row,provider)
+                                if not item.title or not item.artist or match_score(request,item)[0]<.78: continue
+                                seen_ids.add(ident)
+                                eligible.append((row,item,position))
+                        except Exception:
+                            pass
                     if request.browse and after is None:
                         # Stable sort: retain provider ordering for equal relevance.
                         eligible.sort(key=lambda entry: -match_score(request,entry[1])[0])
