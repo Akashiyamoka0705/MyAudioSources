@@ -503,7 +503,9 @@ async def search(q: str = Query(default="", max_length=200),
                  quality: str = Query(default="", max_length=80),
                  atmos: str = Query(default="", max_length=40),
                  provider: str = "",
-                 instance: str = ""):
+                 instance: str = "",
+                 candidate_limit: int = 30):
+    candidate_limit = max(1, min(60, candidate_limit))
     query = q.strip()
     if provider and provider not in {"serein", "muzo"}:
         raise HTTPException(status_code=400, detail="Unsupported provider filter")
@@ -536,7 +538,7 @@ async def search(q: str = Query(default="", max_length=200),
                 await _record_provider_event(upstream, "search_error", (time.perf_counter() - started) * 1000)
                 continue
             before_count = len(tracks)
-            for row in rows[:30]:
+            for row in rows[:candidate_limit]:
                 if not isinstance(row, dict) or not isinstance(row.get("id"), (str, int)):
                     continue
                 item = dict(row)

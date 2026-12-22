@@ -60,3 +60,13 @@ class SparseBrowseExpansionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(failures, 0)
         self.assertEqual(search.await_count, 1)
+
+    async def test_browse_inspects_candidates_beyond_legacy_cap(self):
+        search = AsyncMock(return_value={"tracks":
+            [row(i, "Unrelated") for i in range(30)] +
+            [row(i) for i in range(30, 60)] + [row(60)]})
+        rows, _ = await self.gateway(search)._known(self.request(), "", "")
+        self.assertEqual(len(rows), 30)
+        self.assertEqual(rows[0][0]["id"], "serein.primary.30")
+        self.assertEqual(search.await_count, 1)
+        self.assertEqual(search.await_args.kwargs["candidate_limit"], 60)
