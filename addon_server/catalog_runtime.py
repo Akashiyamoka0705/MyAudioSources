@@ -5,6 +5,7 @@ import asyncio
 import os
 import tempfile
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .audius_catalog import AudiusCatalog
@@ -23,6 +24,8 @@ class CatalogRuntime:
         self._task = None
         self._lock = threading.RLock()
         self._checksum = None
+        self.refresh = {"last_attempt_at": None, "last_success_at": None,
+                        "consecutive_failures": 0, "outcome": "not_attempted"}
 
     def restore_once(self, store):
         result = store.latest()
@@ -73,25 +76,36 @@ class CatalogRuntime:
         finally:
             store.client.close()
 
+    async def _refresh_once(self):
+        self.refresh = {**self.refresh, "last_attempt_at": datetime.now(timezone.utc).isoformat(),
+                        "outcome": "checking"}
+        try:
+            status = await asyncio.to_thread(self._attempt)
+            if status["state"] not in ("ready", "restored_previous"):
+                if self.root is None:
+                    self.status = status
+                raise RuntimeError("No verified snapshot")
+        except Exception:
+            self.refresh = {**self.refresh, "outcome": "failed",
+                            "consecutive_failures": self.refresh["consecutive_failures"] + 1}
+            if self.root is None and self.status["state"] != "not_initialized":
+                self.status = {"state": "unavailable"}
+            return False
+        self.status = status
+        self.refresh = {**self.refresh, "outcome": "verified",
+                        "last_success_at": datetime.now(timezone.utc).isoformat(),
+                        "consecutive_failures": 0}
+        return True
+
     async def _restore(self):
         for delay in (0, 10, 30, 60):
             await asyncio.sleep(delay)
-            try:
-                self.status = await asyncio.to_thread(self._attempt)
-            except Exception:
-                self.status = {"state": "unavailable"}
-            if self.status["state"] in ("ready", "restored_previous"):
+            if await self._refresh_once():
                 break
-        # No writes to Drive; retain last verified local index on failures.
+        # Retain the last verified local index on remote failures.
         while True:
             await asyncio.sleep(REFRESH_SECONDS)
-            try:
-                status = await asyncio.to_thread(self._attempt)
-                if status["state"] in ("ready", "restored_previous") or self.root is None:
-                    self.status = status
-            except Exception:
-                if self.root is None:
-                    self.status = {"state":"unavailable"}
+            await self._refresh_once()
 
     def start(self):
         if self._task is not None and not self._task.done():
@@ -132,3 +146,7 @@ def install_catalog_runtime(app):
     @app.get("/discovery/catalog/status")
     def catalog_status():
         return dict(runtime.status)
+
+    @app.get("/discovery/catalog/refresh-status")
+    def catalog_refresh_status():
+        return dict(runtime.refresh)
