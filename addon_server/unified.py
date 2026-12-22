@@ -140,7 +140,7 @@ class Unified:
                              duration_seconds=request.duration_seconds if request.duration_seconds is not None else item.duration_seconds,
                              isrc=request.isrc or item.isrc,strict_identity=True)
 
-    async def _known(self, request, quality, atmos, after=None):
+    async def _known(self, request, quality, atmos, after=None, deadline=None):
         try:
             configured={(p.provider,p.instance) for p in self.configured()}
         except Exception:
@@ -168,7 +168,8 @@ class Unified:
                 if eligible:
                     # One optional same-provider metadata lead for sparse browse.
                     if (after is None and request.browse and request.browse_kind in {"artist","album"}
-                            and len(eligible)<10 and request.browse_leads):
+                            and len(eligible)<10 and request.browse_leads
+                            and (deadline is None or deadline-asyncio.get_running_loop().time()>0.9)):
                         try:
                             extra=await asyncio.wait_for(self.known_search(
                                 q=request.browse_leads[0],title="",artist="",quality=quality,
@@ -253,7 +254,7 @@ class Unified:
 
     async def _search_tiers(self, context, request, quality, atmos, deadline):
         if _atmos(atmos) or _mode(quality)=="other":
-            rows,failures=await self._known(request,quality,atmos)
+            rows,failures=await self._known(request,quality,atmos,deadline=deadline)
             if not rows and failures:
                 raise HTTPException(503,"No qualified result; one or more sources unavailable")
             return self._known_rows(rows,request,quality,atmos)
@@ -286,7 +287,7 @@ class Unified:
             if d.done():
                 chosen=pick_discovery()
                 if chosen: return chosen
-            k=asyncio.create_task(self._known(request,quality,atmos))
+            k=asyncio.create_task(self._known(request,quality,atmos,deadline=deadline))
             if not d.done():
                 await asyncio.wait({d,k},return_when=asyncio.FIRST_COMPLETED)
                 if k.done() and not d.done():
