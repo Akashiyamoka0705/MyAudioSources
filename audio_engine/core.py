@@ -123,7 +123,12 @@ def browse_match(request, candidate):
         exact_query = query in combined or query in (title, artist, _browse_norm(candidate.album))
         score, kind = (0.86, "browse_catalog_choice") if exact_query and (title, artist) in request.browse_pairs else (0.0, "browse_no_match")
     elif request.browse_kind == "artist":
-        score, kind = (0.90, "browse_artist") if query == artist else (0.0, "browse_no_match")
+        # Only explicit featured-credit separators; never split band names on '&'.
+        credits = {_browse_norm(part) for part in re.split(
+            r"\s+(?:feat\.?|ft\.?|featuring)\s+", candidate.artist, flags=re.IGNORECASE)}
+        score, kind = ((0.90, "browse_artist") if query == artist else
+                       (0.82, "browse_featured_artist") if query in credits else
+                       (0.0, "browse_no_match"))
     elif request.browse_kind == "album":
         score, kind = (0.90, "browse_album") if query == _browse_norm(candidate.album) else (0.0, "browse_no_match")
     elif query in combined:
