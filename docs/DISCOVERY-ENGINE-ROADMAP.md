@@ -328,3 +328,8 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - [x] [Catalog validation #50967919718](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50967919718) succeeded; logs confirm all 439 tests passed, including both soundtrack regressions.
 - [ ] Keep PR #74 in draft pending review of integration boundaries; broader metadata-only browse and device acceptance are not implemented or validated.
 - [x] Ordinary repository code edits remain possible. The prior rejected gateway edit was not retried. The exact reason for that restriction remains unknown; model choice or encrypted/obfuscated source is not a remedy. Keep the repository readable and credentials protected.
+
+### PR #74 metadata naming checkpoint (2026-12-22)
+- [x] Instant read/write verified on the draft branch: `da11f3b806827ef14e3dda0c8861d327702e8595` recognizes subject-prefix releases with an explicit soundtrack token, including standard motion-picture qualifiers; `5ae7e2ea1636138cd32a043929239193040cb0a7` adds a metadata-only regression excluding unrelated releases.
+- [x] Catalog validation [#50968776996](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50968776996) completed successfully (test count not independently inspected).
+- [ ] The downstream candidate matcher still requires the contiguous release phrase and catalog pair. The metadata improvement alone does not establish end-to-end recall. Keep draft; bare franchise queries and broader catalog coverage remain unresolved. Do not retry the previously rejected gateway edit or change playback safeguards. No production routing or permission changes.
