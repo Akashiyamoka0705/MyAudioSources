@@ -34,21 +34,52 @@ class PeriodicRecoveryTests(unittest.IsolatedAsyncioTestCase):
                 return restore(1)
             if attempts == 2:
                 raise OSError("Synthetic remote outage")
+            self.assertEqual(runtime.refresh["outcome"], "checking")
+            self.assertEqual(runtime.refresh["consecutive_failures"], 1)
+            self.assertIsNotNone(runtime.refresh["last_success_at"])
             self.assertEqual(runtime.status["revision"], 1)
             self.assertEqual(runtime.lookup("Example Recording")[0]["native_id"],
                              "synthetic1")
             return restore(2)
 
-        sleep = AsyncMock(side_effect=[None, None, None, asyncio.CancelledError()])
+        async def pause(delay):
+            if attempts == 2:
+                self.assertEqual(runtime.refresh["outcome"], "failed")
+                self.assertEqual(runtime.refresh["consecutive_failures"], 1)
+            if attempts == 3:
+                raise asyncio.CancelledError()
+
+        sleep = AsyncMock(side_effect=pause)
         try:
             with patch("addon_server.catalog_runtime.asyncio.sleep", sleep), \
                  patch.object(runtime, "_attempt", side_effect=attempt):
                 with self.assertRaises(asyncio.CancelledError):
                     await runtime._restore()
             self.assertEqual(attempts, 3)
+            self.assertEqual(runtime.refresh["outcome"], "verified")
+            self.assertEqual(runtime.refresh["consecutive_failures"], 0)
+            self.assertIsNotNone(runtime.refresh["last_attempt_at"])
             self.assertEqual(runtime.status["revision"], 2)
             self.assertEqual(runtime.lookup("Example Recording")[0]["native_id"],
                              "synthetic1")
         finally:
             if runtime._temp is not None:
                 runtime._temp.cleanup()
+
+    async def test_missing_snapshot_is_not_verified(self):
+        runtime = CatalogRuntime()
+        with patch.object(runtime, "_attempt", return_value={"state": "not_initialized"}):
+            self.assertFalse(await runtime._refresh_once())
+        self.assertEqual(runtime.status["state"], "not_initialized")
+        self.assertEqual(runtime.refresh["outcome"], "failed")
+        self.assertIsNone(runtime.refresh["last_success_at"])
+        self.assertEqual(runtime.refresh["consecutive_failures"], 1)
+
+    async def test_failure_does_not_expose_exception(self):
+        runtime = CatalogRuntime()
+        with patch.object(runtime, "_attempt", side_effect=OSError("synthetic-secret")):
+            self.assertFalse(await runtime._refresh_once())
+            self.assertFalse(await runtime._refresh_once())
+        self.assertEqual(runtime.refresh["consecutive_failures"], 2)
+        self.assertNotIn("synthetic-secret", str(runtime.refresh))
+        self.assertEqual(runtime.status["state"], "unavailable")
