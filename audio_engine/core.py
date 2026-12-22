@@ -125,8 +125,8 @@ def browse_match(request, candidate):
     elif request.browse_kind == "soundtrack":
         release_match = f" {query} " in f" {_browse_norm(candidate.album)} "
         supported = (title, artist) in request.browse_pairs
-        score, kind = ((0.90, "browse_soundtrack_release") if release_match else
-                       (0.86, "browse_soundtrack_catalog") if supported else
+        # A catalog association alone does not establish the candidate release.
+        score, kind = ((0.90, "browse_soundtrack_release") if release_match and supported else
                        (0.0, "browse_no_match"))
     elif request.browse_kind == "artist":
         # Only explicit featured-credit separators; never split band names on '&'.
