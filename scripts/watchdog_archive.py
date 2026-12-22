@@ -59,7 +59,7 @@ class WatchdogArchiveStore(GoogleDriveStore):
             seen.add(token)
         raise ArchiveError("Archive pagination incomplete")
 
-    def _folder(self):
+    def _folder(self, *, create=True):
         self._require_config()
         root = safe_id(self.folder_id)
         info = self._request("GET", f"{DRIVE_API}/files/{root}",
@@ -71,7 +71,7 @@ class WatchdogArchiveStore(GoogleDriveStore):
         # List by name, not marker, so an existing unowned folder fails closed.
         query = f"'{root}' in parents and trashed=false and name='{FOLDER}'"
         matches = self._list(query)
-        if not matches:
+        if not matches and create:
             self._request("POST", f"{DRIVE_API}/files", params={"fields": "id"},
                           json={"name": FOLDER, "mimeType": FOLDER_MIME,
                                 "parents": [root], "appProperties": MARKER})
@@ -110,13 +110,21 @@ class WatchdogArchiveStore(GoogleDriveStore):
             if item["state"] not in ("passed", "recovered"):
                 if not set(item["issueNumbers"]).intersection(verified_open_issues):
                     raise ArchiveError("Unresolved finding has no verified open issue")
-        data = report_bytes(report)
-        audit_id = report["auditId"]
+        return self._archive_payload(report["auditId"], report_bytes(report))
+
+    def _metadata(self, folder, audit_id, data):
+        if not re.fullmatch(r"(?:[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}|probe-v1)", audit_id):
+            raise ArchiveError("Invalid archive payload ID")
+        if not isinstance(data, bytes) or not 0 < len(data) <= 65536:
+            raise ArchiveError("Invalid archive payload size")
         sha = hashlib.sha256(data).hexdigest()
-        folder = self._folder()
-        metadata = {"name": f"{audit_id}-{sha}.json", "mimeType": "application/json",
+        return {"name": f"{audit_id}-{sha}.json", "mimeType": "application/json",
                     "parents": [folder], "appProperties": {**MARKER, "auditId": audit_id,
                                                            "sha256": sha}}
+
+    def _archive_payload(self, audit_id, data):
+        folder = self._folder()
+        metadata = self._metadata(folder, audit_id, data)
         matches = self._matching(folder, audit_id)
         if not matches:
             boundary = "watchdog-" + uuid.uuid4().hex
@@ -130,4 +138,13 @@ class WatchdogArchiveStore(GoogleDriveStore):
             matches = self._matching(folder, audit_id)
         if len(matches) != 1:
             raise ArchiveError("Archive not uniquely verified")
+        return self._verify(folder, matches[0], metadata, data)
+
+    def _verify_payload(self, audit_id, data):
+        # Independent read, never create or upload when verifying retrieval.
+        folder = self._folder(create=False)
+        metadata = self._metadata(folder, audit_id, data)
+        matches = self._matching(folder, audit_id)
+        if len(matches) != 1:
+            raise ArchiveError("Archive retrieval not uniquely verified")
         return self._verify(folder, matches[0], metadata, data)
