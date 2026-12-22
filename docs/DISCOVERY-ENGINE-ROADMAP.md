@@ -405,3 +405,11 @@ Use Instant for routine work; ask owner before any higher reasoning effort. This
 - [x] Merged `5a92227dfafd9bbef5c553421e70cbfbf354c7dd` after CI 51107439839 passed. Initial CI 51105347044 failed one of 473 tests because the recovery attempt transitions to checking; corrected regression verifies failed between attempts and checking during recovery.
 - [x] Separate `/discovery/catalog/refresh-status` endpoint reports attempt/success UTC timestamps, consecutive failures and outcome without raw errors. Existing readiness response and last verified index retention preserved.
 - [ ] Verify deployment and endpoint response, distinguish last verified read from latest remote revision or record age, integrate watchdog freshness checks and live restart recovery. No production routing changes.
+
+
+### Live catalog diagnostic acceptance — 2026-12-23 Manila
+
+- Post-merge catalog validation 51107851671 and private snapshot validation 51107851601 succeeded.
+- Owner supplied live PowerShell endpoint responses: readiness `ready`, revision 2, record_count 1; refresh outcome `verified`, consecutive_failures 0, attempt 2026-12-22T21:21:39.560098+00:00, success 2026-12-22T21:21:40.771367+00:00 (1.211269 seconds).
+- Live endpoint acceptance passed; this is a point-in-time verified read, not proof of newest remote revision, record freshness, restart recovery or sustained reliability.
+- Next: watchdog freshness monitoring with bounded grace, then live restart acceptance and local replica. Additional clouds remain parked.
