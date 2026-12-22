@@ -389,3 +389,12 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - [ ] Release: strict live qualification, device regression, explicit owner approval for root routing, legacy ID compatibility and rollback. Root remains unchanged. Category/franchise work, full audio cache and advanced sync remain parked.
 
 Use Instant for routine work; ask owner before any higher reasoning effort. This handoff supersedes earlier pending watchdog infrastructure and search-branch checkpoints, not their historical evidence.
+
+
+### Deferred multi-cloud storage expansion — owner decision
+
+- Complete and verify existing Google Drive integration and local SSD storage/replica, including restart recovery, integrity checks and watchdog diagnostics, before adding another cloud provider.
+- Park MEGA (candidate archival backup), Cloudflare R2 (candidate server-accessible failover) and optional Backblaze B2 (disaster recovery) under the Drive/storage integration phase. No accounts, credentials, dependencies or live integrations added now.
+- After existing storage acceptance, design a modular provider-independent interface; qualify current free quotas, transfer and inactivity limits, official API/SDK support, credential handling and billing safeguards before enabling writes. Prioritize MEGA for archival evaluation; no paid dependency or assumption of guaranteed free capacity.
+- Replicate critical catalog snapshots and operational reports with revision/checksum verification, bounded usage, safe retention and tested failover; do not treat aggregate capacity as unique redundant storage. Full audio caching remains separately deferred until after initial release.
+- Continue current catalog refresh diagnostics PR #83 and existing storage roadmap first; Instant-first maintenance remains unchanged.
