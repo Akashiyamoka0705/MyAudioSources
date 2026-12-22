@@ -6,6 +6,8 @@ between this snapshot and its actual audit time.
 """
 from __future__ import annotations
 
+from .catalog_health_probe import collect as collect_catalog_health
+
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 import json
@@ -193,6 +195,7 @@ def main():
         raise SystemExit("Unexpected repository")
     try:
         evidence = build(gh, schedules, datetime.now(timezone.utc).replace(microsecond=0))
+        evidence['catalogHealth'] = collect_catalog_health()
         data = json.dumps(evidence, sort_keys=True, separators=(",", ":")) + "\n"
         Path("watchdog-evidence.json").write_text(data, encoding="utf-8")
         print(data.strip())
