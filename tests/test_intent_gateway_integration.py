@@ -182,3 +182,18 @@ class MetadataCollisionRegression(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.browse_kind,"metadata_ambiguous")
         self.assertEqual(match_score(result,Candidate("p","P","discovery","x","Yellow","Unlisted"))[0],0)
         self.assertGreater(match_score(result,Candidate("p","P","discovery","x","Yellow","Coldplay"))[0],0)
+
+
+class SoundtrackBrowseTests(unittest.IsolatedAsyncioTestCase):
+    async def test_explicit_soundtrack_requires_catalog_pair_and_release(self):
+        rows = [record("itunes","1","Song","Artist","Example Soundtrack Deluxe")]
+        result = await resolve_gateway_intent(request("Example Soundtrack"), lookup=IntentLookup(adapter(rows),adapter()))
+        self.assertEqual(result.browse_kind,"soundtrack")
+        self.assertGreater(match_score(result,Candidate("p","P","discovery","x","Song","Artist","Example Soundtrack Deluxe"))[0],0)
+        self.assertEqual(match_score(result,Candidate("p","P","discovery","x","Song","Artist","Other Album"))[0],0)
+        self.assertEqual(match_score(result,Candidate("p","P","discovery","x","Other","Artist","Example Soundtrack Deluxe"))[0],0)
+
+    async def test_exact_title_collision_not_reclassified(self):
+        rows = [record("itunes","1","Example Soundtrack","Artist"),record("itunes","2","Song","Other","Example Soundtrack Deluxe")]
+        result = await resolve_gateway_intent(request("Example Soundtrack"), lookup=IntentLookup(adapter(rows),adapter()))
+        self.assertNotEqual(result.browse_kind,"soundtrack")
