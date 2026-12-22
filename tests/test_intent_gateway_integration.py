@@ -197,3 +197,11 @@ class SoundtrackBrowseTests(unittest.IsolatedAsyncioTestCase):
         rows = [record("itunes","1","Example Soundtrack","Artist"),record("itunes","2","Song","Other","Example Soundtrack Deluxe")]
         result = await resolve_gateway_intent(request("Example Soundtrack"), lookup=IntentLookup(adapter(rows),adapter()))
         self.assertNotEqual(result.browse_kind,"soundtrack")
+
+    async def test_qualified_soundtrack_metadata_release(self):
+        rows = [record("itunes","1","Song","Artist","Example (Original Motion Picture Soundtrack)"),
+                record("itunes","2","Other","Artist","Example Studio Album"),
+                record("itunes","3","Different","Artist","Unrelated Soundtrack")]
+        result = await resolve_gateway_intent(request("Example Soundtrack"), lookup=IntentLookup(adapter(rows),adapter()))
+        self.assertEqual(result.browse_kind,"soundtrack")
+        self.assertEqual(result.browse_pairs,(("song","artist"),))
