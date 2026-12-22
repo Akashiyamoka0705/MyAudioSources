@@ -26,7 +26,7 @@ class SparseBrowseExpansionTests(unittest.IsolatedAsyncioTestCase):
             {"tracks": [row(1)]},
             {"tracks": [row(1), row(2), row(3, "Unrelated")]}])
         rows, failures = await self.gateway(search)._known(self.request(), "", "")
-        self.assertEqual([r[0]["id"] for r in rows], ["serein.primary.1", "serein.primary.2"])
+        self.assertEqual([r[0]["id"] for r in rows], ["serein.primary.2", "serein.primary.1"])
         self.assertEqual(failures, 0)
         self.assertEqual(search.await_count, 2)
 
