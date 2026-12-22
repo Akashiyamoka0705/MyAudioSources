@@ -43,3 +43,14 @@ class DetailedReportTests(unittest.TestCase):
         record["checkpoint"]["discoveryStages"][0]["attempted"] = -1
         with self.assertRaises(ValueError):
             report_bytes(record)
+
+    def test_reject_invalid_timestamp_and_impossible_missed_count(self):
+        record = detailed()
+        record["checkpoint"]["completedAt"] = "2026-02-31T14:00:00Z"
+        with self.assertRaises(ValueError):
+            report_bytes(record)
+        record = detailed()
+        row = record["checkpoint"]["workflowLedger"][0]
+        row["expected"], row["missed"] = 2, 3
+        with self.assertRaises(ValueError):
+            report_bytes(record)
