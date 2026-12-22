@@ -34,7 +34,7 @@ class PeriodicRecoveryTests(unittest.IsolatedAsyncioTestCase):
                 return restore(1)
             if attempts == 2:
                 raise OSError("Synthetic remote outage")
-            self.assertEqual(runtime.refresh["outcome"], "failed")
+            self.assertEqual(runtime.refresh["outcome"], "checking")
             self.assertEqual(runtime.refresh["consecutive_failures"], 1)
             self.assertIsNotNone(runtime.refresh["last_success_at"])
             self.assertEqual(runtime.status["revision"], 1)
@@ -42,7 +42,14 @@ class PeriodicRecoveryTests(unittest.IsolatedAsyncioTestCase):
                              "synthetic1")
             return restore(2)
 
-        sleep = AsyncMock(side_effect=[None, None, None, asyncio.CancelledError()])
+        async def pause(delay):
+            if attempts == 2:
+                self.assertEqual(runtime.refresh["outcome"], "failed")
+                self.assertEqual(runtime.refresh["consecutive_failures"], 1)
+            if attempts == 3:
+                raise asyncio.CancelledError()
+
+        sleep = AsyncMock(side_effect=pause)
         try:
             with patch("addon_server.catalog_runtime.asyncio.sleep", sleep), \
                  patch.object(runtime, "_attempt", side_effect=attempt):
