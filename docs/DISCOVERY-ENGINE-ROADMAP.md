@@ -355,6 +355,6 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - [x] Existing daily 22:00 Manila automation updated with Instant-only/no automatic higher-model escalation policy. Scheduler model pin itself remains unverified; no model-setting control was exposed.
 - [x] PR #79: strict bounded report schema, immutable Drive archive/readback, explicit open-issue handoff validation, GitHub receipt workflow, and local synthetic regression tests. No active report deletion or provider routing change.
 - [ ] Validate final PR head in CI, merge the reviewed implementation, verify live Drive authorization and publish a complete sanitized audit/receipt.
-- [ ] Expand v1 schema to cover full audit details, workflow cadence ledger and discovery stage telemetry; integrate report persistence and previous-checkpoint retrieval.
+- [x] Schema v2 adds workflow cadence ledger, discovery stage telemetry, escalation inventory and reason/action codes; 16 targeted local watchdog tests pass.\n- [ ] Integrate routine report persistence and previous-checkpoint retrieval, and cover remaining sanitized audit narrative details.
 - [ ] Verify Instant-only scheduled execution and safe autonomous repair coverage; no higher model without owner approval. Production readiness remains unverified.
 - [ ] Review unresolved priority escalations and scheduled discovery endpoint failure independently; diagnostic-only PR #78 CI passed but root cause is not established.
