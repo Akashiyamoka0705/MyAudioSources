@@ -358,3 +358,8 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 - [x] Schema v2 adds workflow cadence ledger, discovery stage telemetry, escalation inventory and reason/action codes; 16 targeted local watchdog tests pass.\n- [ ] Integrate routine report persistence and previous-checkpoint retrieval, and cover remaining sanitized audit narrative details.
 - [ ] Verify Instant-only scheduled execution and safe autonomous repair coverage; no higher model without owner approval. Production readiness remains unverified.
 - [ ] Review unresolved priority escalations and scheduled discovery endpoint failure independently; diagnostic-only PR #78 CI passed but root cause is not established.
+
+- [x] PR #79 merged at `c2a4ea0d24a5ccf26ae7b9796b34527beeeb10d7` after both CI runs 51098040291 and 51098021171 passed; 17 targeted synthetic tests passed locally.
+- [x] First verified partial incident checkpoint persisted at `watchdog/reports/active/20261222T153807Z-c2a4ea0d24a5.json` and exact bytes read back. Archive workflow 51098251000 completed successfully; partial report deliberately remains active. No live Drive upload was attempted.
+- [x] Existing watchdog prompt now includes v2 persistence/readback instructions; schedule remains 22:00 Manila. Actual model pin and scheduled execution still require verification.
+- [ ] Next: controlled live Drive archive/readback, complete audit baseline and Instant-only execution verification, then escalation remediation and production readiness. Do not claim fully operational until these gates pass.
