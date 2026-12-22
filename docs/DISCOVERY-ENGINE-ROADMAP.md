@@ -253,3 +253,41 @@ The user confirmed actual ReChord playback, forward/backward seeking, next/previ
 - [ ] Real ReChord first-attempt search retest; production routing and rollback qualification after successful device tests.
 
 The nine-second server ceiling is not a guarantee that ReChord will wait that long; responsive searches should finish earlier. No root route, provider credentials, access limits, or stream validation changed.
+
+
+### Current master checkpoint — 2026-12-22 (supersedes older pending status)
+
+Use this checkpoint together with the historical evidence above. Completed code, server checks, user-reported device results, and outstanding release gates are distinct.
+
+**Device and design decisions**
+- [x] User reports Unified preview first-attempt search now works after PR #59; previously reported sustained playback, forward/back seek, next/previous, artist browse and original-version matching. These are user reports, not a fresh instrumented test of every provider or later commit.
+- [x] User tested direct ReChord add-on search and observed a single bulk response, unlike native YouTube Music progressive search. Defer progressive delivery; optimize one bounded response.
+- [ ] Retest latest build with Disney (franchise vs same-name song), Speechless (including Naomi Scott), Taylor Swift (including You Belong With Me), You Belong With Me individually, TWICE, My Chemical Romance; record source, result counts, relevance, versions, first-attempt latency and playback.
+- [ ] Target 30–50 unique relevant broad-browse results when available, 10–20 ambiguous-title choices, concise exact-recording results without breaking existing fallback contract. No unrelated padding or promise of unavailable recordings.
+
+**Merged search improvements**
+- [x] PR #60 adaptive output caps: artist/album 30, ambiguous 20, other 10.
+- [x] PR #61 provider ID deduplication; #62 stable browse relevance ordering.
+- [x] PR #63 metadata classifier evidence up to 40 and conflict records up to 20 per source; #64 regression coverage for late artist evidence and ambiguous Speechless.
+- [x] PR #65 explicit featured-artist credit matching; comma/ampersand collaboration coverage remains incomplete.
+- [x] PR #66 one optional metadata-led provider lookup for sparse classified artist/album results, 750 ms timeout, existing identity checks; #68 skips optional lookup near deadline. PR #66 live smoke initially failed, retry passed; cause unproven.
+- [x] PR #69 stable cross-ID deduplication on matching reported ISRC, title, artist, album, duration and quality attributes within selected provider; missing quality evidence is not proof of identical mastering.
+- [x] PR #70 bounded upstream candidate inspection up to 60 for classified artist/album browse; default root and exact fallback cap 30; optional root candidate_limit parameter clamped 1–60. No additional upstream request for depth alone. Merged f8df4023783c0f57aa31ee7563689e95d07a343c; CI #50950685589; post-merge gateway #50950866404, Unified #50950866454, Serein #50950866405 and catalog #50950866504 all succeeded. Detailed readiness logs not yet inspected; broad catalog recall not proven.
+
+**Active branch and next engineering steps**
+- [ ] Branch feat/missing-browse-lead-selection, commit 43def4bba90ef843c0b5554c3677d0eed035345d: retain up to 20 metadata leads instead of two. Committed only, not merged or validated.
+- [ ] Select a normalized missing recording lead rather than the first already-returned lead; skip duplicate queries; test existing leads, no missing lead, timeout, exact fallback unchanged.
+- [ ] Revisit sparse expansion threshold (currently fewer than 10 eligible rows; exactly ten does not expand). Keep one optional lookup, 750 ms timeout, nine-second overall deadline and verified provider limits. Validate actual coverage before increasing request budget.
+- [ ] Qualify free, permitted metadata/popularity sources: Last.fm free top-track/listener/scrobble access if allowed, Apple Music charts/top songs if accessible, official YouTube video/search metadata, views and likes only where terms permit intended use. No mandatory paid subscriptions, scraping prohibited endpoints, undocumented API bypass, or invented search/listen counts. YouTube Music internal listening data and Apple Music likes/search counts are not assumed accessible.
+- [ ] Use practical relevance and catalog coverage rather than precise popularity measurement. Official music video presence is optional evidence, never a requirement; include album tracks, singles, collaborations. Do not label catalog ordering as popularity. Qualify terms, quota, attribution, retention and cross-source combination before integrating each signal; skip disallowed or paid-only sources.
+- [ ] Build optional source-attributed popularity adapters, preferably off critical search path; missing data must not block or penalize results. Test ranking, missing-track retrieval, franchise/category intent and collaboration matching. Flexible artist/category browse, strict selected recording identity, playback substitution and audio quality verification.
+- [ ] Expand authorized independent discovery catalog and persistence; metadata-only leads never count as playable. Preserve discovery-first selection, sequential configured fallback order, bounded media and Range verification. Han Hi-Res remains unqualified; no personalized URLs in logs/docs.
+
+**Cross-project outstanding work**
+- [ ] Storage: 150 GiB local partition and v0.3 agent heartbeat/startup/tray implemented; verify reboot recovery, manual recovery executable, long-term reliability and backup/restore. Drive OAuth testing-mode renewal remains recurring; do not expose credentials.
+- [ ] Catalog: revision 2 verified fixture foundation; expand authorized recordings, persistent deploy-safe storage, stale refresh, backups and recovery.
+- [ ] Automation: GitHub checks and daily watchdog/failure escalation implemented; audit open issues #5 (schedule gaps), #18 (endpoint validation), #6 (end-to-end acceptance), latest escalations, recovery/rollback and diagnostic retention. Current issue status requires fresh verification.
+- [ ] Release: inspect latest detailed server qualification, run strict live gate and device regression, record tested app version/commit/results, obtain explicit production routing decision, preserve legacy IDs and rollback path, postactivation verification. Root production remains unchanged.
+- [ ] Parked until initial release: full audio cache, local audio cache server, Drive audio cache fallback, advanced sync and additional streaming apps.
+
+Maintenance rule: update this roadmap after each meaningful merged implementation, validation, device report, blocker or approved design change; include evidence links/commit IDs and distinguish pending work from completed work. Review outstanding gates before advancing; never infer release readiness from workflow success alone.
