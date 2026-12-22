@@ -398,3 +398,10 @@ Use Instant for routine work; ask owner before any higher reasoning effort. This
 - After existing storage acceptance, design a modular provider-independent interface; qualify current free quotas, transfer and inactivity limits, official API/SDK support, credential handling and billing safeguards before enabling writes. Prioritize MEGA for archival evaluation; no paid dependency or assumption of guaranteed free capacity.
 - Replicate critical catalog snapshots and operational reports with revision/checksum verification, bounded usage, safe retention and tested failover; do not treat aggregate capacity as unique redundant storage. Full audio caching remains separately deferred until after initial release.
 - Continue current catalog refresh diagnostics PR #83 and existing storage roadmap first; Instant-first maintenance remains unchanged.
+
+
+### PR #83 catalog refresh diagnostics
+
+- [x] Merged `5a92227dfafd9bbef5c553421e70cbfbf354c7dd` after CI 51107439839 passed. Initial CI 51105347044 failed one of 473 tests because the recovery attempt transitions to checking; corrected regression verifies failed between attempts and checking during recovery.
+- [x] Separate `/discovery/catalog/refresh-status` endpoint reports attempt/success UTC timestamps, consecutive failures and outcome without raw errors. Existing readiness response and last verified index retention preserved.
+- [ ] Verify deployment and endpoint response, distinguish last verified read from latest remote revision or record age, integrate watchdog freshness checks and live restart recovery. No production routing changes.
