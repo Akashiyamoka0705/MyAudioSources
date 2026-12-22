@@ -420,3 +420,10 @@ Use Instant for routine work; ask owner before any higher reasoning effort. This
 - PR #85 merged dd8b7ffb2c6796712a2dcffff3db91a3431f569b; CI 51178127584 passed. Pure read-only freshness classifier, 45/75 minute thresholds, three failures and two-minute checking warning.
 - PR #86 merged 551b12be41f646d90384e7dee1840f7d4ea2990f; CI 51179708076 passed. Fixed endpoint probe adds sanitized catalogHealth state, observation time and transport to watchdog evidence; no credential transmission or recovery mutations. Existing schedule and permissions retained.
 - Pending first live collector evidence, post-merge CI, detailed refresh metrics and watchdog consumption/recovery acceptance. No scheduler changes. Then live restart and local SSD replica.
+
+
+### Live watchdog catalog evidence acceptance
+
+- Run 51179922107, job 158071445649 completed successfully. Actual job log catalogHealth: state healthy, transport received, observedAt 2026-12-22T21:55:44.655343+00:00; historyComplete true for rolling run inventory.
+- Live read-only monitoring accepted for this observation. Full scheduled ChatGPT audit consumption, detailed metrics and autonomous repair remain unverified. Post-merge catalog validation 51179922182 was still running at inspection.
+- Next: bounded detailed metrics, watchdog consumption and restart recovery, then local replica.
