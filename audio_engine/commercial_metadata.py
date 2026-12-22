@@ -181,6 +181,11 @@ class IntentLookup:
                           for intent, _ in known}
             if len(identities) != 1:
                 return tuple(r for intent, _ in known for r in intent.records[:20])
+        if kinds <= {"artist", "album"}:
+            # Interleave agreed browse evidence so either catalog can supply missing leads.
+            # Keep source-specific records intact; do not infer recording equivalence.
+            groups = [intent.records[:20] for intent, _ in reversed(known)]
+            return tuple(group[i] for i in range(20) for group in groups if i < len(group))
         # Prefer MusicBrainz when both agree; each source retains its own IDs.
         return known[-1][1]
 
