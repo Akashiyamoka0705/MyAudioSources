@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from audio_engine.core import Candidate, SearchRequest, match_score
+from audio_engine.core import Candidate, SearchRequest, match_score, _browse_norm
 from audio_engine.known_media import verify_known_media
 from audio_engine.commercial_metadata import IntentLookup, resolve_gateway_intent
 from . import discovery
@@ -192,13 +192,17 @@ class Unified:
                     seen_ids.add(ident)
                     eligible.append((row,item,position))
                 if eligible:
+                    # Select a missing normalized title/artist lead, not an existing row.
+                    present={_browse_norm(item.title+' '+item.artist) for _,item,_ in eligible}
+                    present.add(_browse_norm(request.query))
+                    lead=next((value for value in request.browse_leads if _browse_norm(value) and _browse_norm(value) not in present),None)
                     # One optional same-provider metadata lead for sparse browse.
                     if (after is None and request.browse and request.browse_kind in {"artist","album"}
-                            and len(eligible)<10 and request.browse_leads
+                            and len(eligible)<20 and lead
                             and (deadline is None or deadline-asyncio.get_running_loop().time()>0.9)):
                         try:
                             extra=await asyncio.wait_for(self.known_search(
-                                q=request.browse_leads[0],title="",artist="",quality=quality,
+                                q=lead,title="",artist="",quality=quality,
                                 atmos=atmos,provider=provider,instance=instance,**options),timeout=0.75)
                             extra_rows=extra.get("tracks",[]) if isinstance(extra,dict) else []
                             for row in extra_rows[:depth] if isinstance(extra_rows,list) else []:
