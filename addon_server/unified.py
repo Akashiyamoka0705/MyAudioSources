@@ -77,6 +77,30 @@ def _candidate(row, source):
                      _duration(row),_string(row.get("isrc")).upper())
 
 
+def _recording_key(item, row):
+    # Only collapse positively identified copies of the same release/version.
+    # Missing identifiers or conflicting release/quality evidence stay separate.
+    if not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{3}[0-9]{7}", item.isrc or ""):
+        return None
+    if not item.album or not item.duration_seconds:
+        return None
+    return (item.isrc, item.title.strip().casefold(), item.artist.strip().casefold(),
+            item.album.strip().casefold(), item.duration_seconds,
+            str(row.get("audioQuality", "")), str(row.get("format", "")),
+            str(row.get("sampleRate", "")), str(row.get("bitDepth", "")))
+
+
+def _deduplicate_recordings(entries):
+    seen=set()
+    result=[]
+    for entry in entries:
+        key=_recording_key(entry[1],entry[0])
+        if key is not None:
+            if key in seen: continue
+            seen.add(key)
+        result.append(entry)
+    return result
+
 def _safe_row(row, token, tier, source):
     item=_candidate(row, source)
     result={"id":token,"title":item.title,"artist":item.artist,"album":item.album,
@@ -188,6 +212,7 @@ class Unified:
                     if request.browse and after is None:
                         # Stable sort: retain provider ordering for equal relevance.
                         eligible.sort(key=lambda entry: -match_score(request,entry[1])[0])
+                        eligible=_deduplicate_recordings(eligible)
                     return eligible,unavailable
             except (HTTPException,TimeoutError,ValueError,OSError):
                 unavailable+=1
