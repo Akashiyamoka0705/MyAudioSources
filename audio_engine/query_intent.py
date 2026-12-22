@@ -81,7 +81,7 @@ async def resolve_request_intent(request, metadata_enricher, *, constrain_ambigu
     except Exception:
         return request
     if intent.kind in {"artist", "album"}:
-        leads = tuple(dict.fromkeys((r.title + " " + r.artist)[:300] for r in intent.records))[:2]
+        leads = tuple(dict.fromkeys((r.title + " " + r.artist)[:300] for r in intent.records))[:20]
         return replace(request, browse_kind=intent.kind, browse_leads=leads, strict_identity=True)
     if intent.kind == "ambiguous" and constrain_ambiguous:
         # Browse choices may be genuine different recordings, but do not

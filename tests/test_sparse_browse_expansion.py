@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -47,9 +48,9 @@ class SparseBrowseExpansionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(search.await_count, 1)
 
     async def test_sufficient_results_do_not_expand(self):
-        search = AsyncMock(return_value={"tracks": [row(i) for i in range(10)]})
+        search = AsyncMock(return_value={"tracks": [row(i) for i in range(20)]})
         rows, _ = await self.gateway(search)._known(self.request(), "", "")
-        self.assertEqual(len(rows), 10)
+        self.assertEqual(len(rows), 20)
         self.assertEqual(search.await_count, 1)
 
     async def test_near_deadline_skips_optional_expansion(self):
@@ -70,3 +71,20 @@ class SparseBrowseExpansionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(rows[0][0]["id"], "serein.primary.30")
         self.assertEqual(search.await_count, 1)
         self.assertEqual(search.await_args.kwargs["candidate_limit"], 60)
+
+    async def test_ten_results_expand_using_missing_lead(self):
+        search = AsyncMock(side_effect=[
+            {"tracks": [row(i) for i in range(10)]},
+            {"tracks": [row(11)]}])
+        req = replace(self.request(), browse_leads=(
+            "Example Band", "TRACK 2 example band", "Track 11 Example Band"))
+        rows, _ = await self.gateway(search)._known(req, "", "")
+        self.assertEqual(len(rows), 11)
+        self.assertEqual(search.await_count, 2)
+        self.assertEqual(search.await_args.kwargs["q"], "Track 11 Example Band")
+
+    async def test_no_missing_lead_skips_lookup(self):
+        search = AsyncMock(return_value={"tracks": [row(2)]})
+        rows, _ = await self.gateway(search)._known(self.request(), "", "")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(search.await_count, 1)
