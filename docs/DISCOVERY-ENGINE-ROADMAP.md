@@ -322,3 +322,8 @@ Maintenance rule: update this roadmap after each meaningful merged implementatio
 4. Keep failing or incomplete changes in draft. Record commit IDs, actual CI results, blockers and the next concrete task here; do not mark a task complete solely because a file was committed.
 5. Escalate genuinely complex reasoning or multi-module regressions to a higher model when available; routine maintenance can continue on Instant when its available tools permit the action. Model choice does not change GitHub permissions or override safety restrictions.
 6. Leave production routing and existing working playback unchanged until the documented device, server and rollback gates are satisfied.
+
+### PR #74 conservative correction (2026-12-22)
+- [x] Draft branch commit `1f50d96b079540de24d4208c44e0bcbcd030061e`: require both explicit soundtrack release evidence and the catalog-supported normalized title/artist pair for candidate acceptance. Preserve the existing regression tests, exact-title collision handling, provider configuration and gateway routing.
+- [ ] [Catalog validation #50967919718](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/50967919718) started; review its final result before marking the correction validated. Keep PR #74 in draft; broader metadata-only browse and device acceptance are not implemented or validated.
+- [x] Ordinary repository code edits remain possible. The prior rejected gateway edit was not retried. The exact reason for that restriction remains unknown; model choice or encrypted/obfuscated source is not a remedy. Keep the repository readable and credentials protected.
