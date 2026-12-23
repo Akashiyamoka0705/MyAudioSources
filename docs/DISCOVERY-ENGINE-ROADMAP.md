@@ -441,3 +441,9 @@ Use Instant for routine work; ask owner before any higher reasoning effort. This
 - PR #87 post-merge runs 51181627539 and 51181627620 passed. Job 158077365308 emitted healthy/received at 2026-12-22T22:04:16.712947+00:00, ready revision 2, one record, verified, zero failures, refresh 1.036 seconds, verified-read age 418.134 seconds.
 - Watchdog interpretation contract: re-probe before action if evidence is older than 45 minutes; transport failure or unverified is not evidence of corruption; restored_previous requires investigation, not deletion; repeated failures or stale read require incident investigation; healthy does not prove newest remote revision. Never mutate snapshots based on telemetry alone. Scheduled ChatGPT prompt consumption remains unverified.
 - Next acceptance: controlled live restart, compare revision and record count before/after, confirm verified refresh and search. Local replica follows. No restart initiated by this documentation update.
+
+
+### Owner-confirmed live restart restoration
+
+- Owner confirmed clicking Render restart. Earlier PowerShell baseline ready revision 2, record_count 1, verified, zero failures, success 2026-12-23T01:01:42.709801+00:00. Post-restart owner output ready revision 2, record_count 1, verified, zero failures, attempt 2026-12-23T01:03:57.237525+00:00, success 2026-12-23T01:03:58.495772+00:00 (1.258247 seconds).
+- Owner-confirmed restart and endpoint restoration accepted; independent Render event logs, post-restart catalog search and watchdog observation remain pending. No claim of complete storage acceptance or local replication.
