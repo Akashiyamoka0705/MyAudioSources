@@ -434,3 +434,10 @@ Use Instant for routine work; ask owner before any higher reasoning effort. This
 - PR #86 post-merge catalog CI 51179922182 passed.
 - PR #87 merged c02d5c37fb8ae54738e49d9df4dfd3587421ccca after CI 51181356396 passed. Sanitized revision, record count, readiness, outcome, UTC attempt/success, verified-read age, successful refresh duration and failure count now included in evidence. No raw response or recovery mutations.
 - Pending live enhanced evidence and post-merge CI, scheduled watchdog consumption, live restart recovery and local replica. Verified-read age is not record age or proof of newest remote revision.
+
+
+### Enhanced live evidence accepted
+
+- PR #87 post-merge runs 51181627539 and 51181627620 passed. Job 158077365308 emitted healthy/received at 2026-12-22T22:04:16.712947+00:00, ready revision 2, one record, verified, zero failures, refresh 1.036 seconds, verified-read age 418.134 seconds.
+- Watchdog interpretation contract: re-probe before action if evidence is older than 45 minutes; transport failure or unverified is not evidence of corruption; restored_previous requires investigation, not deletion; repeated failures or stale read require incident investigation; healthy does not prove newest remote revision. Never mutate snapshots based on telemetry alone. Scheduled ChatGPT prompt consumption remains unverified.
+- Next acceptance: controlled live restart, compare revision and record count before/after, confirm verified refresh and search. Local replica follows. No restart initiated by this documentation update.
