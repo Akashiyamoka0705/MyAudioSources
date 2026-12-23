@@ -13,3 +13,8 @@ Google Drive remains the authoritative snapshot store; Render restores independe
 
 ## Pending decisions
 Qualify least-privilege snapshot retrieval, installed agent compatibility, local ACL audit and retention. No live changes or new credentials in this design.
+
+## Installed v0.3 source audit (owner supplied)
+Both Python files parsed successfully. Agent SHA256 f0806ec7f63e8eb5626b3d64308b59517e799917a52bd16c57be3e78a01a5d88; tray SHA256 a2e4507cb6cd245a2fd3630a8d851cfd64d83f96c848293d5946d71868047556. No literal authentication token observed. Source review only; no Windows execution or effective ACL verification.
+
+Agent uses environment token, fixed heartbeat URL, urllib default redirect handling, fixed temporary status filename, rotating logs and configurable polling. Tray supervises its own child but neither source enforces cross-process single-instance ownership. Tray starts child before window initialization. Root resolution alone does not verify reparse boundaries. Preserve current status schema and CLI. Prioritize singleton, redirect rejection, safe atomic writes and startup cleanup before enabling replication. Keep replica retrieval isolated and disabled by default; test offline and rollback behavior. Do not copy credentials or alter installed files during review.
