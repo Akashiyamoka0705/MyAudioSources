@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T06:07:19+00:00",
+  "generatedAt": "2026-12-24T00:48:59+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
@@ -9,7 +9,14 @@
       "fullName": "aiskendi/pencarimovie-server",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions BitChord, but acts primarily as a bridge rather than a native music-source add-on provider.",
+      "summary": "Acts as a self-hosted Telegram MTProto stream bridge and local file downloader rather than a direct ReChord or BitChord music-source add-on.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "nyxcatalyst/independent-bitchord-addon.",
+      "relevance": "relevant",
+      "risk": "elevated",
+      "summary": "An independent music addon explicitly designed for BitChord with manifest evidence, but missing a license and tests.",
       "recommendation": "manual_review"
     }
   ]
