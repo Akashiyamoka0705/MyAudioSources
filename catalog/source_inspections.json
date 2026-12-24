@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T00:48:58+00:00",
+  "generatedAt": "2026-12-24T06:10:14+00:00",
   "status": "completed",
   "inspectedCount": 2,
   "inspections": [
@@ -10,7 +10,7 @@
       "riskLevel": "review",
       "licenseSpdxId": "MIT",
       "fileCountInspected": 6,
-      "repositoryFileCount": 313,
+      "repositoryFileCount": 264,
       "hasTests": true,
       "hasManifestEvidence": true,
       "findings": [
