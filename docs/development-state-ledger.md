@@ -8,7 +8,7 @@ Refresh issue, PR, branch, CI and deployment evidence before each repair.
 | --- | --- | --- |
 | PR #91 / issues #89 #90 | Active diagnostic correction | Head 26bc55ce083255b68c49c889b73cec405476754a; CI 51699905333 passed; 2 ahead/1 behind at baseline. Verify current compatibility and live evidence. Preserve redirect refusal. |
 | PR #78 / issue #92 | Active diagnostic correction | Head ff907f74a583b3013c345d349c497d82076f2d92; CI 51087528706 passed; 2 ahead/29 behind. Reconcile before merge; underlying endpoint failure unresolved. |
-| PR #37 / issue #6 | Substantially superseded, open | CI 50836035194 passed; 1 ahead/82 behind. Main incorporates most added lines and newer classifications. Replacement public-source tests and Commons overload tests verified; confirm malformed Audius/Archive and unknown API error coverage before retirement. |
+| PR #37 / issue #6 | Superseded, closed | Remaining regression coverage merged via PR #93 at 0647473f07b4b9b85365a2ac904cbe749fa99ec0; CI 51813956571 passed 484 tests; post-merge CI 51815027118 passed. Issue #6 remains unresolved. |
 | PR #35 / issue #6 | Partially superseded, open | CI 50827856914 passed; 3 ahead/83 behind. Preserve newer adapter and private index budget; reconcile maintenance stop conditions, bounded diagnostic counters and tests. |
 | PR #88 | Parked | Documentation-only local replica design; native acceptance prerequisite. No PR CI returned. |
 | Issue #5 | Known monitoring incident | Schedule delivery gaps; independent local monitoring planned, not implemented. |
