@@ -14,6 +14,7 @@ from addon_server.audius_catalog import normalize_record, parse_snapshot, snapsh
 from addon_server.catalog_snapshot_store import CatalogSnapshotStore
 from audio_engine.core import Candidate, SearchRequest, match_score, media_qualification
 from audio_engine.wikimedia import WikimediaSourceAdapter
+from audio_engine.search_diagnostics import classify_search_error
 from audio_engine.openverse import OpenverseCatalog, OpenverseError
 from audio_engine.commons_index_leads import cc0_commons_leads
 from audio_engine.media_probe import probe_media_url_async
@@ -29,6 +30,7 @@ RECHECK_DAYS = 3
 DISCOVERY_QUERIES = ("Goldberg Variations", "Scott Joplin")
 MAX_NEW = 2
 MAX_AUTO_RECORDS = 12
+STOP_REASONS = frozenset({"rate_limited", "access_denied", "upstream_unavailable", "local_budget"})
 
 
 async def qualify(reference, expected_file, adapter, media_probe, range_probe, previous=None, lead=None):
@@ -89,6 +91,11 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
     rows={(row["source_id"],row["native_id"]):row for row in snapshot["records"]}
     cutoff=datetime.now(timezone.utc)-timedelta(days=RECHECK_DAYS)
     attempted=updated=skipped=0
+    stop_reason=None
+    recheck_reasons, discovery_search_reasons, discovery_rejection_reasons = {}, {}, {}
+
+    def count_reason(target, reason):
+        target[reason] = target.get(reason, 0) + 1
     adapter=adapter or WikimediaSourceAdapter()
     if adapter.source_id != "wikimedia-commons":
         raise RuntimeError("Only Wikimedia Commons qualifies for this writer")
@@ -111,8 +118,16 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
         attempted+=1
         try:
             row=await qualify(reference,expected_file,adapter,media_probe,range_probe,previous)
-        except Exception:
+        except Exception as exc:
             row=None  # transient upstream errors never overwrite known-good data
+            reason=classify_search_error(exc)
+            count_reason(recheck_reasons,reason)
+            if reason in STOP_REASONS:
+                stop_reason=reason
+                break
+        else:
+            if row is None:
+                count_reason(recheck_reasons,"qualification_rejected")
         if row is not None and row!=previous:
             rows[key]=row
             updated+=1
@@ -127,7 +142,7 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
     # If any native recheck failed, do not issue further optional requests.
     queries = ((DISCOVERY_QUERIES[datetime.now(timezone.utc).date().toordinal()%len(DISCOVERY_QUERIES)],)
                if lead_catalog is not None else DISCOVERY_QUERIES)
-    if len(rows)<MAX_AUTO_RECORDS and attempted<MAX_RECHECK and (lead_catalog is None or attempted==updated):
+    if stop_reason is None and len(rows)<MAX_AUTO_RECORDS and attempted<MAX_RECHECK and (lead_catalog is None or attempted==updated):
         for query in queries:
             if (discovery_attempted>=MAX_NEW or attempted+discovery_attempted>=MAX_RECHECK
                     or len(rows)>=MAX_AUTO_RECORDS):
@@ -143,15 +158,24 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
                          "openverse_http_503","openverse_http_error","openverse_timeout",
                          "openverse_request_failed","openverse_invalid_response","openverse_payload_too_large"}
                 discovery_status=str(exc) if str(exc) in allowed else "index_error"
+                reason=classify_search_error(exc)
+                count_reason(discovery_search_reasons,reason)
+                if reason in STOP_REASONS:
+                    stop_reason=reason
                 break
-            except Exception:
+            except Exception as exc:
                 discovery_search_errors+=1
+                reason=classify_search_error(exc)
+                count_reason(discovery_search_reasons,reason)
+                if reason in STOP_REASONS:
+                    stop_reason=reason
                 discovery_status="primary_lookup_failed" if lead_catalog is not None else "search_failed"
-                if lead_catalog is not None:
+                if lead_catalog is not None or stop_reason is not None:
                     break
                 continue
             if not isinstance(leads,list):
                 discovery_search_errors+=1
+                count_reason(discovery_search_reasons,"invalid_response")
                 discovery_status="invalid_leads"
                 continue
             discovery_status="leads_found" if leads else "no_qualified_leads"
@@ -174,18 +198,27 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
                 discovery_attempted+=1
                 try:
                     row=await qualify(reference,None,adapter,media_probe,range_probe,lead=lead)
-                except Exception:
+                except Exception as exc:
                     row=None
-                    if lead_catalog is not None:
+                    reason=classify_search_error(exc)
+                    count_reason(discovery_rejection_reasons,reason)
+                    if reason in STOP_REASONS:
+                        stop_reason=reason
+                    if lead_catalog is not None or stop_reason is not None:
                         discovery_rejected+=1
                         discovery_status="primary_qualification_failed"
                         break
+                else:
+                    if row is None:
+                        count_reason(discovery_rejection_reasons,"qualification_rejected")
                 if row is None:
                     discovery_rejected+=1
                     continue
                 rows[key]=row
                 discovery_added+=1
                 updated+=1
+            if stop_reason is not None:
+                break
     revision=receipt["revision"]
     if updated:
         new=snapshot_bytes(list(rows.values()),revision+1)
@@ -199,7 +232,11 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
             "unqualified":attempted-(updated-discovery_added),
             "discovery_attempted":discovery_attempted,"discovery_added":discovery_added,
             "discovery_rejected":discovery_rejected,"discovery_search_errors":discovery_search_errors,
-            "discovery_source":discovery_source,"discovery_status":discovery_status}
+            "discovery_source":discovery_source,"discovery_status":discovery_status,
+            "stop_reason":stop_reason,
+            "recheck_reasons":recheck_reasons,
+            "discovery_search_reasons":discovery_search_reasons,
+            "discovery_rejection_reasons":discovery_rejection_reasons}
 
 
 def main():
@@ -208,7 +245,7 @@ def main():
         result=asyncio.run(maintain(store,lead_catalog=OpenverseCatalog()))
         print(json.dumps(result))
         # A failed initial seed is visible to the watchdog; no false pass.
-        return int(result["unqualified"] > 0)
+        return int(result["unqualified"] > 0 or result["stop_reason"] is not None)
     except Exception as exc:
         print(json.dumps({"state":"failed","error_type":type(exc).__name__}))
         return 1
