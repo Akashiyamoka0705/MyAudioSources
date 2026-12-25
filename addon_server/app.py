@@ -509,9 +509,16 @@ async def initialize_provider_database():
     await _ensure_metrics_loaded()
 
 
+def _deployment_revision() -> str | None:
+    """Return only a validated Render Git revision, never arbitrary environment text."""
+    revision = os.environ.get("RENDER_GIT_COMMIT", "")
+    return revision.lower() if re.fullmatch(r"[0-9a-fA-F]{40}", revision) else None
+
+
 @app.get("/healthz")
 async def healthz():
-    return {"status": "ok", "service": "MyAudioSources ReChord Gateway"}
+    return {"status": "ok", "service": "MyAudioSources ReChord Gateway",
+            "deploymentRevision": _deployment_revision()}
 
 
 @app.get("/manifest.json")
@@ -648,6 +655,7 @@ async def status():
                          **({"redirectDiagnostic": exc.diagnostic} if isinstance(exc, _RefusedRedirect) else {})})
     database = getattr(app.state, "provider_database", _read_local_database())
     return {
+        "deploymentRevision": _deployment_revision(),
         "providers": rows,
         "providerHealth": {
             _metric_key(upstream): {
