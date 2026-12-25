@@ -108,11 +108,19 @@ jobs:
                   and primary_serein_ok
               )
 
-          unavailable_required = [
-              item for item in providers
-              if (item.get("provider"), item.get("instance")) in required_instances
-              and not manifest_available(item)
-          ]
+          available_instances = {
+              (item.get("provider"), item.get("instance"))
+              for item in providers if manifest_available(item)
+          }
+          if payload.get("sereinSharedEndpoint") is True and primary_serein_ok:
+              available_instances.add(("serein", "alternate"))
+          unavailable_required = sorted(required_instances - available_instances)
+
+          for item in providers:
+              if (item.get("provider") == "serein"
+                      and item.get("manifestErrorCode") in ("upstream_http_401", "upstream_http_403")):
+                  print("::warning::Serein authorization may have expired or been revoked. Verify the private add-on URL in the official portal; renew if necessary, update GitHub Secrets and Render, redeploy and retest.")
+
           unavailable_optional = [
               item for item in providers
               if (item.get("provider"), item.get("instance")) not in required_instances
@@ -128,8 +136,8 @@ jobs:
 
           if unavailable_required:
               names = ", ".join(
-                  str(item.get("provider")) + "." + str(item.get("instance"))
-                  for item in unavailable_required
+                  provider + "." + instance
+                  for provider, instance in unavailable_required
               )
               print("::error::Required provider manifest check failed for: " + names)
               raise SystemExit(1)

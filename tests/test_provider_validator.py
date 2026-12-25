@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from scripts.provider_validator import (
     ValidationError, validate_target, validate_one, fetch_json, assert_public_dns,
-    has_required_failures
+    has_required_failures, diagnostic_line
 )
 
 
@@ -26,13 +26,19 @@ class ProviderValidatorTests(unittest.TestCase):
         self.assertIn(("Muzo", "rechord"), pairs)
         self.assertIn(("Serein", "bitchord"), pairs)
         self.assertIn(("Muzo", "bitchord"), pairs)
+        serein = [item for item in targets if item["candidate"].startswith("Serein ")]
+        self.assertEqual(len(serein), 4)
+        self.assertEqual({(item["client"], item["manifestUrlEnv"]) for item in serein},
+                         {(client, env) for client in ("rechord", "bitchord")
+                          for env in ("SEREIN_ADDON_URL", "SEREIN_ALT_ADDON_URL")})
+        self.assertTrue(all(item["allowedHost"] == "addon.serein.gaury.dev" for item in serein))
         rechord = [item for item in targets if item["client"] == "rechord"]
         self.assertEqual(len(rechord), 3)
         self.assertTrue(all(item.get("streamTrackId") for item in rechord
                             if "alternate" not in item["candidate"].lower()))
         self.assertEqual(
             {item["allowedHost"] for item in rechord},
-            {"serein-alt.gaury.dev", "serein.gaury.dev", "bitchord-addon.kouzu.in"},
+            {"addon.serein.gaury.dev", "bitchord-addon.kouzu.in"},
         )
 
     def test_optional_diagnostic_failure_does_not_fail_required_gate(self):
@@ -41,6 +47,22 @@ class ProviderValidatorTests(unittest.TestCase):
         self.assertFalse(has_required_failures(targets, results))
         results[1] = {"status": "failed"}
         self.assertTrue(has_required_failures(targets, results))
+
+    def test_diagnostic_line_uses_only_approved_fields(self):
+        target = self.target(candidate="private-token", required=False)
+        result = {"status": "failed", "checks": {"manifest": "passed"},
+                  "error": "http_503", "evidence": ["private-token"]}
+        line = diagnostic_line(2, target, result)
+        self.assertEqual(line, "Provider validation: target=2 client=rechord required=false status=failed manifest=passed search=not_run stream=not_run error=http_503")
+        self.assertNotIn("private-token", line)
+
+    def test_diagnostic_line_redacts_unrecognized_values(self):
+        secret = "https://example.com/private-token"
+        line = diagnostic_line(1, {"client": secret}, {
+            "status": secret, "checks": {"manifest": secret}, "error": secret})
+        self.assertNotIn(secret, line)
+        self.assertIn("error=unclassified", line)
+        self.assertIn("client=unknown", line)
 
     def test_required_flag_must_be_boolean(self):
         with self.assertRaisesRegex(ValidationError, "required_must_be_boolean"):
