@@ -41,9 +41,21 @@ jobs:
               return None
           expected = safe_revision(os.environ.get("GITHUB_SHA")) if os.environ.get("GITHUB_EVENT_NAME") == "push" else None
           url = os.environ["GATEWAY_STATUS_URL"]
+          health_url = url.rsplit("/", 1)[0] + "/healthz"
+          if os.environ.get("GITHUB_EVENT_NAME") == "push" and expected is None:
+              raise SystemExit("Expected deployment revision unavailable")
           last_error = "not_checked"
           for attempt in range(12):
               try:
+                  # Poll the lightweight health route before contacting provider manifests.
+                  if expected:
+                      with urllib.request.urlopen(health_url, timeout=30) as response:
+                          health = json.loads(response.read(16 * 1024))
+                      if safe_revision(health.get("deploymentRevision")) != expected:
+                          last_error = "deployment_revision_unverified"
+                          if attempt < 11:
+                              time.sleep(15)
+                          continue
                   request = urllib.request.Request(
                       url,
                       headers={"Accept": "application/json", "User-Agent": "MyAudioSources-SmokeCheck/1.0"},
