@@ -92,6 +92,10 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
     cutoff=datetime.now(timezone.utc)-timedelta(days=RECHECK_DAYS)
     attempted=updated=skipped=0
     stop_reason=None
+    recheck_reasons, discovery_search_reasons, discovery_rejection_reasons = {}, {}, {}
+
+    def count_reason(target, reason):
+        target[reason] = target.get(reason, 0) + 1
     adapter=adapter or WikimediaSourceAdapter()
     if adapter.source_id != "wikimedia-commons":
         raise RuntimeError("Only Wikimedia Commons qualifies for this writer")
@@ -117,9 +121,13 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
         except Exception as exc:
             row=None  # transient upstream errors never overwrite known-good data
             reason=classify_search_error(exc)
+            count_reason(recheck_reasons,reason)
             if reason in STOP_REASONS:
                 stop_reason=reason
                 break
+        else:
+            if row is None:
+                count_reason(recheck_reasons,"qualification_rejected")
         if row is not None and row!=previous:
             rows[key]=row
             updated+=1
@@ -151,12 +159,14 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
                          "openverse_request_failed","openverse_invalid_response","openverse_payload_too_large"}
                 discovery_status=str(exc) if str(exc) in allowed else "index_error"
                 reason=classify_search_error(exc)
+                count_reason(discovery_search_reasons,reason)
                 if reason in STOP_REASONS:
                     stop_reason=reason
                 break
             except Exception as exc:
                 discovery_search_errors+=1
                 reason=classify_search_error(exc)
+                count_reason(discovery_search_reasons,reason)
                 if reason in STOP_REASONS:
                     stop_reason=reason
                 discovery_status="primary_lookup_failed" if lead_catalog is not None else "search_failed"
@@ -165,6 +175,7 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
                 continue
             if not isinstance(leads,list):
                 discovery_search_errors+=1
+                count_reason(discovery_search_reasons,"invalid_response")
                 discovery_status="invalid_leads"
                 continue
             discovery_status="leads_found" if leads else "no_qualified_leads"
@@ -190,12 +201,16 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
                 except Exception as exc:
                     row=None
                     reason=classify_search_error(exc)
+                    count_reason(discovery_rejection_reasons,reason)
                     if reason in STOP_REASONS:
                         stop_reason=reason
                     if lead_catalog is not None or stop_reason is not None:
                         discovery_rejected+=1
                         discovery_status="primary_qualification_failed"
                         break
+                else:
+                    if row is None:
+                        count_reason(discovery_rejection_reasons,"qualification_rejected")
                 if row is None:
                     discovery_rejected+=1
                     continue
@@ -218,7 +233,10 @@ async def maintain(store, *, adapter=None, lead_catalog=None, media_probe=probe_
             "discovery_attempted":discovery_attempted,"discovery_added":discovery_added,
             "discovery_rejected":discovery_rejected,"discovery_search_errors":discovery_search_errors,
             "discovery_source":discovery_source,"discovery_status":discovery_status,
-            "stop_reason":stop_reason}
+            "stop_reason":stop_reason,
+            "recheck_reasons":recheck_reasons,
+            "discovery_search_reasons":discovery_search_reasons,
+            "discovery_rejection_reasons":discovery_rejection_reasons}
 
 
 def main():
