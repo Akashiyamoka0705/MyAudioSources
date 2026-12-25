@@ -310,6 +310,16 @@ def _base_from_manifest(raw: str, provider: str, instance: str,
     return Upstream(provider, instance, base, parsed.hostname.lower())
 
 
+def _serein_shared_endpoint() -> bool:
+    """Report equality only for two independently policy-validated URLs."""
+    try:
+        primary = _base_from_manifest(os.environ.get("SEREIN_ADDON_URL", ""), "serein", "primary")
+        alternate = _base_from_manifest(os.environ.get("SEREIN_ALT_ADDON_URL", ""), "serein", "alternate")
+        return primary.base_url == alternate.base_url
+    except ValueError:
+        return False
+
+
 def configured_upstreams() -> list[Upstream]:
     """Read private manifest URLs from runtime environment; never return them in API output."""
     result = []
@@ -655,6 +665,7 @@ async def status():
     return {
         "deploymentRevision": _deployment_revision(),
         "providers": rows,
+        "sereinSharedEndpoint": _serein_shared_endpoint(),
         "providerHealth": {
             _metric_key(upstream): {
                 "state": "cooldown" if _is_provider_cooling_down(upstream) else
