@@ -4,6 +4,31 @@ from unittest.mock import AsyncMock, patch
 from addon_server import app as gateway
 
 
+class SharedSereinHostTests(unittest.TestCase):
+    def test_shared_host_accepts_both_instances_and_deduplicates(self):
+        url = "https://addon.serein.gaury.dev/addon/ephemera/test-token/manifest.json"
+        for instance in ("primary", "alternate"):
+            upstream = gateway._base_from_manifest(url, "serein", instance)
+            self.assertEqual(upstream.instance, instance)
+        with patch.dict("os.environ", {"SEREIN_ADDON_URL": url,
+                                      "SEREIN_ALT_ADDON_URL": url}, clear=True):
+            upstreams = gateway.configured_upstreams()
+        self.assertEqual(len(upstreams), 1)
+        self.assertEqual(upstreams[0].instance, "primary")
+
+    def test_shared_host_does_not_allow_unapproved_variants(self):
+        for url in (
+            "https://addon.serein.gaury.dev.example.com/manifest.json",
+            "http://addon.serein.gaury.dev/manifest.json",
+            "https://addon.serein.gaury.dev/manifest.json?token=test",
+            "https://addon.serein.gaury.dev:8443/manifest.json",
+        ):
+            for instance in ("primary", "alternate"):
+                with self.subTest(url=url, instance=instance):
+                    with self.assertRaises(ValueError):
+                        gateway._base_from_manifest(url, "serein", instance)
+
+
 class OrderedProviderFallbackTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.serein = gateway._base_from_manifest(
