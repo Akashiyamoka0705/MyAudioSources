@@ -16,6 +16,19 @@ class SharedSereinHostTests(unittest.TestCase):
         self.assertEqual(len(upstreams), 1)
         self.assertEqual(upstreams[0].instance, "primary")
 
+    def test_shared_endpoint_indicator_requires_two_valid_equal_urls(self):
+        url = "https://addon.serein.gaury.dev/addon/ephemera/test-token/manifest.json"
+        for alternate, expected in (
+            (url, True),
+            ("", False),
+            (url.replace("test-token", "different-token"), False),
+            (url.replace("https:", "http:"), False),
+        ):
+            with self.subTest(expected=expected):
+                with patch.dict("os.environ", {"SEREIN_ADDON_URL": url,
+                                              "SEREIN_ALT_ADDON_URL": alternate}, clear=True):
+                    self.assertIs(gateway._serein_shared_endpoint(), expected)
+
     def test_shared_host_does_not_allow_unapproved_variants(self):
         for url in (
             "https://addon.serein.gaury.dev.example.com/manifest.json",
