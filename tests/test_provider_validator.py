@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from scripts.provider_validator import (
     ValidationError, validate_target, validate_one, fetch_json, assert_public_dns,
-    has_required_failures
+    has_required_failures, diagnostic_line
 )
 
 
@@ -47,6 +47,22 @@ class ProviderValidatorTests(unittest.TestCase):
         self.assertFalse(has_required_failures(targets, results))
         results[1] = {"status": "failed"}
         self.assertTrue(has_required_failures(targets, results))
+
+    def test_diagnostic_line_uses_only_approved_fields(self):
+        target = self.target(candidate="private-token", required=False)
+        result = {"status": "failed", "checks": {"manifest": "passed"},
+                  "error": "http_503", "evidence": ["private-token"]}
+        line = diagnostic_line(2, target, result)
+        self.assertEqual(line, "Provider validation: target=2 client=rechord required=false status=failed manifest=passed search=not_run stream=not_run error=http_503")
+        self.assertNotIn("private-token", line)
+
+    def test_diagnostic_line_redacts_unrecognized_values(self):
+        secret = "https://example.com/private-token"
+        line = diagnostic_line(1, {"client": secret}, {
+            "status": secret, "checks": {"manifest": secret}, "error": secret})
+        self.assertNotIn(secret, line)
+        self.assertIn("error=unclassified", line)
+        self.assertIn("client=unknown", line)
 
     def test_required_flag_must_be_boolean(self):
         with self.assertRaisesRegex(ValidationError, "required_must_be_boolean"):
