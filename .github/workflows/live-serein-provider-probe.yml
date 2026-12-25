@@ -84,7 +84,9 @@ jobs:
               if (provider, instance) not in configured:
                   outcomes.append({
                       "providerInstance": provider + "." + instance,
-                      "searchOutcome": "not_configured",
+                      "searchOutcome": ("shared_endpoint" if instance == "alternate"
+                                        and status.get("sereinSharedEndpoint") is True
+                                        and ("serein", "primary") in configured else "not_configured"),
                       "streamOutcome": "not_attempted",
                       "transportOutcome": "not_attempted",
                   })
@@ -257,7 +259,7 @@ jobs:
               "providerStatusSnapshotAfter": provider_status_snapshot_after,
               "providerOutcomes": outcomes,
               "muzoProbed": False,
-              "note": "Both configured Serein instances are probed independently on every monitor run, even when the primary succeeds. This is diagnostic-only and does not change production routing priority (primary first, alternate fallback). The run passes if either instance completes search, stream resolution, and bounded transport inspection. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
+              "note": "Distinct configured Serein instances are probed independently; a policy-validated shared alternate is not probed twice. This is diagnostic-only and does not change production routing priority (primary first, alternate fallback). The run passes if either instance completes search, stream resolution, and bounded transport inspection. Muzo is excluded to avoid spending provider search credits. DASH/HLS manifest delivery is reported separately; DASH segment probes request at most 8 KiB each from initialization and first media segments. Bounded media-byte checks do not prove ReChord playback or timeline seeking."
           }
           with open("live-provider-probe.json", "w", encoding="utf-8") as f:
               json.dump(result, f, indent=2)
