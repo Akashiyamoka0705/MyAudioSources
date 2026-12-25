@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T06:10:14+00:00",
+  "generatedAt": "2026-12-25T06:12:54+00:00",
   "status": "completed",
-  "inspectedCount": 2,
+  "inspectedCount": 4,
   "inspections": [
     {
       "fullName": "aiskendi/pencarimovie-server",
@@ -18,6 +18,42 @@
           "code": "no_static_flags",
           "severity": "review",
           "detail": "No configured static indicators were found; this is not a security or compatibility certification."
+        }
+      ],
+      "reviewState": "not_approved"
+    },
+    {
+      "fullName": "Unknown2077/bitchord-flac-addon",
+      "inspectionStatus": "completed",
+      "riskLevel": "review",
+      "licenseSpdxId": "GPL-3.0",
+      "fileCountInspected": 6,
+      "repositoryFileCount": 23,
+      "hasTests": true,
+      "hasManifestEvidence": true,
+      "findings": [
+        {
+          "code": "preview_audio_only_signal",
+          "severity": "review",
+          "detail": "Inspected text indicates preview MP3 playback; do not classify it as full-track or lossless service."
+        }
+      ],
+      "reviewState": "not_approved"
+    },
+    {
+      "fullName": "nyxcatalyst/synergy",
+      "inspectionStatus": "completed",
+      "riskLevel": "elevated",
+      "licenseSpdxId": null,
+      "fileCountInspected": 6,
+      "repositoryFileCount": 12,
+      "hasTests": true,
+      "hasManifestEvidence": true,
+      "findings": [
+        {
+          "code": "license_not_found",
+          "severity": "elevated",
+          "detail": "No repository license identifier or common LICENSE file was found."
         }
       ],
       "reviewState": "not_approved"
