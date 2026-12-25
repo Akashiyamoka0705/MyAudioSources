@@ -26,13 +26,19 @@ class ProviderValidatorTests(unittest.TestCase):
         self.assertIn(("Muzo", "rechord"), pairs)
         self.assertIn(("Serein", "bitchord"), pairs)
         self.assertIn(("Muzo", "bitchord"), pairs)
+        serein = [item for item in targets if item["candidate"].startswith("Serein ")]
+        self.assertEqual(len(serein), 4)
+        self.assertEqual({(item["client"], item["manifestUrlEnv"]) for item in serein},
+                         {(client, env) for client in ("rechord", "bitchord")
+                          for env in ("SEREIN_ADDON_URL", "SEREIN_ALT_ADDON_URL")})
+        self.assertTrue(all(item["allowedHost"] == "addon.serein.gaury.dev" for item in serein))
         rechord = [item for item in targets if item["client"] == "rechord"]
         self.assertEqual(len(rechord), 3)
         self.assertTrue(all(item.get("streamTrackId") for item in rechord
                             if "alternate" not in item["candidate"].lower()))
         self.assertEqual(
             {item["allowedHost"] for item in rechord},
-            {"serein-alt.gaury.dev", "serein.gaury.dev", "bitchord-addon.kouzu.in"},
+            {"addon.serein.gaury.dev", "bitchord-addon.kouzu.in"},
         )
 
     def test_optional_diagnostic_failure_does_not_fail_required_gate(self):
