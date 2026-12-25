@@ -1,9 +1,30 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T06:12:55+00:00",
+  "generatedAt": "2026-12-25T23:32:42+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
-  "status": "unavailable",
-  "assessments": [],
-  "reason": "provider_service_error"
+  "status": "completed",
+  "assessments": [
+    {
+      "fullName": "aiskendi/pencarimovie-server",
+      "relevance": "uncertain",
+      "risk": "review",
+      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions BitChord, but acts primarily as a bridge and downloader rather than a dedicated music search and stream resolution provider.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "Unknown2077/bitchord-flac-addon",
+      "relevance": "relevant",
+      "risk": "review",
+      "summary": "Self-hosted Cloudflare Worker addon for BitChord designed for streaming audio, featuring manifest evidence and tests, with a review-level risk flag.",
+      "recommendation": "manual_review"
+    },
+    {
+      "fullName": "nyxcatalyst/synergy",
+      "relevance": "relevant",
+      "risk": "elevated",
+      "summary": "BitChord and Eclipse addon for streaming music via Cloudflare Workers or Node.js, exhibiting an elevated risk flag due to a missing license.",
+      "recommendation": "manual_review"
+    }
+  ]
 }
