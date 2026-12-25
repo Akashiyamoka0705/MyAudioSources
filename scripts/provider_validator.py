@@ -241,6 +241,38 @@ def has_required_failures(targets, results):
                for target, result in zip(targets, results))
 
 
+def diagnostic_line(index, target, result):
+    """Emit only fixed labels, target ordinal and recognized outcome codes."""
+    checks = result.get("checks", {})
+    def safe(value, allowed, default):
+        return value if isinstance(value, str) and value in allowed else default
+    error = result.get("error")
+    known_errors = {
+        "network_or_timeout", "dns_resolution_failed", "dns_no_addresses",
+        "non_public_dns_address_refused", "redirect_refused",
+        "response_not_json_content_type", "response_too_large", "invalid_json",
+        "json_root_must_be_object", "required_secret_not_configured",
+        "secret_manifest_url_failed_host_or_path_policy",
+        "search_returned_no_stream_test_track", "unexpected_http_status",
+    }
+    if error is None:
+        code = "none"
+    elif isinstance(error, str) and (error in known_errors or re.fullmatch(r"http_[1-5][0-9]{2}", error)):
+        code = error
+    else:
+        code = "unclassified"
+    fields = [
+        f"target={index}",
+        "client=" + safe(target.get("client"), CLIENTS, "unknown"),
+        "required=" + ("true" if target.get("required", True) else "false"),
+        "status=" + safe(result.get("status"), ("passed", "failed", "partial", "skipped"), "unknown"),
+    ]
+    for stage in ("manifest", "search", "stream"):
+        fields.append(stage + "=" + safe(checks.get(stage), ("passed", "miss", "not_configured"), "not_run"))
+    fields.append("error=" + code)
+    return "Provider validation: " + " ".join(fields)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="contact only explicitly allowlisted targets")
@@ -267,6 +299,8 @@ def main():
     passed = sum(r["status"] == "passed" for r in results)
     skipped = sum(r["status"] == "skipped" for r in results)
     print(f"Validation report written: {len(results)} target(s), {passed} fully passed, {skipped} skipped (secret not configured). No add-on code executed.")
+    for index, (target, result) in enumerate(zip(targets, results), 1):
+        print(diagnostic_line(index, target, result))
     if has_required_failures(targets, results):
         return 1
     return 0
