@@ -192,5 +192,39 @@ class SereinFailoverTests(unittest.IsolatedAsyncioTestCase):
         get_json.assert_awaited_once()
 
 
+
+
+class RedirectDiagnosticTests(unittest.TestCase):
+    def test_bounded_classification(self):
+        from urllib.error import HTTPError
+        from addon_server.app import _redirect_diagnostic
+        source = "https://serein.gaury.dev/private-secret/manifest.json"
+        for location, expected, secure in (
+            ("/login?secret=private-secret", "same_host", True),
+            ("https://serein-alt.gaury.dev/private-secret", "approved_provider_host", True),
+            ("https://private-secret.example/path", "unapproved_host", True),
+            ("http://serein.gaury.dev/login", "same_host", False),
+            ("https://user:private-secret@serein.gaury.dev/", "invalid", True),
+            ("", "invalid", False),
+        ):
+            with self.subTest(expected=expected, secure=secure):
+                exc = HTTPError(source, 302, "Found", {"Location": location}, None)
+                self.assertEqual(_redirect_diagnostic(source, exc),
+                                 {"status": 302, "destination": expected, "https": secure})
+
+    def test_redirect_remains_refused(self):
+        from urllib.error import HTTPError
+        from addon_server.app import _get_json_sync, _safe_upstream_error_code, _RefusedRedirect
+        source = "https://serein.gaury.dev/private-secret/manifest.json"
+        with patch("addon_server.app.urllib.request.build_opener") as build:
+            build.return_value.open.side_effect = HTTPError(
+                source, 307, "Redirect", {"Location": "/login"}, None)
+            with self.assertRaises(_RefusedRedirect) as caught:
+                _get_json_sync(source)
+            self.assertEqual(_safe_upstream_error_code(caught.exception), "upstream_redirect_refused")
+            self.assertEqual(caught.exception.diagnostic["status"], 307)
+            self.assertEqual(build.return_value.open.call_count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
