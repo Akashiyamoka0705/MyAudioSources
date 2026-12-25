@@ -6,7 +6,7 @@ Refresh issue, PR, branch, CI and deployment evidence before each repair.
 
 | Work | State | Evidence / next action |
 | --- | --- | --- |
-| PR #91 / issues #89 #90 | Active diagnostic correction | Head 26bc55ce083255b68c49c889b73cec405476754a; CI 51699905333 passed; 2 ahead/1 behind at baseline. Verify current compatibility and live evidence. Preserve redirect refusal. |
+| PR #91 / issues #89 #90 | Superseded, closed; incidents open | PR #95 merged at 913b50e910448cad3b0480a0ab1b041a7c90a5dd; PR #96 merged at 8d29a8dd5f4eeff07da25262c179857b2f4355dd. Post-merge CI 51859516718 passed 491 tests. Live smoke 51859516682 verified exact deployed revision and both Serein manifests HTTP 308 to unapproved HTTPS hosts. Redirect refusal preserved; destination identity and recovery unverified. |
 | PR #78 / issue #92 | Active diagnostic correction | Head ff907f74a583b3013c345d349c497d82076f2d92; CI 51087528706 passed; 2 ahead/29 behind. Reconcile before merge; underlying endpoint failure unresolved. |
 | PR #37 / issue #6 | Superseded, closed | Remaining regression coverage merged via PR #93 at 0647473f07b4b9b85365a2ac904cbe749fa99ec0; CI 51813956571 passed 484 tests; post-merge CI 51815027118 passed. Issue #6 remains unresolved. |
 | PR #35 / issue #6 | Superseded, closed | Reconciled PR #94 merged at 70668a3d8656c255fded6343cdcb3550a4d753cc; CI 51821608093 passed 487 tests; live qualification 51849156556 passed; post-merge CI 51849263609 and private snapshot validation 51849263602 passed. Issue #6 remains unresolved; production deployment unverified. |
