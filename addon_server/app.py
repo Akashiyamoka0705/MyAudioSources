@@ -386,6 +386,35 @@ class _PinnedHTTPSHandler(urllib.request.HTTPSHandler):
         return self.do_open(_PinnedHTTPSConnection, req)
 
 
+def _redirect_diagnostic(url: str, exc: urllib.error.HTTPError) -> dict:
+    """Classify a refused redirect without exposing any destination text."""
+    result = {"status": exc.code, "destination": "invalid", "https": False}
+    try:
+        location = exc.headers.get("Location", "") if exc.headers else ""
+        if not location or len(location) > 8192 or any(ord(c) < 32 for c in location):
+            return result
+        source = urllib.parse.urlsplit(url)
+        target = urllib.parse.urlsplit(urllib.parse.urljoin(url, location))
+        result["https"] = target.scheme == "https"
+        if not target.hostname or target.username or target.password or target.port not in (None, 443):
+            return result
+        if target.hostname == source.hostname:
+            result["destination"] = "same_host"
+        elif any(source.hostname in hosts and target.hostname in hosts for hosts in ALLOWED_HOSTS.values()):
+            result["destination"] = "approved_provider_host"
+        else:
+            result["destination"] = "unapproved_host"
+    except (ValueError, TypeError):
+        pass
+    return result
+
+
+class _RefusedRedirect(ValueError):
+    def __init__(self, diagnostic: dict):
+        super().__init__("upstream_redirect_refused")
+        self.diagnostic = diagnostic
+
+
 class _NoRedirects(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -409,7 +438,7 @@ def _get_json_sync(url: str, params: dict[str, str] | None = None) -> dict[str, 
             body = response.read(MAX_JSON_BYTES + 1)
     except urllib.error.HTTPError as exc:
         if exc.code in (301, 302, 303, 307, 308):
-            raise ValueError("upstream_redirect_refused") from exc
+            raise _RefusedRedirect(_redirect_diagnostic(url, exc)) from exc
         raise ValueError(f"upstream_http_{exc.code}") from exc
     except urllib.error.URLError as exc:
         # urllib wraps socket/TLS failures in URLError. Preserve only a
@@ -615,7 +644,8 @@ async def status():
             # private manifest paths, response bodies, or credentials.
             rows.append({"provider": upstream.provider, "instance": upstream.instance,
                          "host": upstream.host, "manifest": "unavailable",
-                         "manifestErrorCode": _safe_upstream_error_code(exc)})
+                         "manifestErrorCode": _safe_upstream_error_code(exc),
+                         **({"redirectDiagnostic": exc.diagnostic} if isinstance(exc, _RefusedRedirect) else {})})
     database = getattr(app.state, "provider_database", _read_local_database())
     return {
         "providers": rows,
