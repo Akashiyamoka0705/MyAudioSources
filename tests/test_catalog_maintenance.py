@@ -78,6 +78,7 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["discovery_attempted"],2)
         self.assertEqual(result["discovery_added"],1)
         self.assertEqual(result["discovery_rejected"],1)
+        self.assertEqual(result["discovery_rejection_reasons"],{"qualification_rejected":1})
         self.assertEqual(result["unqualified"],0)
         data,_=self.store.latest()
         rows=parse_snapshot(data)["records"]
@@ -170,6 +171,8 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
                               media_probe=AsyncMock(return_value=PROBE),
                               range_probe=AsyncMock(return_value={"status":"range_supported"}))
         self.assertEqual(result["discovery_status"],"openverse_http_429")
+        self.assertEqual(result["stop_reason"],"rate_limited")
+        self.assertEqual(result["discovery_search_reasons"],{"rate_limited":1})
         self.assertEqual(result["record_count"],1)
         self.assertEqual(result["discovery_search_errors"],1)
         source.search.assert_not_awaited()
@@ -216,3 +219,48 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
             fake=type("Store",(),{"latest":lambda self:(original,{"revision":1,"sha256":"old","recovered_previous":True})})()
             runtime.restore_once(fake)
         self.assertEqual(runtime.status["revision"],2)
+
+
+    async def test_native_throttle_preserves_snapshot_and_stops_requests(self):
+        from datetime import datetime, timezone, timedelta
+        old=(datetime.now(timezone.utc)-timedelta(days=4)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.store.bootstrap()
+        self.store.publish(snapshot_bytes([dict(source_id="wikimedia-commons",native_id="123",
+            title="Test Aria",artist="Test Artist",state="server_qualified",updated_at=old,
+            server_verified_at=old,permitted_access=True,identity="metadata_matched",
+            integrity="verified_flac",codec="flac",sample_rate=96000,bit_depth=24,channels=2,
+            duration_seconds=180,range_support="range_supported")],2))
+        before=self.store.latest()[0]
+        source=Adapter()
+        request=httpx.Request("GET","https://example.org/private-token")
+        source.lookup_public_track=AsyncMock(side_effect=httpx.HTTPStatusError(
+            "private-token",request=request,response=httpx.Response(429,request=request)))
+        source.search=AsyncMock()
+        result=await maintain(self.store,adapter=source)
+        source.lookup_public_track.assert_awaited_once()
+        source.search.assert_not_awaited()
+        self.assertEqual(result["stop_reason"],"rate_limited")
+        self.assertEqual(result["recheck_reasons"],{"rate_limited":1})
+        self.assertEqual(self.store.latest()[0],before)
+        self.assertNotIn("private-token",json.dumps(result))
+
+    async def test_search_access_denial_stops_second_topic(self):
+        source=Adapter()
+        request=httpx.Request("GET","https://example.org/private-token")
+        source.search=AsyncMock(side_effect=httpx.HTTPStatusError(
+            "private-token",request=request,response=httpx.Response(403,request=request)))
+        result=await maintain(self.store,adapter=source,media_probe=AsyncMock(return_value=PROBE),
+                              range_probe=AsyncMock(return_value={"status":"range_supported"}))
+        source.search.assert_awaited_once()
+        self.assertEqual(result["stop_reason"],"access_denied")
+        self.assertEqual(result["discovery_search_reasons"],{"access_denied":1})
+        self.assertEqual(result["record_count"],1)
+        self.assertNotIn("private-token",json.dumps(result))
+
+    async def test_unexpected_recheck_error_is_sanitized(self):
+        source=Adapter()
+        source.lookup_public_track=AsyncMock(side_effect=RuntimeError("private-token"))
+        result=await maintain(self.store,adapter=source)
+        self.assertEqual(result["recheck_reasons"],{"internal_error":1})
+        self.assertIsNone(result["stop_reason"])
+        self.assertNotIn("private-token",json.dumps(result))
