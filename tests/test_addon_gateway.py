@@ -224,5 +224,27 @@ class RedirectDiagnosticTests(unittest.TestCase):
             self.assertEqual(build.return_value.open.call_count, 1)
 
 
+class DeploymentRevisionTests(unittest.TestCase):
+    def test_revision_accepts_only_full_hex_sha(self):
+        from addon_server.app import _deployment_revision
+        for value, expected in (
+            ("A" * 40, "a" * 40),
+            ("", None),
+            ("a" * 39, None),
+            ("a" * 41, None),
+            ("g" * 40, None),
+            ("private-token", None),
+            ("a" * 40 + "\n", None),
+        ):
+            with self.subTest(value=value):
+                with patch.dict("os.environ", {"RENDER_GIT_COMMIT": value}):
+                    self.assertEqual(_deployment_revision(), expected)
+
+    def test_missing_revision_is_unknown(self):
+        from addon_server.app import _deployment_revision
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertIsNone(_deployment_revision())
+
+
 if __name__ == "__main__":
     unittest.main()
