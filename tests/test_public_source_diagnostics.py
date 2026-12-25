@@ -4,9 +4,10 @@ import httpx
 
 from audio_engine.audius import AudiusSourceAdapter
 from audio_engine.core import SearchRequest
+from audio_engine.internet_archive import InternetArchiveSourceAdapter
 from audio_engine.registry import SourceRegistry
 from audio_engine.search_diagnostics import classify_search_error, public_source_search
-from audio_engine.wikimedia import WikimediaSourceAdapter
+from audio_engine.wikimedia import WikimediaSourceAdapter, _SearchCooldown
 
 
 class Gate:
@@ -52,3 +53,28 @@ class PublicSourceDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
     def test_timeout_and_arbitrary_message_are_distinct(self):
         self.assertEqual(classify_search_error(TimeoutError("secret")), "timeout")
         self.assertEqual(classify_search_error(RuntimeError("openverse_http_429")), "internal_error")
+
+    async def test_unknown_wikimedia_api_error(self):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(
+            lambda req: httpx.Response(200, json={"error": {"code": "unknown", "info": "private-marker"}})
+        )) as client:
+            registry = SourceRegistry()
+            registry.register(WikimediaSourceAdapter(client, Gate(), search_cooldown=_SearchCooldown()))
+            result = await registry.find_best_audio(SearchRequest("song", browse=True))
+        report = result["discoveryReport"]
+        self.assertEqual(report["sourceSearch"][0]["failureCode"], "api_error")
+        self.assertNotIn("private-marker", str(report))
+
+    async def test_malformed_response_is_not_empty_catalog(self):
+        for adapter in (AudiusSourceAdapter, InternetArchiveSourceAdapter):
+            with self.subTest(adapter=adapter.__name__):
+                async with httpx.AsyncClient(transport=httpx.MockTransport(
+                    lambda req: httpx.Response(200, json={"unexpected": "private-marker"})
+                )) as client:
+                    registry = SourceRegistry()
+                    registry.register(adapter(client))
+                    result = await registry.find_best_audio(SearchRequest("song", browse=True))
+                report = result["discoveryReport"]
+                self.assertEqual(report["pipelineStatus"], "failed")
+                self.assertEqual(report["sourceSearch"][0]["failureCode"], "invalid_response")
+                self.assertNotIn("private-marker", str(report))
