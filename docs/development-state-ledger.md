@@ -6,8 +6,8 @@ Refresh issue, PR, branch, CI and deployment evidence before each repair.
 
 | Work | State | Evidence / next action |
 | --- | --- | --- |
-| PR #91 / issues #89 #90 | Superseded, closed; incidents open | PR #95 merged at 913b50e910448cad3b0480a0ab1b041a7c90a5dd; PR #96 merged at 8d29a8dd5f4eeff07da25262c179857b2f4355dd. Post-merge CI 51859516718 passed 491 tests. Live smoke 51859516682 verified exact deployed revision and both Serein manifests HTTP 308 to unapproved HTTPS hosts. Redirect refusal preserved; destination identity and recovery unverified. |
-| PR #78 / issue #92 | Active diagnostic correction | Head ff907f74a583b3013c345d349c497d82076f2d92; CI 51087528706 passed; 2 ahead/29 behind. Reconcile before merge; underlying endpoint failure unresolved. |
+| PR #91 / issues #89 #90 | Superseded, closed; gateway recovery verified | PR #101 merged at 4990155bb0721aad74e07e798bd1dfa2b797f0c1. Exact deployment smoke 51864705189; live probe 51864704991 search/stream/segment success, health degraded to available; health rerun 51864705077 passed required manifests. Device playback unverified; incident closure pending review. |
+| PR #78 / #97 / issue #92 | Superseded PRs closed; direct validation recovered | PR #101 preserved diagnostics and tests; CI 51864564881 passed 496 tests, live validation 51864564973 all four Serein targets passed, post-merge validation 51864705005 passed. Issue closure pending review. |
 | PR #37 / issue #6 | Superseded, closed | Remaining regression coverage merged via PR #93 at 0647473f07b4b9b85365a2ac904cbe749fa99ec0; CI 51813956571 passed 484 tests; post-merge CI 51815027118 passed. Issue #6 remains unresolved. |
 | PR #35 / issue #6 | Superseded, closed | Reconciled PR #94 merged at 70668a3d8656c255fded6343cdcb3550a4d753cc; CI 51821608093 passed 487 tests; live qualification 51849156556 passed; post-merge CI 51849263609 and private snapshot validation 51849263602 passed. Issue #6 remains unresolved; production deployment unverified. |
 | PR #88 | Parked | Documentation-only local replica design; native acceptance prerequisite. No PR CI returned. |
