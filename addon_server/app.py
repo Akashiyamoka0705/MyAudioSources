@@ -35,6 +35,7 @@ TIMEOUT_SECONDS = 8.0
 USER_AGENT = "MyAudioSources-Gateway/0.1"
 ALLOWED_HOSTS = {
     "muzo": {"bitchord-addon.kouzu.in"},
+    "hanhires": {"hanhires.my.id"},
     "serein": {"serein-alt.gaury.dev", "serein.gaury.dev", "addon.serein.gaury.dev"},
 }
 
