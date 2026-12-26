@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T23:32:41+00:00",
+  "generatedAt": "2026-12-26T05:59:28+00:00",
   "status": "completed",
-  "inspectedCount": 3,
+  "inspectedCount": 2,
   "inspections": [
     {
       "fullName": "aiskendi/pencarimovie-server",
@@ -36,24 +36,6 @@
           "code": "preview_audio_only_signal",
           "severity": "review",
           "detail": "Inspected text indicates preview MP3 playback; do not classify it as full-track or lossless service."
-        }
-      ],
-      "reviewState": "not_approved"
-    },
-    {
-      "fullName": "nyxcatalyst/synergy",
-      "inspectionStatus": "completed",
-      "riskLevel": "elevated",
-      "licenseSpdxId": null,
-      "fileCountInspected": 6,
-      "repositoryFileCount": 12,
-      "hasTests": true,
-      "hasManifestEvidence": true,
-      "findings": [
-        {
-          "code": "license_not_found",
-          "severity": "elevated",
-          "detail": "No repository license identifier or common LICENSE file was found."
         }
       ],
       "reviewState": "not_approved"
