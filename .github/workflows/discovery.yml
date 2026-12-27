@@ -3,6 +3,7 @@ name: Automated candidate discovery
 
 on:
   push:
+    branches: [main]
     paths:
       - "scripts/discover_candidates.py"
       - "scripts/filter_candidates.py"
@@ -27,13 +28,14 @@ concurrency:
 
 jobs:
   discover:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Sync latest main before discovery
         run: |
           git fetch origin main
-          git reset --hard origin/main
+          git checkout -B main origin/main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -63,8 +65,17 @@ jobs:
             git commit -m "chore: refresh discovered provider candidates"
             # The run may have started from an older queued commit. Rebase the
             # generated catalog update onto the latest main before pushing.
-            git pull --rebase origin main
-            git push
+            for attempt in 1 2; do
+              git fetch origin main
+              git rebase origin/main || { git rebase --abort; exit 1; }
+              python scripts/validate_catalog.py
+              if git push origin HEAD:refs/heads/main; then
+                break
+              fi
+              if [ "$attempt" -eq 2 ]; then
+                exit 1
+              fi
+            done
           fi
       - name: Install optional Drive sync dependencies
         run: pip install -r addon_server/requirements.txt
