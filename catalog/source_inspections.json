@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T05:59:28+00:00",
+  "generatedAt": "2026-12-27T06:00:20+00:00",
   "status": "completed",
   "inspectedCount": 2,
   "inspections": [
@@ -10,7 +10,7 @@
       "riskLevel": "review",
       "licenseSpdxId": "MIT",
       "fileCountInspected": 6,
-      "repositoryFileCount": 264,
+      "repositoryFileCount": 265,
       "hasTests": true,
       "hasManifestEvidence": true,
       "findings": [
@@ -25,10 +25,10 @@
     {
       "fullName": "Unknown2077/bitchord-flac-addon",
       "inspectionStatus": "completed",
-      "riskLevel": "review",
+      "riskLevel": "elevated",
       "licenseSpdxId": "GPL-3.0",
       "fileCountInspected": 6,
-      "repositoryFileCount": 23,
+      "repositoryFileCount": 31,
       "hasTests": true,
       "hasManifestEvidence": true,
       "findings": [
@@ -36,6 +36,11 @@
           "code": "preview_audio_only_signal",
           "severity": "review",
           "detail": "Inspected text indicates preview MP3 playback; do not classify it as full-track or lossless service."
+        },
+        {
+          "code": "dynamic_execution_primitive",
+          "severity": "elevated",
+          "detail": "A dynamic execution primitive or child-process API was found; inspect its exact use before deployment."
         }
       ],
       "reviewState": "not_approved"

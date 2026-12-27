@@ -1,23 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T05:59:31+00:00",
+  "generatedAt": "2026-12-27T06:00:22+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
-  "status": "completed",
-  "assessments": [
-    {
-      "fullName": "aiskendi/pencarimovie-server",
-      "relevance": "uncertain",
-      "risk": "review",
-      "summary": "Acts as a Telegram MTProto stream bridge and local file downloader rather than a direct music-source provider for BitChord, making its add-on categorization uncertain.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "Unknown2077/bitchord-flac-addon",
-      "relevance": "relevant",
-      "risk": "review",
-      "summary": "Explicitly functions as a self-hosted worker source add-on for BitChord with manifest evidence, though static inspection flagged potential preview limitations.",
-      "recommendation": "manual_review"
-    }
-  ]
+  "status": "unavailable",
+  "assessments": [],
+  "reason": "provider_service_error"
 }
