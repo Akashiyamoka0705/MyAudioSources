@@ -42,6 +42,24 @@ class SharedSereinHostTests(unittest.TestCase):
                         gateway._base_from_manifest(url, "serein", instance)
 
 
+class HanReservedPriorityTests(unittest.TestCase):
+    def test_reserved_priority_after_muzo(self):
+        rows = [
+            gateway.Upstream("hanhires", "primary", "https://hanhires.my.id/p/example/test", "hanhires.my.id"),
+            gateway.Upstream("muzo", "primary", "https://example.invalid", "example.invalid"),
+            gateway.Upstream("serein", "alternate", "https://example.invalid", "example.invalid"),
+            gateway.Upstream("serein", "primary", "https://example.invalid", "example.invalid"),
+        ]
+        self.assertEqual(gateway._ranked_upstreams(rows), list(reversed(rows)))
+
+    def test_configured_han_secret_does_not_activate_provider(self):
+        with patch.dict("os.environ", {
+            "HAN_HIRES_ADDON_URL": "https://hanhires.my.id/p/example/test/manifest.json"
+        }, clear=True):
+            self.assertEqual(gateway.configured_upstreams(), [])
+        self.assertNotIn("hanhires", gateway.ALLOWED_HOSTS)
+
+
 class OrderedProviderFallbackTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.serein = gateway._base_from_manifest(

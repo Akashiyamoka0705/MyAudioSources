@@ -191,13 +191,14 @@ def _is_provider_cooling_down(upstream: "Upstream", now: float | None = None) ->
 def _ranked_upstreams(upstreams: list["Upstream"]) -> list["Upstream"]:
     """Try Serein main first and automatically fall back to alternate on error/empty results.
 
-    Muzo remains last to protect its search credits. Health history never
+    Muzo precedes Han Hi-Res to preserve curated fallback order. Health history never
     permanently changes configured priority; each request can recover to main.
     """
     priority = {
         ("serein", "primary"): 0,
         ("serein", "alternate"): 1,
         ("muzo", "primary"): 2,
+        ("hanhires", "primary"): 3,
     }
     original = {_metric_key(item): index for index, item in enumerate(upstreams)}
     return sorted(
