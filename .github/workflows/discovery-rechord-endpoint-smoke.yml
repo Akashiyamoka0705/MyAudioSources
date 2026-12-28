@@ -30,8 +30,8 @@ jobs:
           python-version: "3.12"
       - name: Install gateway dependencies
         run: pip install -r addon_server/requirements.txt
-      - name: Verify discovery manifest, search and stream route
+      - name: Verify exact deployed revision and pinned CC0 fixture (no general search)
         env:
-          PYTHONPATH: ${{ github.workspace }}
-        run: python scripts/discovery_gateway_smoke.py
+          EXPECTED_DEPLOYMENT_REVISION: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: python scripts/discovery_fixture_smoke.py
 

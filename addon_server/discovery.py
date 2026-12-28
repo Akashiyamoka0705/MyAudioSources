@@ -34,6 +34,7 @@ from audio_engine.metadata import ISRC_RE
 from audio_engine.wikimedia import WikimediaSourceAdapter
 from audio_engine.openverse import OpenverseCatalog, OpenverseError
 from .discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
+from .discovery_fixture import qualify_fixture
 
 
 MAX_CANDIDATES_PER_SOURCE = 5
@@ -400,3 +401,25 @@ async def discovery_leads_search(request_context: Request, q: str = Query(..., m
         except OpenverseError:
             return {"source":"openverse","status":"unavailable","results":[]}
 
+
+
+# Isolated diagnostic, never registered as a playback source. One reservation
+# per process per minute, including failed attempts; no arbitrary URL/query.
+_fixture_lock = threading.Lock()
+_fixture_next_at = 0.0
+
+
+@router.get("/qualification/cc0")
+async def discovery_cc0_qualification(request: Request):
+    global _fixture_next_at
+    if request.query_params:
+        raise HTTPException(400, detail="Fixture does not accept query parameters")
+    now = time.monotonic()
+    with _fixture_lock:
+        if now < _fixture_next_at:
+            raise HTTPException(429, detail="Fixture cooldown active")
+        _fixture_next_at = now + 60
+    report = await qualify_fixture()
+    if report["outcome"] != "qualified_fixture":
+        raise HTTPException(503, detail=report)
+    return report
