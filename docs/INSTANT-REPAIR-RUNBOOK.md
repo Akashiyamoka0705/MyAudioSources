@@ -1,0 +1,158 @@
+# Instant-first repair runbook
+
+Start here for every MyAudioSources escalation, manual repair and maintenance handoff.
+This is the operational index; linked specialist documents retain their technical
+detail. It is not authority to enable providers, change account permissions,
+or mark production recovered. No higher reasoning model is required for the
+bounded workflow below; if unavailable evidence or complexity blocks a repair,
+stop with a reproducible handoff rather than automatically escalating models.
+
+## 0. Mandatory watchdog entry point and maintenance
+
+This Markdown file on the default branch is the editable, version-controlled
+source of repair procedures. [Edit this file](https://github.com/Akashiyamoka0705/MyAudioSources/edit/main/docs/INSTANT-REPAIR-RUNBOOK.md)
+through a reviewable branch/PR (or edit it in your local checkout). Git history
+is the revision history; no separate static copy is authoritative.
+
+For each watchdog run, read current main's exact commit and this runbook
+before repair decisions. Use the same process for GitHub retry escalations,
+non-escalated failures, manual repairs, and future development regressions.
+The [Immediate Failure Recovery workflow](../.github/workflows/immediate-failure-recovery.yml)
+provides the link in escalation issues after its existing one-retry limit.
+The [Instant repair checks workflow](../.github/workflows/instant-repair-check.yml)
+is also monitored for persistent failure; it remains offline and unscheduled.
+Do not retry a workflow just because a guide changed.
+
+For every incident, record the runbook revision (main SHA), selected domain,
+reproduction/test result, disposition and next action in the existing issue
+or PR and watchdog audit narrative where supported. No schema change is required.
+If the current runbook or reconciliation evidence cannot be read, keep the
+incident visible, continue read-only audit/report persistence and defer repair
+mutations. A stale copy, issue text or PR branch cannot replace trusted main.
+The guide does not override authorization, access, privacy or safety boundaries.
+
+### Add or revise a repair procedure
+
+1. Find the existing domain and specialist guide. For a new failure class,
+   add a symptom/reason, evidence collection, smallest safe action, retry/stop
+   conditions, regression test, rollback and independent verification.
+2. Put durable lessons in this runbook or a linked specialist document in
+   the same PR as the repair; add the new reference here. Preserve existing
+   safeguards. Record unverified hypotheses as such; do not promote them to
+   automatic repair rules.
+3. For a new offline regression suite, edit the allowlisted `DOMAINS` map in
+   [scripts/instant_repair_check.py](../scripts/instant_repair_check.py). If adding
+   a new domain, also update the workflow's manual choice list, the table below
+   and its tests. Keep fixtures deterministic, credential-free and local.
+4. Run the selected domain, the repair-runner tests and full Catalog validation
+   CI on the exact PR head. Review the diff; verify post-merge and record
+   the commit. Never automatically activate a source or close an incident
+   merely because its procedure was added.
+5. The next watchdog or manual repair reads the updated main version. No
+   duplicated repair instructions in the scheduled prompt are needed for new
+   cases; keep specialist detail and repair knowledge in GitHub.
+
+## 1. Triage (read only)
+
+1. Read current main SHA, open escalation issues and related PRs. Read the
+   latest watchdog report and the original failing run, job, step, attempt,
+   timestamps and tested SHA. Never rely on a summary alone. Record unknown
+   when inaccessible. Compare related branches against main, including
+   squash-merged or superseded work (see [ledger](development-state-ledger.md)).
+2. Classify: code regression, config/credential, upstream outage or limit,
+   monitoring gap, storage/agent fault, expected unfinished feature, or unknown.
+   Separate manifest, search, identity, stream metadata, media evidence and
+   device playback. A manifest or offline CI pass is not playback evidence.
+3. Select one domain below and run its offline checks. Reproduce the symptom
+   with a small fixture before patching. Use disposable stores and synthetic
+   or explicitly authorized media only; no private URL or live playback is
+   needed for these repair checks. Do not bypass access or qualification gates.
+4. Reuse an existing patch when appropriate. One symptom, one small PR,
+   one failing-before/passing-after test. Check all changed-file workflow
+   triggers before pushing or merging. Never automatically dispatch a live
+   media probe or assume media rights from a manifest.
+5. Run the affected domain and full Catalog validation CI on the exact head.
+   Check the diff, conflicts and checks, record the revert SHA and stop if
+   any unexpected failure appears. A rollback is a reviewed revert PR, not
+   force-push, credential rotation, deletion or restoring stale state.
+6. Verify actual deployment and independent evidence where authorized. Keep
+   incidents open if only the code/fixture gate passed; annotate the issue
+   with evidence and its next action. Never manufacture success.
+
+## 2. Offline repair checks
+
+From the repository root with Python 3.12 and existing dependencies:
+
+```sh
+python -m pip install -r addon_server/requirements.txt
+python -m scripts.instant_repair_check --list
+python -m scripts.instant_repair_check discovery
+python -m scripts.instant_repair_check all
+```
+
+Or open Actions → Instant repair checks → Run workflow and select the domain.
+It requires no provider secrets, writes no production data, has no schedule
+and does not repair automatically. The selected suites use existing local
+fixtures/mocks, not live provider calls. The all choice runs the union of
+these suites, not every repo test; run the full Catalog validation as well.
+Missing/empty test modules and failures return a nonzero exit status.
+
+| Symptom / domain | First evidence and action | Stop or handoff condition |
+| --- | --- | --- |
+| Discovery 503, empty search, incorrect identity, sparse browse — discovery | Check /discovery/catalog/status and /discovery/catalog/refresh-status, original run reason per source and stage. Use fixture regression, verify current native identity and authorization; differentiate no match from outage. | Do not increase retry/query bounds, bypass native evidence or fall back to unrelated recordings to pass. External outage remains open. |
+| Serein/Muzo manifest 401/403, stale add-on link, search/stream error, cooldown — provider | Compare sanitized manifest state and stage; confirm configured host and main/alt order; same URL must deduplicate. Use mocked statuses, fresh synthetic IDs, explicit cooldown. | Authentication expiry is possible, not proven by a single response. User renews a confirmed expired URL via official account and updates secret references in GitHub/Render privately; no repeated live probes, auto-rotation or credential logging. 429/5xx/upstream errors: honor cooldown and wait. |
+| Han quota/URL — quota | H4 is offline and disabled. Validate config, read ledger status using specialist guide; local cap 90 attempted reservations per rolling 24 h, reported provider limit 100/day. Preserve durable ledger. | No reset, refund, restore of stale ledger, auto-renewal or activation. Missing/corrupt ledger fails closed. H5 needs explicit activation and verified storage/rights/quota semantics. |
+| Google Drive OAuth, snapshot checksum, stale revision, disk/agent heartbeat — storage | Inspect sanitized status, last known good revision/checksum, age, mount/service health and OAuth failure code. Preserve last verified state. For local agent use /agent/status; stale heartbeat is not proof of lost files. | User handles OAuth or mount permissions; no overwriting trusted revision, repartition, deletion, agent package install or touching encrypted storage remotely. |
+| Missed schedule, repeated workflow failure, incomplete watchdog/archive — watchdog | Compare expected vs observed schedule ticks (scheduled runs only), exact attempts and open issues; differentiate late from absent runs. Read the evidence collector's providerHealthCadence (if non-null): actual interarrival gaps, status/conclusion, retries and boundary intervals. These are not exact missed cron slots or proof of scheduler cause. Existing recovery workflow retries a listed failure once then escalates. Archive only canonical complete report with verified issue handoff, receipt and independent readback. | No new retry loop or extra task slot; do not close unresolved issues or retire partial reports. Confirm actual archive/retrieval before claiming persistence. Scheduler model pin is unverified. |
+
+For generic HTTP/transport failures, check access, identity, size, redirect,
+timeout and Range evidence independently with local synthetic fixtures.
+Use normal fallback ordering (discovery before curated, Serein primary/alternate
+before Muzo; Han only a future fallback after Muzo, currently disabled).
+Do not change routing as an incidental repair.
+
+## 3. Mandatory handoff (copy into an issue or PR)
+
+```text
+Issue / symptom:
+Runbook main revision / selected domain:
+Observed UTC time / original run / job / step / attempt:
+Main SHA / failing SHA / deployed SHA (or unknown):
+Classification / exact sanitized reason:
+Existing PR / overlapping change:
+Domain / failing fixture / command:
+Minimal changed files / before-after test results:
+Exact-head CI run IDs / status:
+Rollback commit / protected state to preserve:
+Production or device verification (verified / not tested / blocked):
+Open blocker / next smallest action / owner:
+```
+
+Use allowlisted reason codes, public run IDs, and commit hashes only. No
+private manifests, tokens, signed stream URLs, raw upstream payloads, user
+queries or personal paths in GitHub, reports or logs.
+
+## 4. Next steps and verification gates
+
+- Issue #6: reconcile draft PR #110 and verify the discovery regression using
+  deterministic fixtures. Before any live gate, verify authorized recording
+  provenance and the exact probe behavior; if blocked preserve the draft.
+- Issue #92: reconcile draft PR #103, manifest/search versus failed stream
+  stage; avoid repeated probes while upstream cause is unknown.
+- Issue #5: audit cadence using evidence collector; implement gap analysis
+  independently of live probing. Do not treat 96 expected ticks as 96 actual runs.
+- Real watchdog archive/retirement: verify complete sanitized audit, exact
+  issue handoff, independent Drive retrieval and receipt before retiring.
+- H5 / local replica: parked until prerequisites in the ledger are verified.
+  H4.5 passing tests do not activate Han or prove production playback.
+These are Dec 28, 2026 checkpoint references, not a live incident inventory.
+
+## 5. Existing guides (retained technical source of truth)
+
+| Area | Guides |
+| --- | --- |
+| General operations / rollback / release | [Operations](OPERATIONS.md), [reliability](RELIABILITY-TESTING.md), [protocol](PROTOCOL-TESTING.md), [transport](MEDIA-TRANSPORT-TESTING.md), [release checklist](PUBLIC-RELEASE-CHECKLIST.md), [state ledger](development-state-ledger.md) |
+| Gateway / providers | [ReChord gateway](RECHORD-GATEWAY.md), [unified gateway](unified-gateway.md), [provider validation](PROVIDER-VALIDATION.md), [known provider evidence](known-provider-media-evidence.md), [Han quota repair](HAN-QUOTA-REPAIR.md), [JioSaavn monitor](JIOSAAVN-MONITORING.md), [Lossless Bridge monitor](LOSSLESS-BRIDGE-MONITORING.md), [Monochrome research](MONOCHROME-COMPATIBILITY-RESEARCH.md) |
+| Discovery / catalog / qualification | [Engine](AUDIO-SOURCE-ENGINE.md), [roadmap](DISCOVERY-ENGINE-ROADMAP.md), [expansion](DISCOVERY-EXPANSION.md), [independent discovery](INDEPENDENT-PROVIDER-DISCOVERY.md), [next candidates](PROVIDER-DISCOVERY-NEXT-CANDIDATES.md), [lossless source expansion](LOSSLESS-SOURCE-EXPANSION.md), [Audius catalog](AUDIUS-CATALOG.md), [catalog maintenance](catalog-maintenance.md), [Openverse](openverse-discovery.md), [scoring](QUALITY-SCORING.md), [source qualification](independent-source-qualification.md), [recording qualification](recording-qualification.md), [compressed media](compressed-media-qualification.md), [playback qualification](RECHORD-PLAYBACK-QUALIFICATION.md) |
+| Storage / local agent | [Drive storage](DRIVE-STORAGE.md), [documentation storage](DOCUMENTATION-DRIVE.md), [storage foundation](STORAGE-FOUNDATION.md), gateway heartbeat section and parked replica PR #88. Agent package-specific install/rollback remains separate; verify package and native service before changes. |
+| Watchdog / reports | [Watchdog lifecycle](watchdog-report-lifecycle.md), [pipeline report contract](DISCOVERY-PIPELINE-REPORT-CONTRACT.md), [runtime reports](RUNTIME-DISCOVERY-REPORTING.md) |

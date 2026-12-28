@@ -12,6 +12,17 @@ automatic higher-model escalation, and durable handoff when blocked.
 The scheduler API exposes no model-setting control, so model pinning is not
 verified. A prompt instruction is not a model pin.
 
+## Mandatory repair handoff
+
+Use the [Instant-first repair runbook](INSTANT-REPAIR-RUNBOOK.md) from the
+current main revision for every repair decision, including escalations
+and non-escalated failures. Record the linked revision and selected domain
+with the evidence and outcome. If the runbook is unavailable, continue
+read-only audit and persistence; do not mutate repairs from an old copy.
+GitHub Immediate Failure Recovery retains its one retry and links this guide
+in persistent failure issues. The offline Instant repair checks workflow is
+also included in its watched list; no additional schedule is created.
+
 ## Active reports
 
 Use `watchdog/reports/active/<auditId>.json` (UTC timestamp plus 12 hex digits).
@@ -58,6 +69,28 @@ cadence and missed-count lower bound are provisional, uncertain counts remain
 null, and the Instant watchdog must inspect failing jobs/artifacts, compare with
 the previous verified audit, and collect the delta since the snapshot. No provider
 calls, no GitHub content writes, and no additional ChatGPT task slot.
+
+### Provider health cadence diagnosis (issue #5)
+
+The evidence collector adds an optional top-level `providerHealthCadence`
+object to the existing schemaVersion 1 snapshot without changing ledger
+counts. It is null when current provider workflow inventory or history is
+incomplete, the workflow is inactive, or cron is unsupported.
+It separates scheduled run records from other events, current status and
+conclusion counts, retried and unknown-attempt counts, observed interarrival
+gaps above the cron-derived grace, and the five longest qualifying gaps
+with bounding run IDs and UTC timestamps. Start/end boundary intervals are
+censored; an empty window has null intervals. The first-attempt completed
+created-to-updated span is an API timestamp span, not job duration or a
+measurement of queue delay; missing/invalid timestamps are excluded and
+sample count accompanies the maximum.
+
+Read actual run/job evidence before attributing gaps to the scheduler,
+concurrency, runner pressure or job failure. No one-to-one cron-tick mapping
+is asserted, no cron or concurrency change is made, and no provider probe
+or retry is added. Historical or incomplete evidence does not close #5.
+Use `python -m unittest discover -s tests -p test_watchdog_evidence.py -v`
+or the Instant repair watchdog domain for offline regressions.
 
 ## Acceptance checklist
 
