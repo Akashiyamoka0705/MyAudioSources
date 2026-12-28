@@ -17,7 +17,7 @@ Discovery-first eligible audio search, recording identity, measured quality, str
 | P3 | Autonomous maintenance (parallel) | Watchdog and repair suites implemented; issue #5 cadence, complete real archive lifecycle and repair coverage pending; model pin unverified |
 | P4 | Personal production acceptance | Real-device independent playback, seek, transitions, quality upgrade and fallback; explicit operator acceptance |
 | P5 | Linux agent migration | VM foundation and dev14 work reported; dev15 native package/service, replication, reboot and rollback unverified; preserve working Windows baseline |
-| P6 | Post-release expansion | Full audio caching, alternative storage, Han activation, additional eligible providers, optional public release parked |
+| P6 | Post-release expansion | Full audio caching, alternative storage, additional eligible providers, optional public release parked |
 
 Allocate approximately 80% of development effort to core discovery and 20% to maintenance, not a completion percentage. Do not expand infrastructure merely because live qualification is blocked.
 
@@ -63,10 +63,16 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N2 | Verify curated provider ordering and failure handling | Partial |
 | P2-N3 | Diagnose Muzo and confirmed add-on URL expiry; verify recovery | Open |
 | P2-N4 | Verify stale reference recovery and unified route integration | Pending acceptance |
+| P2-N5 | Qualify Han Hi-Res and activate only after all gates | Approved priority; blocked on eligibility and durable quota |
+| P2-N6 | Persistent provider suspension management | Planned |
+| P2-N7 | Automatic provider recovery qualification | Planned |
+| P2-N8 | Provider availability-aware fallback routing | Planned |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | Pending |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | Partial |
 | P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
+| P3-N5 | Watchdog external incident classification | Planned |
+| P3-N6 | Credential expiry detection and authorized renewal handling | Planned |
 | P4-N1 | Prepare real-device acceptance checklist | Pending |
 | P4-N2 | Test independent playback, quality upgrade and seeking | Pending |
 | P4-N3 | Test transitions, fallback and recovery | Pending |
@@ -78,10 +84,20 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P6-N1 | Design disposable discovery cache expiry and recycling policy | Parked |
 | P6-N2 | Implement authorized full audio caching and local fallback | Parked |
 | P6-N3 | Evaluate alternative storage backends | Parked |
-| P6-N4 | Evaluate Han activation and additional eligible sources | Parked |
+| P6-N4 | Evaluate Han activation and additional eligible sources | Han scope advanced to P2-N5; additional sources parked |
 | P6-N5 | Evaluate optional user-owned libraries | Parked |
 | P6-N6 | Complete public-release gates and obtain explicit approval | Parked |
 
 ## Next batch and historical alias mapping
 
 Prior N1–N4 map to P0-N1–P0-N4. Prior N5 maps to P1-N1; N6 to P2-N1; N7 to P3-N2; N8 to P4-N1. These are aliases only; use full codes going forward. Finish P0-N5 before advancing core work. P3 can run in parallel without displacing core discovery. See [release checklist](PUBLIC-RELEASE-CHECKLIST.md) for separate public-release requirements.
+
+## Approved provider lifecycle amendment (2026-12-29 PHT)
+
+Execute P2-N5 through P2-N8, then P3-N5/P3-N6 before resuming remaining P3 tasks. Han qualification precedes activation; activation also requires lifecycle and routing gates. Keep existing priority Serein primary, Serein alternate, Muzo, then eligible Han. Suspended providers are skipped, not deleted. Restore original priority only after qualified recovery. Independent discovery remains first for supported modes.
+
+P2-N5: existing han_config and han_quota are offline only. Confirm authorized access/material, provider counting/reset semantics and allowance, durable single-host SQLite topology, charge every applicable attempt including probes, and fail closed on missing/invalid/exhausted ledger. Reported 100/day and local 90/rolling 24h are not verified provider terms. No live probe or production activation until gates pass. See HAN-QUOTA-REPAIR.md.
+
+P2-N6/P2-N7: deterministic persistent state, separate operator disable from outage suspension, distinguish isolated track 404 from repeated fresh-reference failure, manifest 404/410, access denial, rate limit and transport/5xx. Empty valid search is not failure. Respect Retry-After; no bypass or credential guessing. Bounded scheduled recovery only, require fresh identity/quality/stream/Range evidence appropriate to provider before restoration. Missing or corrupt state must not silently clear suspension. Define durable storage and concurrency before integration.
+
+P2-N8/P3-N5/P3-N6: exclude suspended providers from normal routing; preserve identity and quality gates. Report external incidents separately from internal defects, deduplicate escalations, retain evidence and do not suppress unexpected internal failures. Confirm expiry before authorized renewal; otherwise request operator action privately. No new paid service or model upgrade. Use offline tests, exact-head CI and post-merge verification.
