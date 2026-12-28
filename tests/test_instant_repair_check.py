@@ -41,6 +41,10 @@ class RepairCheckTests(unittest.TestCase):
             "test_recording_dedup.py",
         }.issubset(repair.selected("discovery")))
 
+    def test_p2_unified_and_provider_modules_selected(self):
+        self.assertTrue({"test_unified_gateway.py", "test_ordered_provider_fallback.py",
+                         "test_provider_cooldown.py"}.issubset(repair.selected("provider")))
+
     def test_repair_selection_changes_trigger_offline_pr_checks(self):
         workflow = (Path(__file__).resolve().parents[1] /
                     ".github/workflows/instant-repair-check.yml").read_text()
