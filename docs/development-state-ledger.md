@@ -126,8 +126,14 @@ P0-N5: PR #118 merged at 223bc890d1bf7be40645eba292b3c812348c9ed7; 33 unique tas
   delivery protocol found. Popularity review retains relevance/corroboration,
   with Last.fm full terms unresolved, Apple developer token required and
   YouTube cross-source ranking deferred. No new provider or runtime feature.
-- Follow-up pending: offline single-response cap and unverified-popularity
-  regressions in existing sparse browse suite, runbook linkage and workflow
-  trigger coverage. Verify exact-head and post-merge separately. Continue
-  with P1-N6 offline identity/quality/Range; live qualification remains
-  gated and P4 real-device acceptance remains separate.
+- PR #122 merged 83b25232ae4a599d231d6153f8ee3c6dbe971c32. Exact head
+  dbe8f7bf8ca633c6849886f7cfd96d49143bc95e full 52368603584 (600 pass),
+  Instant 52368603594 (179 pass); post-merge full 52368771599 and Instant
+  52368771664 passed. Two mocked browse regressions passed, with direct
+  runbook linkage and PR/push trigger coverage. Review and rollback via PR.
+- Exit status: P1-N1 live media blocked (issue #6); P1-N2 search/intent
+  and P1-N3 catalog recovery offline acceptance passed, production unverified;
+  P1-N4 source review complete, true progressive delivery unsupported by
+  inspected client; P1-N5 source/policy review complete, no approved live
+  popularity integration. Next P1-N6 offline identity/quality/Range;
+  live qualification and P4 device acceptance remain separate gates.
