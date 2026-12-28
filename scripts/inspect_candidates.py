@@ -284,6 +284,13 @@ def main():
                 "reviewState": "not_approved",
             })
 
+    independent_names = {item.get("fullName") for item in eligible
+                         if item.get("triageEligibility") != "eligible"}
+    for result in inspections:
+        if result.get("fullName") in independent_names:
+            result["inspectionKind"] = "independent_metadata"
+            result["qualificationState"] = "blocked"
+            result["qualificationReasons"] = ["reviewed_evidence_not_supplied"]
     payload = {
         "schemaVersion": 1,
         "generatedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
