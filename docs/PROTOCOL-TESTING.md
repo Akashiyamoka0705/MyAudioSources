@@ -29,6 +29,13 @@ The fixture profile now reflects these confirmed behaviors:
 
 These facts are reflected in fixtures and negative/positive tests. The Python harness deliberately does not claim to implement every Kotlin parser nuance.
 
+## P1-N4 / P1-N5 source review
+
+See [client delivery and ranking decision](P1-SEARCH-DELIVERY-AND-RANKING.md)
+for the current one-response client contract, bounded browse behavior,
+permitted metadata-source review and deferred popularity integration gates.
+No new pagination or popularity fields are exposed in the add-on protocol.
+
 ## BitChord profile
 
 BitChord is kept as a separate target. Its public add-on guide documents a manifest, search response with a `tracks` array, and stream resolution endpoint: https://bitchord.kushagrasingh.in/docs. The current BitChord client model also confirms:
