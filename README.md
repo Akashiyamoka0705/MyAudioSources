@@ -14,6 +14,10 @@ MyAudioSources is a source-agnostic audio discovery and delivery project for ReC
 
 A passing manifest or CI run is not proof of a working stream. Provider qualification requires identity checks, stream resolution, bounded media inspection, and real-app playback testing where applicable.
 
+## Maintenance and repair
+
+Start with the [Instant-first repair runbook](docs/INSTANT-REPAIR-RUNBOOK.md) for escalation triage, targeted offline regression checks, rollback and verification. Existing specialist guides are indexed there.
+
 ## Architecture
 
 - `audio_engine/core.py` — candidate identity, version checks, media-evidence ranking, and staged discovery.
