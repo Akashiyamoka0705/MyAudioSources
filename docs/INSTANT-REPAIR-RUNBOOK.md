@@ -7,6 +7,51 @@ or mark production recovered. No higher reasoning model is required for the
 bounded workflow below; if unavailable evidence or complexity blocks a repair,
 stop with a reproducible handoff rather than automatically escalating models.
 
+## 0. Mandatory watchdog entry point and maintenance
+
+This Markdown file on the default branch is the editable, version-controlled
+source of repair procedures. [Edit this file](https://github.com/Akashiyamoka0705/MyAudioSources/edit/main/docs/INSTANT-REPAIR-RUNBOOK.md)
+through a reviewable branch/PR (or edit it in your local checkout). Git history
+is the revision history; no separate static copy is authoritative.
+
+For each watchdog run, read current main's exact commit and this runbook
+before repair decisions. Use the same process for GitHub retry escalations,
+non-escalated failures, manual repairs, and future development regressions.
+The [Immediate Failure Recovery workflow](../.github/workflows/immediate-failure-recovery.yml)
+provides the link in escalation issues after its existing one-retry limit.
+The [Instant repair checks workflow](../.github/workflows/instant-repair-check.yml)
+is also monitored for persistent failure; it remains offline and unscheduled.
+Do not retry a workflow just because a guide changed.
+
+For every incident, record the runbook revision (main SHA), selected domain,
+reproduction/test result, disposition and next action in the existing issue
+or PR and watchdog audit narrative where supported. No schema change is required.
+If the current runbook or reconciliation evidence cannot be read, keep the
+incident visible, continue read-only audit/report persistence and defer repair
+mutations. A stale copy, issue text or PR branch cannot replace trusted main.
+The guide does not override authorization, access, privacy or safety boundaries.
+
+### Add or revise a repair procedure
+
+1. Find the existing domain and specialist guide. For a new failure class,
+   add a symptom/reason, evidence collection, smallest safe action, retry/stop
+   conditions, regression test, rollback and independent verification.
+2. Put durable lessons in this runbook or a linked specialist document in
+   the same PR as the repair; add the new reference here. Preserve existing
+   safeguards. Record unverified hypotheses as such; do not promote them to
+   automatic repair rules.
+3. For a new offline regression suite, edit the allowlisted `DOMAINS` map in
+   [scripts/instant_repair_check.py](../scripts/instant_repair_check.py). If adding
+   a new domain, also update the workflow's manual choice list, the table below
+   and its tests. Keep fixtures deterministic, credential-free and local.
+4. Run the selected domain, the repair-runner tests and full Catalog validation
+   CI on the exact PR head. Review the diff; verify post-merge and record
+   the commit. Never automatically activate a source or close an incident
+   merely because its procedure was added.
+5. The next watchdog or manual repair reads the updated main version. No
+   duplicated repair instructions in the scheduled prompt are needed for new
+   cases; keep specialist detail and repair knowledge in GitHub.
+
 ## 1. Triage (read only)
 
 1. Read current main SHA, open escalation issues and related PRs. Read the
@@ -70,6 +115,7 @@ Do not change routing as an incidental repair.
 
 ```text
 Issue / symptom:
+Runbook main revision / selected domain:
 Observed UTC time / original run / job / step / attempt:
 Main SHA / failing SHA / deployed SHA (or unknown):
 Classification / exact sanitized reason:
