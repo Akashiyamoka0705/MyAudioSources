@@ -89,3 +89,9 @@ CI 52339581995 and Instant 52339581893 passed. Scoped run 52339759341
 media failed, nonzero Range and device playback not tested. Specific server
 reason was not included in the original sanitized client report; do not guess.
 Allowlist the safe reason for future scheduled checks; no immediate media retry.
+
+PR #116 merged at 856ec7f065d422860df1fd6992e58df585f491a6; post-merge
+CI 52340363575 and Instant 52340363697 passed. Safe fixture failure codes now
+survive the client boundary for the next normal scoped smoke. The recovery
+workflow is being extended with a separate no-retry, issue #6-only failure
+handoff; offline tests and independent live evidence remain distinct.

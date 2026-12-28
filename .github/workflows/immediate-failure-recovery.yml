@@ -5,6 +5,7 @@ on:
     workflows:
       - Catalog validation
       - Instant repair checks
+      - Discovery ReChord endpoint smoke test
       - Daily provider health report
       - Automated candidate discovery
       - Deployed gateway smoke check
@@ -28,7 +29,7 @@ concurrency:
 
 jobs:
   recover:
-    if: github.event.workflow_run.conclusion == 'failure'
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.name != 'Discovery ReChord endpoint smoke test' && github.event.workflow_run.path != '.github/workflows/discovery-rechord-endpoint-smoke.yml'
     runs-on: ubuntu-latest
     steps:
       - name: Retry failed jobs once
@@ -86,3 +87,41 @@ jobs:
           else
             gh issue create --repo "${GH_REPO}" --title "$title" --body "$body"
           fi
+
+  scoped-fixture-escalation:
+    # This media-bearing check must never enter the generic automatic retry.
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.name == 'Discovery ReChord endpoint smoke test' &&
+      github.event.workflow_run.path == '.github/workflows/discovery-rechord-endpoint-smoke.yml' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Record scoped fixture failure in existing issue without retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$RUN_ATTEMPT" =~ ^[0-9]+$ && "$COMMIT_SHA" =~ ^[a-f0-9]{40}$ ]]
+          if [[ "$(gh issue view 6 --repo "$GH_REPO" --json state --jq .state)" != OPEN ]]; then
+            echo "::error::Discovery issue #6 is not open; manual reconciliation required."
+            exit 1
+          fi
+          marker="Scoped fixture failure: $RUN_ID / attempt $RUN_ATTEMPT"
+          comments=$(gh api --paginate "repos/${GH_REPO}/issues/6/comments?per_page=100" --jq '.[].body')
+          if grep -Fx -- "$marker" <<< "$comments" >/dev/null; then
+            echo "Existing scoped failure handoff found."
+            exit 0
+          fi
+          body=$(printf '%s\n\n%s\n%s\n%s\n' "$marker" \
+            "Main revision: $COMMIT_SHA" \
+            "Run: https://github.com/$GH_REPO/actions/runs/$RUN_ID" \
+            "Inspect the sanitized fixture smoke result and [current Instant repair runbook](https://github.com/$GH_REPO/blob/main/docs/INSTANT-REPAIR-RUNBOOK.md). No automatic media retry, routing change, or recovery claim.")
+          gh issue comment 6 --repo "$GH_REPO" --body "$body"
