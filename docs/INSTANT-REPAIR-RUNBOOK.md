@@ -111,6 +111,24 @@ Use normal fallback ordering (discovery before curated, Serein primary/alternate
 before Muzo; Han only a future fallback after Muzo, currently disabled).
 Do not change routing as an incidental repair.
 
+### P1-N2/P1-N3 search and catalog acceptance
+
+- Run `python -m scripts.instant_repair_check discovery` for exact title/artist,
+  artist/album browse, ambiguous metadata, transport, no-match versus outage,
+  deduplication and native reference recovery; then run
+  `python -m scripts.instant_repair_check storage` for snapshot restore,
+  refresh health and periodic recovery. These are offline checks only.
+- On a failed search, diagnose metadata intent, catalog readiness, native
+  identity/rights and transport separately. Preserve the last verified snapshot;
+  do not cache raw media URLs, increase request bounds, or convert an outage
+  into a successful empty response. Run full Catalog validation as well.
+- On 403 from the pinned CC0 diagnostic (P1-N1), stop media requests, retain
+  issue #6, and record the upstream status; descriptive identifying User-Agent
+  is already shared with the native adapter. Do not bypass a denial.
+- Instant repair selection changes must pass the offline PR workflow on the
+  exact reviewed head, with post-merge checks. Roll back the selection/workflow
+  via reviewed revert if it regresses; no production route changes are needed.
+
 ### Discovery deployment versus playback (issue #6)
 
 - Run `python -m scripts.instant_repair_check discovery` for the catalog

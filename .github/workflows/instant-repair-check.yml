@@ -7,6 +7,16 @@ on:
         type: choice
         default: all
         options: [all, discovery, provider, quota, storage, watchdog]
+  pull_request:
+    paths:
+      - ".github/workflows/instant-repair-check.yml"
+      - "scripts/instant_repair_check.py"
+      - "tests/test_instant_repair_check.py"
+      - "addon_server/discovery_fixture.py"
+      - "scripts/discovery_fixture_smoke.py"
+      - "tests/test_discovery_fixture.py"
+      - "tests/test_scoped_fixture_escalation.py"
+      - ".github/workflows/immediate-failure-recovery.yml"
   push:
     paths:
       - ".github/workflows/instant-repair-check.yml"

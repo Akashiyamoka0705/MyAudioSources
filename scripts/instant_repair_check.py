@@ -7,6 +7,10 @@ from pathlib import Path
 DOMAINS = {
     "discovery": (
         "test_browse_catalog_regressions.py",
+        "test_intent_gateway_integration.py",
+        "test_discovery_search_expansion.py",
+        "test_query_intent.py",
+        "test_search_transport.py",
         "test_sparse_browse_expansion.py",
         "test_registry_routing.py",
         "test_discovery_reporting.py",
