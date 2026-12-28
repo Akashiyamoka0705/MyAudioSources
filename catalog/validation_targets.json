@@ -32,7 +32,7 @@
       "manifestUrlEnv": "MUZO_ADDON_URL",
       "allowedHost": "bitchord-addon.kouzu.in",
       "searchQuery": "Yellow Coldplay",
-      "streamTrackId": "9qnqYL0eNNI"
+      "streamTrackId": "first_search_result"
     },
     {
       "candidate": "Serein Ephemera (user-confirmed ReChord playback)",
@@ -57,7 +57,7 @@
       "manifestUrlEnv": "MUZO_ADDON_URL",
       "allowedHost": "bitchord-addon.kouzu.in",
       "searchQuery": "Yellow Coldplay",
-      "streamTrackId": "9qnqYL0eNNI"
+      "streamTrackId": "first_search_result"
     }
   ],
   "notice": "Private manifest URLs must be stored only in GitHub Actions secrets. The validator redacts URL paths from artifacts. Lossless Bridge is monitored separately while its service is unavailable."
