@@ -42,3 +42,41 @@ def classify(observation: Observation) -> Incident:
     if 200 <= status <= 299 and observation.validated:
         return Incident.HEALTHY
     return Incident.UNKNOWN
+
+
+class ProviderState(str, Enum):
+    AVAILABLE = "available"
+    DEGRADED = "degraded"
+    SUSPENDED = "suspended"
+    RECOVERING = "recovering"
+    DISABLED = "disabled"
+
+
+def transition(state: ProviderState, event: str) -> ProviderState:
+    """Pure lifecycle transitions; caller must establish evidence and authority.
+
+    Recovery success means full qualification, not a single HTTP success.
+    Unknown events fail closed by retaining state.
+    """
+    if event == "operator_disable":
+        return ProviderState.DISABLED
+    if state == ProviderState.DISABLED:
+        return ProviderState.SUSPENDED if event == "operator_enable" else state
+    if event == "confirmed_incident":
+        return ProviderState.SUSPENDED
+    if state == ProviderState.AVAILABLE and event == "degraded_evidence":
+        return ProviderState.DEGRADED
+    if state == ProviderState.DEGRADED and event == "qualified_success":
+        return ProviderState.AVAILABLE
+    if state == ProviderState.SUSPENDED and event == "authorized_recovery_due":
+        return ProviderState.RECOVERING
+    if state == ProviderState.RECOVERING:
+        if event == "qualified_success":
+            return ProviderState.AVAILABLE
+        if event == "recovery_failed":
+            return ProviderState.SUSPENDED
+    return state
+
+
+def normal_routing_allowed(state: ProviderState) -> bool:
+    return state in {ProviderState.AVAILABLE, ProviderState.DEGRADED}
