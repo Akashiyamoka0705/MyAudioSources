@@ -72,3 +72,9 @@ Still blocked for production: confirm storage durability/clock topology,
 independently verify the provider's quota semantics and authorized material,
 and require an explicit activation decision. No runtime registry, renewal
 or live playback changes are included in H4.
+
+## P2-N5.1 — official terms review (2026-12-29 PHT)
+
+Official terms https://hanhires.my.id/terms and privacy https://hanhires.my.id/privacy updated 2026-12-23: free personal playback 100 songs/day and 300/72h; default free link currently three days, renewal via permitted app controls, not automatic. Free offline downloads unavailable. Private link must not be shared; scraping, quota evasion and burdensome automation prohibited. Exact counting/reset semantics and permission for intermediary gateway and scheduled validation remain unconfirmed. Rights eligibility also remains unverified. Keep Han disabled, no automated provider probes, no credential renewal automation, no caching audio. Obtain provider clarification before activation. Local 90-attempt rolling budget is a conservative offline control, not proof of compliance with provider counting or external device usage.
+
+P2-N5.2: existing quota ledger requires durable single-host Linux storage; do not use ephemeral deployment files or restore stale snapshots. Evaluate existing local agent topology without exposing a private host or adding paid infrastructure. Continue generic offline provider lifecycle development independently of Han eligibility.
