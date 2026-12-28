@@ -1,12 +1,13 @@
-"""Live read-only checks; commercial metadata is not evidence of full playback."""
+"""Deployment and metadata contract only. Never request a playback route."""
 import json
-import time
+import os
 import re
+import time
 import unicodedata
 
 import httpx
 
-BASE = "https://myaudiosources-rechord.onrender.com/discovery"
+BASE = "https://myaudiosources-rechord.onrender.com"
 QUERIES = ("still into you paramore", "paramore", "like jennie", "yellow coldplay", "brand new eyes")
 
 
@@ -25,69 +26,79 @@ def expected_identity(query, row):
     }[query]
 
 
+def check(client, expected_revision, *, attempts=18, sleep=time.sleep):
+    """Return nonzero on deployment/contract failure, not on missing music."""
+    if not re.fullmatch(r"[0-9a-f]{40}", expected_revision or ""):
+        print(json.dumps({"deployment": "expected_revision_missing", "playback": "not_tested"}))
+        return 1
+    for attempt in range(attempts):
+        try:
+            health = client.get(BASE + "/healthz")
+            health.raise_for_status()
+            payload = health.json()
+            if (isinstance(payload, dict) and payload.get("status") == "ok"
+                    and payload.get("deploymentRevision") == expected_revision):
+                break
+        except (ValueError, httpx.HTTPError):
+            pass
+        if attempt + 1 < attempts:
+            sleep(10)
+    else:
+        print(json.dumps({"deployment": "revision_not_verified", "playback": "not_tested"}))
+        return 1
+    try:
+        manifest = client.get(BASE + "/discovery/manifest.json")
+        manifest.raise_for_status()
+        payload = manifest.json()
+        if (not isinstance(payload, dict)
+                or payload.get("id") != "org.myaudiosources.discovery"
+                or payload.get("searchMetadata") is not True
+                or not isinstance(payload.get("resources"), list)
+                or not {"search", "stream"}.issubset(payload["resources"])):
+            raise ValueError("invalid manifest contract")
+    except (ValueError, httpx.HTTPError, TypeError):
+        print(json.dumps({"deployment": "manifest_not_verified", "playback": "not_tested"}))
+        return 1
+    print(json.dumps({"deployment": "revision_verified", "revision": expected_revision,
+                      "manifest": "ok", "playback": "not_tested"}), flush=True)
+    failed = False
+    for query in QUERIES:
+        summary = {"query": query, "playback": "not_tested"}
+        try:
+            response = client.get(BASE + "/discovery/metadata/search", params={"q": query})
+            summary["metadata_http"] = response.status_code
+            response.raise_for_status()
+            payload = response.json()
+            rows = payload.get("results") if isinstance(payload, dict) else None
+            if not isinstance(rows, list) or any(
+                not isinstance(row, dict) or row.get("playable") is not False
+                or row.get("metadataOnly") is not True
+                for row in rows
+            ):
+                raise ValueError("invalid metadata contract")
+            summary["metadata_count"] = len(rows)
+            summary["metadata_expected_identity_count"] = sum(expected_identity(query, row) for row in rows)
+            summary["metadata_other_identity_count"] = len(rows) - summary["metadata_expected_identity_count"]
+            diagnostics = payload.get("sourceDiagnostics")
+            if isinstance(diagnostics, dict):
+                summary["metadata_source_status"] = {
+                    key: value["status"] for key, value in diagnostics.items()
+                    if key in ("itunes", "musicbrainz") and isinstance(value, dict)
+                    and value.get("status") in ("available", "unavailable")
+                }
+            summary["metadata_contract"] = "ok"
+        except (ValueError, httpx.HTTPError, TypeError) as exc:
+            summary["metadata_contract"] = "failed"
+            summary["errorType"] = type(exc).__name__
+            failed = True
+        print(json.dumps(summary), flush=True)
+    return int(failed)
+
+
 def main():
-    with httpx.Client(timeout=40,follow_redirects=False) as client:
-        for attempt in range(18):
-            try:
-                result = client.get(BASE+"/manifest.json")
-                if result.is_success and result.json().get("version") == "0.4.1":
-                    break
-            except (ValueError,httpx.HTTPError):
-                pass
-            time.sleep(10)
-        else:
-            print("Discovery deployment not yet verified")
-            return 1
-        for query in QUERIES:
-            summary = {"query":query}
-            for name,path in (("metadata","/metadata/search"),("playable","/search")):
-                try:
-                    response=client.get(BASE+path,params={"q":query})
-                    summary[name+"_http"]=response.status_code
-                    if response.is_success:
-                        payload=response.json()
-                        rows=payload.get("results" if name=="metadata" else "tracks")
-                        if not isinstance(rows,list):
-                            raise ValueError("invalid shape")
-                        if name=="metadata":
-                            if any(row.get("playable") is not False or not row.get("metadataOnly") for row in rows):
-                                raise ValueError("metadata classified as playable")
-                            summary["metadata_sources"]=payload.get("sources")
-                            diagnostics=payload.get("sourceDiagnostics")
-                            if isinstance(diagnostics, dict):
-                                allowed = {"timeout", "cooldown", "shared_rate_limiter_unavailable",
-                                           "configuration_error", "transport_error", "upstream_throttled_or_unavailable",
-                                           "upstream_http_error", "invalid_or_unavailable_metadata", "unexpected_error"}
-                                summary["metadata_diagnostics"] = {
-                                    key: {"status": value.get("status"), "reason": value.get("reason")
-                                          if isinstance(value.get("reason"), str) and value.get("reason") in allowed else None}
-                                    for key, value in diagnostics.items()
-                                    if key in ("itunes", "musicbrainz") and isinstance(value, dict)
-                                    and value.get("status") in ("available", "unavailable")
-                                }
-                        summary[name+"_count"]=len(rows)
-                        summary[name+"_expected_identity_count"]=sum(expected_identity(query, row) for row in rows if isinstance(row, dict))
-                        summary[name+"_other_identity_count"]=len(rows)-summary[name+"_expected_identity_count"]
-                        if name == "playable":
-                            summary["identity_labels"] = [{"title":str(row.get("title",""))[:120], "artist":str(row.get("artist",""))[:120]} for row in rows[:5] if isinstance(row,dict)]
-                            summary["reported_qualities"] = sorted({str(row.get("audioQuality","unknown"))[:20]
-                                                                     for row in rows})
-                    elif name == "playable" and response.status_code == 503:
-                        detail = response.json().get("detail", {})
-                        if isinstance(detail, dict):
-                            summary["pipeline_status"] = detail.get("pipelineStatus")
-                            for stage in ("catalogSearch","streamResolution","mediaInspection","transportVerification"):
-                                value=detail.get(stage,{})
-                                if isinstance(value,dict):
-                                    summary[stage] = {"status":value.get("status"),"failedCount":value.get("failedCount")}
-                except (ValueError,httpx.HTTPError) as exc:
-                    summary[name+"_error"]=type(exc).__name__
-            print(json.dumps(summary),flush=True)
-    # Availability and zero results are reported separately; an absent licensed
-    # stream is not a route deployment failure.
-    return 0
+    with httpx.Client(timeout=40, follow_redirects=False) as client:
+        return check(client, os.getenv("GITHUB_SHA", ""))
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     raise SystemExit(main())
-

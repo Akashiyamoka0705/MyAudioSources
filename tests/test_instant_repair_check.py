@@ -13,6 +13,10 @@ class RepairCheckTests(unittest.TestCase):
         for domain in repair.DOMAINS:
             self.assertTrue(set(repair.selected(domain)).issubset(names))
 
+    def test_discovery_includes_catalog_recovery_and_deployment_gate(self):
+        self.assertIn("test_catalog_discovery_recovery.py", repair.selected("discovery"))
+        self.assertIn("test_discovery_deployment_smoke.py", repair.selected("discovery"))
+
     def test_list_does_not_run_tests(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output), patch.object(repair.unittest, "TestLoader") as loader:
