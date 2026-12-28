@@ -12,6 +12,17 @@ automatic higher-model escalation, and durable handoff when blocked.
 The scheduler API exposes no model-setting control, so model pinning is not
 verified. A prompt instruction is not a model pin.
 
+## Mandatory repair handoff
+
+Use the [Instant-first repair runbook](INSTANT-REPAIR-RUNBOOK.md) from the
+current main revision for every repair decision, including escalations
+and non-escalated failures. Record the linked revision and selected domain
+with the evidence and outcome. If the runbook is unavailable, continue
+read-only audit and persistence; do not mutate repairs from an old copy.
+GitHub Immediate Failure Recovery retains its one retry and links this guide
+in persistent failure issues. The offline Instant repair checks workflow is
+also included in its watched list; no additional schedule is created.
+
 ## Active reports
 
 Use `watchdog/reports/active/<auditId>.json` (UTC timestamp plus 12 hex digits).

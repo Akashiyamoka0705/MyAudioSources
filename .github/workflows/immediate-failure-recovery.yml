@@ -4,6 +4,7 @@ on:
   workflow_run:
     workflows:
       - Catalog validation
+      - Instant repair checks
       - Daily provider health report
       - Automated candidate discovery
       - Deployed gateway smoke check
@@ -69,6 +70,9 @@ jobs:
 
           ### Requested response
           Please inspect the failed job and logs, identify whether this is a code/configuration issue or an external dependency/credential issue, and propose a minimal fix.
+
+          ### Mandatory Instant-first repair procedure
+          Read the [current main repair runbook](https://github.com/${GH_REPO}/blob/main/docs/INSTANT-REPAIR-RUNBOOK.md) before any repair. Record the runbook revision, domain, offline regression results, rollback and verification status. If the guide or evidence is unavailable, retain this escalation and continue read-only triage. Add verified new procedures through a reviewed PR; never run live probes merely to satisfy this guide.
 
           ### Safety boundary
           Do not expose secrets or tokens. Do not rotate credentials, change provider routing, alter production deployment settings, or modify external account permissions automatically. If a GitHub-side code fix is safe, make it in a separate commit/PR and run CI. If user/OpenAI intervention is required (for example OAuth reconnection, secret renewal, or external service access), state the exact required action and evidence.
