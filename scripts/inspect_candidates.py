@@ -224,7 +224,10 @@ def independent_evidence(contents):
 
 
 def main():
-    from independent_qualification import qualification_for_candidate
+    if __package__:
+        from .independent_qualification import qualification_for_candidate
+    else:
+        from independent_qualification import qualification_for_candidate
     parser = argparse.ArgumentParser()
     parser.add_argument("--reviewed-evidence", type=Path)
     parser.add_argument("--adapter-revision")
@@ -263,15 +266,19 @@ def main():
             ]
             selected = choose_files(paths)
             contents = {}
+            inspection_partial = bool(tree.get("truncated"))
             for path in selected:
                 try:
                     contents[path] = fetch_text_file(full_name, path, branch, token)
                 except Exception:
                     partial = True
+                    inspection_partial = True
             result = analyze_repository(full_name, license_id, paths, contents)
             if candidate.get("triageEligibility") != "eligible":
                 result["inspectionKind"] = "independent_metadata"
                 result["independentEvidence"] = independent_evidence(contents)
+                if inspection_partial or not contents:
+                    result["inspectionStatus"] = "partial"
             if tree.get("truncated"):
                 result["findings"].append({
                     "code": "repository_tree_truncated",
