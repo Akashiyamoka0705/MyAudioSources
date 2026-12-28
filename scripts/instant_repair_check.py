@@ -31,6 +31,7 @@ DOMAINS = {
         "test_unified_gateway.py",
         "test_ordered_provider_fallback.py",
         "test_provider_cooldown.py",
+        "test_provider_lifecycle.py",
         "test_registry_routing.py",
     ),
     "quota": ("test_han_config.py", "test_han_quota.py"),
