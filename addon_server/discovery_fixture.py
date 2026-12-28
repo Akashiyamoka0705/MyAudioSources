@@ -9,7 +9,7 @@ import httpx
 
 from audio_engine.core import Candidate, SearchRequest, match_score, media_qualification
 from audio_engine.media_probe import inspect_media_prefix
-from audio_engine.wikimedia import WikimediaSourceAdapter, _record
+from audio_engine.wikimedia import WikimediaSourceAdapter, USER_AGENT, _record
 
 TITLE = "File:Goldberg Variations BWV 988 01 Aria.flac"
 SHA1 = "d7714c9de3ac6f091741fb097a7981aeec63ec49"
@@ -67,7 +67,7 @@ async def _range(client, url, start, length):
     """Only exact 206 responses; never follow redirects or read a full file."""
     end = start + length - 1
     async with client.stream("GET", url, headers={"Range": f"bytes={start}-{end}",
-            "Accept-Encoding": "identity", "User-Agent": "MyAudioSources-CC0-Fixture/1.0"},
+            "Accept-Encoding": "identity", "User-Agent": USER_AGENT},
             follow_redirects=False) as response:
         if response.status_code != 206:
             raise FixtureRejected("range_http_" + str(response.status_code))
