@@ -38,11 +38,12 @@ def initialize(path: Path) -> None:
             (p, (ProviderState.DISABLED if p == "han.primary" else ProviderState.SUSPENDED).value)
             for p in PROVIDERS])
         db.execute("CREATE TABLE evidence (provider TEXT NOT NULL, cycle INTEGER NOT NULL, incident TEXT NOT NULL, failures INTEGER NOT NULL, PRIMARY KEY(provider, cycle))")
-        db.execute("PRAGMA user_version=3")
+        db.execute("CREATE TABLE recovery (provider TEXT PRIMARY KEY, generation INTEGER NOT NULL, not_before INTEGER NOT NULL, reserved INTEGER NOT NULL)")
+        db.execute("PRAGMA user_version=4")
 
 
 def _read(db):
-    if db.execute("PRAGMA user_version").fetchone() != (3,):
+    if db.execute("PRAGMA user_version").fetchone() != (4,):
         raise StateUnavailable("schema_invalid")
     rows = db.execute("SELECT provider,state,revision,generation,reason FROM lifecycle LIMIT 5").fetchall()
     if len(rows) != len(PROVIDERS) or {r[0] for r in rows} != set(PROVIDERS):
@@ -69,6 +70,8 @@ def read(path: Path) -> dict[str, Record]:
 def apply_event(path: Path, provider: str, expected_revision: int, event: str) -> Record:
     """Atomic compare-and-set; stale writers cannot overwrite newer state."""
     from addon_server.provider_lifecycle import transition
+    if event == "authorized_recovery_due":
+        raise StateUnavailable("use_recovery_reservation")
     if provider not in PROVIDERS or type(expected_revision) is not int or expected_revision < 0:
         raise StateUnavailable("invalid_request")
     try:
@@ -82,6 +85,8 @@ def apply_event(path: Path, provider: str, expected_revision: int, event: str) -
                 return current
             revision = current.revision + 1
             db.execute("UPDATE lifecycle SET state=?, revision=?, reason=? WHERE provider=?", (state.value, revision, event, provider))
+            if current.state == ProviderState.RECOVERING or state == ProviderState.DISABLED:
+                db.execute("DELETE FROM recovery WHERE provider=?", (provider,))
             return Record(provider, state, revision, current.generation, event)
     except (sqlite3.Error, OSError, ValueError, OverflowError):
         raise StateUnavailable("storage_unavailable") from None
@@ -136,8 +141,56 @@ def configuration_changed(path: Path, provider: str, expected_revision: int) -> 
             state = ProviderState.DISABLED if current.state == ProviderState.DISABLED else ProviderState.SUSPENDED
             result = Record(provider, state, current.revision + 1, current.generation + 1, "configuration_changed")
             db.execute("DELETE FROM evidence WHERE provider=?", (provider,))
+            db.execute("DELETE FROM recovery WHERE provider=?", (provider,))
             db.execute("UPDATE lifecycle SET state=?,revision=?,generation=?,reason=? WHERE provider=?",
                        (state.value,result.revision,result.generation,result.reason,provider))
+            return result
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("storage_unavailable") from None
+
+
+def schedule_recovery(path: Path, provider: str, expected_revision: int, not_before: int) -> None:
+    """Persist an explicit eligibility time; never shorten an existing delay.
+
+    UTC seconds are supplied by a trusted scheduler. Clock validation and
+    actual qualification dispatch are separate integration gates.
+    """
+    if (provider not in PROVIDERS or type(expected_revision) is not int
+            or expected_revision < 0 or type(not_before) is not int
+            or not 0 <= not_before <= 253402300799):
+        raise StateUnavailable("invalid_schedule")
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = _read(db)[provider]
+            if current.revision != expected_revision or current.state != ProviderState.SUSPENDED:
+                raise StateUnavailable("schedule_conflict")
+            row = db.execute("SELECT generation,not_before,reserved FROM recovery WHERE provider=?", (provider,)).fetchone()
+            if row is not None:
+                if row[0] != current.generation or row[2] != 0 or not_before < row[1]:
+                    raise StateUnavailable("schedule_conflict")
+            db.execute("INSERT OR REPLACE INTO recovery VALUES (?,?,?,0)", (provider,current.generation,not_before))
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("storage_unavailable") from None
+
+
+def reserve_recovery(path: Path, provider: str, expected_revision: int, now: int) -> Record:
+    """Atomically consume eligibility and enter recovering; no network calls."""
+    if (provider not in PROVIDERS or type(expected_revision) is not int
+            or expected_revision < 0 or type(now) is not int or not 0 <= now <= 253402300799):
+        raise StateUnavailable("invalid_schedule")
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = _read(db)[provider]
+            row = db.execute("SELECT generation,not_before,reserved FROM recovery WHERE provider=?", (provider,)).fetchone()
+            if (current.revision != expected_revision or current.state != ProviderState.SUSPENDED
+                    or row is None or row[0] != current.generation or row[2] != 0
+                    or type(row[1]) is not int or not 0 <= row[1] <= now):
+                raise StateUnavailable("recovery_not_eligible")
+            result = Record(provider, ProviderState.RECOVERING, current.revision+1, current.generation, "authorized_recovery_due")
+            db.execute("UPDATE recovery SET reserved=1 WHERE provider=?", (provider,))
+            db.execute("UPDATE lifecycle SET state=?,revision=?,reason=? WHERE provider=?", (result.state.value,result.revision,result.reason,provider))
             return result
     except (sqlite3.Error, OSError, ValueError, OverflowError):
         raise StateUnavailable("storage_unavailable") from None
