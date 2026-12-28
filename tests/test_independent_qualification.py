@@ -1,6 +1,6 @@
 import unittest
 from datetime import date
-from scripts.independent_qualification import evaluate, GATES
+from scripts.independent_qualification import evaluate, GATES, qualification_for_candidate
 
 REV = "a" * 40
 TODAY = date(2026, 12, 28)
@@ -46,3 +46,17 @@ class QualificationTests(unittest.TestCase):
 
     def test_malformed_record_blocks(self):
         self.assertEqual(evaluate(None, REV, TODAY)["state"], "blocked")
+
+
+    def test_missing_candidate_evidence_blocks(self):
+        self.assertEqual(qualification_for_candidate("a/b", {}, REV, TODAY)["state"], "blocked")
+
+    def test_wrong_candidate_identity_blocks(self):
+        record = evidence()
+        record["fullName"] = "other/source"
+        self.assertEqual(qualification_for_candidate("a/b", {"a/b": record}, REV, TODAY)["state"], "blocked")
+
+    def test_matching_review_record_only_ready_for_manual_review(self):
+        record = evidence()
+        record["fullName"] = "a/b"
+        self.assertEqual(qualification_for_candidate("a/b", {"a/b": record}, REV, TODAY)["state"], "ready_for_manual_review")
