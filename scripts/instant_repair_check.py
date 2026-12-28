@@ -28,6 +28,7 @@ DOMAINS = {
         "test_discovery_testbench.py",
     ),
     "provider": (
+        "test_unified_gateway.py",
         "test_ordered_provider_fallback.py",
         "test_provider_cooldown.py",
         "test_registry_routing.py",
