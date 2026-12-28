@@ -81,3 +81,11 @@ activation, route order changes, increased search bounds or production recovery 
   GitHub documentation recognizes delayed/dropped scheduled events during
   high load; root cause remains unverified. Existing cron already avoids
   top of hour; no new schedule, catch-up, runner change or issue closure.
+
+Post-merge PR #115 2be6bec4b8312dea0784949cd5e4cadb3c6a7a81: gateway 52339581915 verified exact
+revision and Drive connected, expansion 52339581924 passed metadata only;
+CI 52339581995 and Instant 52339581893 passed. Scoped run 52339759341
+(job 161879782175) returned 503 with native lookup and resolution verified,
+media failed, nonzero Range and device playback not tested. Specific server
+reason was not included in the original sanitized client report; do not guess.
+Allowlist the safe reason for future scheduled checks; no immediate media retry.
