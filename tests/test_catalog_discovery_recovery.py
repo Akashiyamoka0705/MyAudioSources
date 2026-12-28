@@ -124,3 +124,80 @@ class CatalogDiscoveryRecoveryTests(unittest.IsolatedAsyncioTestCase):
             ready.set()
             await shared
             catalog_task.reset(context)
+
+    async def test_real_native_adapter_revalidates_and_qualifies(self):
+        outcome, calls, probes = await self.native_pipeline()
+        self.assertEqual(outcome["status"], "match_found")
+        self.assertEqual(outcome["selected"].track_id, "123")
+        self.assertEqual(calls, ["123", "123"])
+        self.assertEqual(probes, ["123"])
+
+    async def test_license_change_after_lookup_blocks_resolution(self):
+        outcome, calls, probes = await self.native_pipeline(change_license=True)
+        self.assertEqual(outcome["status"], "no_verified_match")
+        self.assertEqual(calls, ["123", "123"])
+        self.assertEqual(probes, [])
+
+    async def test_native_match_does_not_override_duration_mismatch(self):
+        outcome, calls, probes = await self.native_pipeline(seconds=30)
+        self.assertEqual(outcome["status"], "no_verified_match")
+        self.assertEqual(calls, ["123", "123"])
+        self.assertEqual(probes, ["123"])
+
+    async def native_pipeline(self, *, change_license=False, seconds=180):
+        # The real native adapter sees only in-memory HTTP responses. The media
+        # probe receives synthetic header measurements, never media bytes.
+        import httpx
+        from audio_engine.core import media_qualification
+        from audio_engine.registry import SourceRegistry
+        from audio_engine.wikimedia import WikimediaSourceAdapter
+        from test_wikimedia_adapter import Gate, fixture
+
+        page = fixture()
+        page["title"] = "File:" + QUERY + ".flac"
+        metadata = page["imageinfo"][0]["extmetadata"]
+        metadata["ObjectName"]["value"] = "Aria"
+        calls, probes = [], []
+
+        def handler(req):
+            self.assertEqual(req.url.host, "commons.wikimedia.org")
+            calls.append(req.url.params.get("pageids"))
+            if change_license and len(calls) == 2:
+                metadata["LicenseShortName"]["value"] = "CC BY"
+            return httpx.Response(200, json={"query": {"pages": [page]}})
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            native = WikimediaSourceAdapter(client, Gate())
+
+            class CatalogAdapter:
+                source_id = native.source_id
+                source_name = native.source_name
+                tier = native.tier
+
+                async def search(self, request):
+                    return await search_with_catalog(native, request)
+
+                async def resolve(self, candidate):
+                    return await native.resolve(candidate)
+
+            async def probe(candidate):
+                probes.append(candidate.track_id)
+                evidence = {"integrity": "verified_flac", "sample_rate": 44100,
+                            "bit_depth": 16, "channels": 2,
+                            "total_samples": seconds * 44100,
+                            "detected_codec": "flac", "stream_probe": "range_supported"}
+                evidence["mediaQualification"] = media_qualification(
+                    candidate, evidence, candidate.evidence.get("resolverEvidence"))
+                return evidence
+
+            registry = SourceRegistry()
+            registry.register(CatalogAdapter())
+            request = SearchRequest(QUERY, browse=True, strict_identity=True)
+            task = asyncio.create_task(lookup_catalog(self.runtime, request))
+            token = catalog_task.set(task)
+            try:
+                outcome = await registry.find_best_audio(request, probe)
+            finally:
+                catalog_task.reset(token)
+                await asyncio.gather(task, return_exceptions=True)
+        return outcome, calls, probes
