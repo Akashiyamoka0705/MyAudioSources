@@ -51,3 +51,13 @@ def evaluate(record, expected_revision, today=None):
             reasons.append(name + ":invalid_review_date")
     return {"state": "blocked" if reasons else "ready_for_manual_review",
             "reasons": reasons}
+
+
+def qualification_for_candidate(full_name, records, expected_revision, today=None):
+    """Consume only explicitly supplied review records, never repository text."""
+    if not isinstance(records, dict) or full_name not in records:
+        return {"state": "blocked", "reasons": ["reviewed_evidence_not_supplied"]}
+    record = records[full_name]
+    if not isinstance(record, dict) or record.get("fullName") != full_name:
+        return {"state": "blocked", "reasons": ["candidate_identity_mismatch"]}
+    return evaluate(record, expected_revision, today)
