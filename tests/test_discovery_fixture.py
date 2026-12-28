@@ -40,13 +40,14 @@ def header():
 
 class FixtureTests(unittest.IsolatedAsyncioTestCase):
     async def test_fixed_source_and_fresh_gates(self):
-        for fault in (None, "checksum", "rights", "size", "redirect", "range"):
+        for fault in (None, "checksum", "rights", "size", "redirect", "range", "forbidden"):
             with self.subTest(fault=fault):
                 meta, media = [], []
                 item = page()
 
                 def handler(req):
                     if req.url.host == "commons.wikimedia.org":
+                        self.assertEqual(req.headers["User-Agent"], f.USER_AGENT)
                         meta.append(req.url.params)
                         if fault == "checksum":
                             item["imageinfo"][0]["sha1"] = "0" * 40
@@ -56,7 +57,11 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
                             item["imageinfo"][0]["extmetadata"]["LicenseShortName"]["value"] = "CC BY"
                         return httpx.Response(200, json={"query":{"pages":[item]}})
                     self.assertEqual(req.url.host, "upload.wikimedia.org")
+                    self.assertEqual(req.headers["User-Agent"], f.USER_AGENT)
+                    self.assertIn("https://github.com/", f.USER_AGENT)
                     media.append(req.headers["Range"])
+                    if fault == "forbidden":
+                        return httpx.Response(403)
                     start, end = map(int, req.headers["Range"][6:].split("-"))
                     if fault == "redirect":
                         return httpx.Response(302, headers={"Location": "https://other.invalid/file"})
@@ -78,6 +83,10 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
                     if fault in ("checksum", "size", "rights"):
                         self.assertEqual(media, [])
                         self.assertEqual(result["outcome"], "failed")
+                    elif fault == "forbidden":
+                        self.assertEqual(len(media), 1)
+                        self.assertEqual(result["failureCode"], "range_http_403")
+                        self.assertEqual(result["range"], "not_tested")
                     elif fault == "redirect":
                         self.assertEqual(len(media), 1)
                         self.assertEqual(result["media"], "failed")
