@@ -95,3 +95,7 @@ CI 52340363575 and Instant 52340363697 passed. Safe fixture failure codes now
 survive the client boundary for the next normal scoped smoke. The recovery
 workflow is being extended with a separate no-retry, issue #6-only failure
 handoff; offline tests and independent live evidence remain distinct.
+
+## Roadmap v2 reconciliation (2026-12-29 PHT)
+
+See [project roadmap](PROJECT-ROADMAP.md) for approved phases and N1–N8 priorities. PR #117 merged at c4b0d7b0b366ddec5db86f1530cac3905eb094c2; exact-head 52343464823 passed 596 full tests and 52343464760 passed 132 Instant checks; post-merge 52343673393 and 52343673280 passed. Scoped failure handoff to existing issue #6 is deduplicated and does not retry media. Latest complete issue #5 audit: 27 scheduled successes, 94 matured of 96 expected, provisional deficit 67; no confirmed scheduler cause. Both issues remain open. Search audit finds single-response discovery cap five, bounded catalog reference revalidation, known browse expansion but no verified progressive client delivery or popularity ranking. No runtime change or new probe in this documentation batch.
