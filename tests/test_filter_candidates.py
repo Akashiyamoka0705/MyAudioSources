@@ -48,6 +48,26 @@ class CandidateFilterTests(unittest.TestCase):
         self.assertEqual(result["triageEligibility"], "eligible")
         self.assertEqual(set(result["clientTargets"]), {"rechord", "bitchord"})
 
+    def test_independent_lead_does_not_enter_addon_triage(self):
+        result = classify({"fullName": "owner/audio-api",
+                           "description": "Creative Commons music catalog API"})
+        self.assertEqual(result["independentReview"], "metadata_lead")
+        self.assertEqual(result["triageEligibility"], "low_signal")
+        self.assertEqual(result["clientTargets"], [])
+
+    def test_independent_rights_signal_required(self):
+        result = classify({"description": "Music streaming API"})
+        self.assertEqual(result["independentReview"], "not_identified")
+
+    def test_independent_player_excluded(self):
+        result = classify({"description": "Music player with public domain audio API"})
+        self.assertEqual(result["independentReview"], "not_identified")
+
+    def test_addon_classification_unchanged(self):
+        result = classify({"description": "ReChord addon for Creative Commons music API"})
+        self.assertEqual(result["triageEligibility"], "eligible")
+        self.assertEqual(result["independentReview"], "not_identified")
+
 
 if __name__ == "__main__":
     unittest.main()
