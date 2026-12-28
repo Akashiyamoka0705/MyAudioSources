@@ -1,4 +1,5 @@
 import tempfile
+import sqlite3
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -44,4 +45,17 @@ class HanQuotaTests(unittest.TestCase):
 
     def test_corrupt_database_denied(self):
         self.path.write_bytes(b"invalid database")
+        self.assertFalse(quota.reserve(self.path))
+
+    def test_inconsistent_reservation_denied(self):
+        quota.initialize(self.path)
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO reservations VALUES (100001)")
+        with patch.object(quota.time, "time", return_value=100000):
+            self.assertFalse(quota.reserve(self.path))
+
+    def test_invalid_clock_type_denied(self):
+        quota.initialize(self.path)
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE clock SET stamp='invalid'")
         self.assertFalse(quota.reserve(self.path))
