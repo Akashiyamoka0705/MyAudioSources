@@ -1,10 +1,14 @@
 # Public release checklist
 
-Updated: 2026-12-19
+Original baseline: 2026-12-19; current checkpoint: 2026-12-29 PHT
 
 This checklist distinguishes repository work that can be completed and tested automatically from release gates that require an operator decision, legal review, or real-device testing. A successful CI run is not a public-release approval.
 
-## Current assessment
+## Current checkpoint (P0-N5)
+
+Use [project roadmap](PROJECT-ROADMAP.md) for permanent task codes and [ledger](development-state-ledger.md) for current evidence. The historical checklist below is retained for provenance; unchecked historical provider configuration items need fresh verification, not automatic credential changes. Discovery and unified routes now exist; independent production acceptance remains blocked. PR #117 regression and post-merge checks passed. Scoped run [52366027941](https://github.com/Akashiyamoka0705/MyAudioSources/actions/runs/52366027941) verified exact deployed revision, native lookup and resolution but returned range_http_403; media and seeking are not qualified. P1-N1 must diagnose permitted access without bypassing upstream restrictions. P4-N1–P4-N4 remain required for personal release; P6-N6 is separate public release approval. Serein alternate specific real-device test is documented in the engine roadmap, not blanket provider qualification.
+
+## Historical assessment (2026-12-19)
 
 **Not yet ready for public release.** The ReChord gateway is deployed and its basic health check passes. The current production route remains the existing Serein/Muzo proxy; the source-agnostic discovery engine is not yet the production playback route.
 
