@@ -174,6 +174,16 @@ provider-reported quality is not measured quality. Keep Serein primary/alternate
 before Muzo, deduplicate identical endpoints, and leave Han disabled. No live
 probe is required for these tests. Revert isolated regressions via reviewed PR.
 
+### P2-N4 stale reference recovery
+
+Use the offline provider domain to distinguish an expired unified token (404,
+new search required) from a still-valid token with failed stream resolution.
+The latter may try remaining configured providers in order only with sufficient
+recording identity and unchanged requested quality. Lost Range must not pass
+as discovery success. A mismatched recording must never reach stream resolution.
+Do not extend token TTL, reuse stale URLs, or bypass the Commons identity
+exception. No live request is required; revert isolated regressions.
+
 ### Discovery deployment versus playback (issue #6)
 
 - Run `python -m scripts.instant_repair_check discovery` for the catalog
