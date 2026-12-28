@@ -27,4 +27,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install httpx==0.28.1
-      - run: python scripts/discovery_expansion_smoke.py
+      - name: Verify exact deployed revision and metadata contract (no playback)
+        run: python scripts/discovery_expansion_smoke.py

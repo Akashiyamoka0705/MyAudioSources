@@ -111,6 +111,32 @@ Use normal fallback ordering (discovery before curated, Serein primary/alternate
 before Muzo; Han only a future fallback after Muzo, currently disabled).
 Do not change routing as an incidental repair.
 
+### Discovery deployment versus playback (issue #6)
+
+- Run `python -m scripts.instant_repair_check discovery` for the catalog
+  reference recovery and deployment contract fixtures. The reviewed Commons
+  native metadata adapter is exercised with HTTP MockTransport; media evidence
+  is synthetic. The test must reject a changed license or duration mismatch.
+- The existing Discovery expansion live validation workflow is now a
+  deployment/metadata-only check. It waits for the exact expected Git SHA
+  in /healthz, checks the discovery manifest contract, and calls only
+  /discovery/metadata/search. A wrong revision, HTTP error or invalid metadata
+  contract fails; no results are absence of metadata, not playback failure.
+  Its output expressly says playback not tested. A metadata source outage
+  is separately reported; do not claim search/stream recovery.
+- Do not run the legacy positive or general gateway smoke as a substitute:
+  its expected source-page filter is applied after unrestricted server search.
+  A future live acceptance must restrict the actual server-side candidate
+  lookup and resolution to approved material before any media request. Reuse
+  the existing exact native CC0 metadata validation and fixture regression;
+  never substitute unrelated candidates or loosen qualification.
+- If the deployment gate fails, inspect its exact head and sanitized step
+  outcome, rerun the offline discovery domain, and compare /healthz revision.
+  Do not mask failed checks, retry unrestricted playback, or update routing.
+  Roll back catalog behavior in a reviewed revert PR while retaining the
+  metadata-only deployment boundary; keep issue #6 open until separately
+  authorized end-to-end evidence exists.
+
 ## 3. Mandatory handoff (copy into an issue or PR)
 
 ```text
@@ -134,9 +160,9 @@ queries or personal paths in GitHub, reports or logs.
 
 ## 4. Next steps and verification gates
 
-- Issue #6: reconcile draft PR #110 and verify the discovery regression using
-  deterministic fixtures. Before any live gate, verify authorized recording
-  provenance and the exact probe behavior; if blocked preserve the draft.
+- Issue #6: PR #110 contains deterministic catalog recovery and metadata-only
+  deployment verification. Independently authorize and isolate any media gate
+  before use; do not infer live playback from deployment or CI.
 - Issue #92: reconcile draft PR #103, manifest/search versus failed stream
   stage; avoid repeated probes while upstream cause is unknown.
 - Issue #5: audit cadence using evidence collector; implement gap analysis

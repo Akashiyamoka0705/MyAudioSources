@@ -10,6 +10,8 @@ DOMAINS = {
         "test_sparse_browse_expansion.py",
         "test_registry_routing.py",
         "test_discovery_reporting.py",
+        "test_catalog_discovery_recovery.py",
+        "test_discovery_deployment_smoke.py",
     ),
     "provider": (
         "test_ordered_provider_fallback.py",
