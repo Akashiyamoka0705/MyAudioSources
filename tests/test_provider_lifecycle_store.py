@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from addon_server.provider_lifecycle import ProviderState as S
-from addon_server.provider_lifecycle_store import initialize, read, apply_event, StateUnavailable
+from addon_server.provider_lifecycle_store import initialize, read, apply_event, StateUnavailable, schedule_recovery, reserve_recovery
 
 
 class LifecycleStoreTests(unittest.TestCase):
@@ -24,7 +24,8 @@ class LifecycleStoreTests(unittest.TestCase):
         initialize(self.path)
         self.assertEqual(read(self.path)["han.primary"].state, S.DISABLED)
         self.assertEqual(read(self.path)["muzo.primary"].state, S.SUSPENDED)
-        r = apply_event(self.path, "muzo.primary", 0, "authorized_recovery_due")
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        r = reserve_recovery(self.path, "muzo.primary", 0, 100)
         self.assertEqual(r.state, S.RECOVERING)
         self.assertEqual(read(self.path)["muzo.primary"], r)
         with self.assertRaises(FileExistsError):
@@ -32,7 +33,8 @@ class LifecycleStoreTests(unittest.TestCase):
 
     def test_stale_writer_rejected(self):
         initialize(self.path)
-        apply_event(self.path, "muzo.primary", 0, "authorized_recovery_due")
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        reserve_recovery(self.path, "muzo.primary", 0, 100)
         with self.assertRaises(StateUnavailable):
             apply_event(self.path, "muzo.primary", 0, "qualified_success")
         self.assertEqual(read(self.path)["muzo.primary"].state, S.RECOVERING)
@@ -51,7 +53,8 @@ class LifecycleStoreTests(unittest.TestCase):
         from addon_server.provider_lifecycle import Incident, ProbeEvidence
         from addon_server.provider_lifecycle_store import record_probe
         initialize(self.path)
-        r = apply_event(self.path, "muzo.primary", 0, "authorized_recovery_due")
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        r = reserve_recovery(self.path, "muzo.primary", 0, 100)
         r = apply_event(self.path, "muzo.primary", r.revision, "qualified_success")
         for cycle in range(1, 4):
             r = record_probe(self.path, "muzo.primary", r.revision,
@@ -87,3 +90,22 @@ class LifecycleStoreTests(unittest.TestCase):
         self.assertEqual(r.state, S.SUSPENDED)
         self.assertEqual(read(self.path)["muzo.primary"], r)
         self.assertEqual(configuration_changed(self.path, "han.primary", 0).state, S.DISABLED)
+
+
+    def test_recovery_reservation_is_persistent_and_single_use(self):
+        initialize(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        with self.assertRaises(StateUnavailable):
+            schedule_recovery(self.path, "muzo.primary", 0, 99)
+        with self.assertRaises(StateUnavailable):
+            reserve_recovery(self.path, "muzo.primary", 0, 99)
+        with self.assertRaises(StateUnavailable):
+            apply_event(self.path, "muzo.primary", 0, "authorized_recovery_due")
+        r = reserve_recovery(self.path, "muzo.primary", 0, 100)
+        self.assertEqual(read(self.path)["muzo.primary"], r)
+        with self.assertRaises(StateUnavailable):
+            reserve_recovery(self.path, "muzo.primary", r.revision, 101)
+        r = apply_event(self.path, "muzo.primary", r.revision, "recovery_failed")
+        schedule_recovery(self.path, "muzo.primary", r.revision, 200)
+        with self.assertRaises(StateUnavailable):
+            reserve_recovery(self.path, "muzo.primary", r.revision, 199)
