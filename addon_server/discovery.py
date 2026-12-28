@@ -36,6 +36,7 @@ from audio_engine.openverse import OpenverseCatalog, OpenverseError
 from .discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
 from .discovery_fixture import qualify_fixture
 from .discovery_control import router as control_router
+from .discovery_testbench import router as testbench_router
 
 
 MAX_CANDIDATES_PER_SOURCE = 5
@@ -46,6 +47,7 @@ MAX_SEARCH_CLIENTS = 1000
 
 router = APIRouter()
 router.include_router(control_router)
+router.include_router(testbench_router)
 
 
 class _LimitedAdapter:

@@ -19,6 +19,7 @@ DOMAINS = {
         "test_discovery_scoped_acceptance.py",
         "test_discovery_fixture.py",
         "test_discovery_control.py",
+        "test_discovery_testbench.py",
     ),
     "provider": (
         "test_ordered_provider_fallback.py",
