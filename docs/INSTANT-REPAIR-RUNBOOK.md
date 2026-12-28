@@ -145,6 +145,10 @@ Do not change routing as an incidental repair.
   Only two bounded 206 responses are accepted; no redirects or full download.
   Rate-limit failures and upstream unavailability remain failed evidence; no
   retry of media. See `tests/test_discovery_fixture.py` in the discovery domain.
+  Immediate Failure Recovery routes a failed trusted-main scoped smoke directly
+  to existing issue #6 using a run/attempt marker, never the generic retry.
+  A closed issue or unreadable comments requires manual reconciliation; no new
+  issue, reopening, or media retry. Offline watchdog domain covers the handoff.
   Successful qualification is one scoped native lookup/resolution/media/Range
   proof, not general discovery, catalog recovery or actual Android playback.
   On HTTP 503, record the allowlisted fixtureFailureCode and the last verified

@@ -30,6 +30,7 @@ DOMAINS = {
     ),
     "watchdog": (
         "test_watchdog_evidence.py",
+        "test_scoped_fixture_escalation.py",
         "test_watchdog_report_v2.py",
         "test_watchdog_archive_active.py",
     ),
