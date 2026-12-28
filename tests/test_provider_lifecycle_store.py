@@ -1,0 +1,111 @@
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+
+from addon_server.provider_lifecycle import ProviderState as S
+from addon_server.provider_lifecycle_store import initialize, read, apply_event, StateUnavailable, schedule_recovery, reserve_recovery
+
+
+class LifecycleStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / "state.sqlite"
+
+    def test_missing_never_created(self):
+        with self.assertRaises(StateUnavailable):
+            read(self.path)
+        with self.assertRaises(StateUnavailable):
+            apply_event(self.path, "muzo.primary", 0, "qualified_success")
+        self.assertFalse(self.path.exists())
+
+    def test_initialization_and_reopen(self):
+        initialize(self.path)
+        self.assertEqual(read(self.path)["han.primary"].state, S.DISABLED)
+        self.assertEqual(read(self.path)["muzo.primary"].state, S.SUSPENDED)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        r = reserve_recovery(self.path, "muzo.primary", 0, 100)
+        self.assertEqual(r.state, S.RECOVERING)
+        self.assertEqual(read(self.path)["muzo.primary"], r)
+        with self.assertRaises(FileExistsError):
+            initialize(self.path)
+
+    def test_stale_writer_rejected(self):
+        initialize(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        reserve_recovery(self.path, "muzo.primary", 0, 100)
+        with self.assertRaises(StateUnavailable):
+            apply_event(self.path, "muzo.primary", 0, "qualified_success")
+        self.assertEqual(read(self.path)["muzo.primary"].state, S.RECOVERING)
+
+    def test_invalid_record_fails_closed(self):
+        initialize(self.path)
+        with sqlite3.connect(self.path) as db:
+            db.execute("DELETE FROM lifecycle WHERE provider='muzo.primary'")
+        with self.assertRaises(StateUnavailable):
+            read(self.path)
+        with self.assertRaises(StateUnavailable):
+            apply_event(self.path, "serein.primary", 0, "authorized_recovery_due")
+
+
+    def test_probe_history_survives_reopen_and_suspends(self):
+        from addon_server.provider_lifecycle import Incident, ProbeEvidence
+        from addon_server.provider_lifecycle_store import record_probe
+        initialize(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        r = reserve_recovery(self.path, "muzo.primary", 0, 100)
+        r = apply_event(self.path, "muzo.primary", r.revision, "qualified_success")
+        for cycle in range(1, 4):
+            r = record_probe(self.path, "muzo.primary", r.revision,
+                             ProbeEvidence(cycle, Incident.TRACK_UNAVAILABLE, 2), generation=0)
+            self.assertEqual(read(self.path)["muzo.primary"], r)
+            self.assertEqual(r.state, S.SUSPENDED if cycle == 3 else S.DEGRADED)
+        with self.assertRaises(StateUnavailable):
+            record_probe(self.path, "muzo.primary", r.revision,
+                         ProbeEvidence(3, Incident.TRACK_UNAVAILABLE, 2), generation=0)
+
+    def test_probe_history_bounded_and_instance_scoped(self):
+        from addon_server.provider_lifecycle import Incident, ProbeEvidence
+        from addon_server.provider_lifecycle_store import record_probe
+        initialize(self.path)
+        for cycle in range(1, 6):
+            record_probe(self.path, "muzo.primary", cycle-1, ProbeEvidence(cycle, Incident.UPSTREAM_FAILURE), generation=0)
+        record_probe(self.path, "serein.primary", 0, ProbeEvidence(1, Incident.HEALTHY), generation=0)
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT cycle FROM evidence WHERE provider='muzo.primary' ORDER BY cycle").fetchall(), [(3,), (4,), (5,)])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM evidence WHERE provider='serein.primary'").fetchone(), (1,))
+
+
+    def test_configuration_change_isolates_evidence(self):
+        from addon_server.provider_lifecycle import Incident, ProbeEvidence
+        from addon_server.provider_lifecycle_store import record_probe, configuration_changed
+        initialize(self.path)
+        r = record_probe(self.path, "muzo.primary", 0, ProbeEvidence(1, Incident.UPSTREAM_FAILURE), generation=0)
+        r = configuration_changed(self.path, "muzo.primary", r.revision)
+        self.assertEqual((r.state, r.generation, r.reason), (S.SUSPENDED, 1, "configuration_changed"))
+        with self.assertRaises(StateUnavailable):
+            record_probe(self.path, "muzo.primary", r.revision, ProbeEvidence(2, Incident.HEALTHY), generation=0)
+        r = record_probe(self.path, "muzo.primary", r.revision, ProbeEvidence(1, Incident.HEALTHY), generation=1)
+        self.assertEqual(r.state, S.SUSPENDED)
+        self.assertEqual(read(self.path)["muzo.primary"], r)
+        self.assertEqual(configuration_changed(self.path, "han.primary", 0).state, S.DISABLED)
+
+
+    def test_recovery_reservation_is_persistent_and_single_use(self):
+        initialize(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        with self.assertRaises(StateUnavailable):
+            schedule_recovery(self.path, "muzo.primary", 0, 99)
+        with self.assertRaises(StateUnavailable):
+            reserve_recovery(self.path, "muzo.primary", 0, 99)
+        with self.assertRaises(StateUnavailable):
+            apply_event(self.path, "muzo.primary", 0, "authorized_recovery_due")
+        r = reserve_recovery(self.path, "muzo.primary", 0, 100)
+        self.assertEqual(read(self.path)["muzo.primary"], r)
+        with self.assertRaises(StateUnavailable):
+            reserve_recovery(self.path, "muzo.primary", r.revision, 101)
+        r = apply_event(self.path, "muzo.primary", r.revision, "recovery_failed")
+        schedule_recovery(self.path, "muzo.primary", r.revision, 200)
+        with self.assertRaises(StateUnavailable):
+            reserve_recovery(self.path, "muzo.primary", r.revision, 199)
