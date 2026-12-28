@@ -6,15 +6,16 @@ Refresh issue, PR, branch, CI and deployment evidence before each repair.
 
 | Work | State | Evidence / next action |
 | --- | --- | --- |
-| PR #91 / issues #89 #90 | Superseded, closed; gateway recovery verified | PR #101 merged at 4990155bb0721aad74e07e798bd1dfa2b797f0c1. Exact deployment smoke 51864705189; live probe 51864704991 search/stream/segment success, health degraded to available; health rerun 51864705077 passed required manifests. Device playback unverified; incident closure pending review. |
-| PR #78 / #97 / issue #92 | Superseded PRs closed; direct validation recovered | PR #101 preserved diagnostics and tests; CI 51864564881 passed 496 tests, live validation 51864564973 all four Serein targets passed, post-merge validation 51864705005 passed. Issue closure pending review. |
+| PR #91 / issues #89 #90 | Superseded, closed; gateway recovery verified | PR #101 merged at 4990155bb0721aad74e07e798bd1dfa2b797f0c1. Exact deployment smoke 51864705189; live probe 51864704991 search/stream/segment success, health degraded to available; health rerun 51864705077 passed required manifests. Device playback unverified; issues #89 and #90 closed after original job diagnostics and scheduled recovery runs 52119594135 and 52109140762 verified. |
+| PR #78 / #97 / issue #92 | Superseded PRs closed; direct validation recovered | PR #101 preserved diagnostics and tests; CI 51864564881 passed 496 tests, live validation 51864564973 all four Serein targets passed, post-merge validation 51864705005 passed. Issue #92 remains open: scheduled validation 52076259528 passed required targets but optional ReChord target 5 returned HTTP 503. Original exact cause still unverified. |
+| PR #102 / issue #98 | Merged; incident closed | Squash 7339201a6d3b921a76b10cba6b430a29098ba316; CI 52071174213 passed 502 tests including real Git concurrent push and conflict. Post-merge discovery 52254582639 and catalog validation 52254582533 passed. | 
 | PR #37 / issue #6 | Superseded, closed | Remaining regression coverage merged via PR #93 at 0647473f07b4b9b85365a2ac904cbe749fa99ec0; CI 51813956571 passed 484 tests; post-merge CI 51815027118 passed. Issue #6 remains unresolved. |
 | PR #35 / issue #6 | Superseded, closed | Reconciled PR #94 merged at 70668a3d8656c255fded6343cdcb3550a4d753cc; CI 51821608093 passed 487 tests; live qualification 51849156556 passed; post-merge CI 51849263609 and private snapshot validation 51849263602 passed. Issue #6 remains unresolved; production deployment unverified. |
 | PR #88 | Parked | Documentation-only local replica design; native acceptance prerequisite. No PR CI returned. |
 | Issue #5 | Known monitoring incident | Schedule delivery gaps; independent local monitoring planned, not implemented. |
-| Issue #6 | Active development plus real runtime incident | Discovery 503 remains unresolved; do not infer playback acceptance from CI. |
+| Issue #6 | Active development plus real runtime incident | Discovery 503 remains unresolved; runs 52113633688 and 52074324722 show connection errors, and 51993758406 manifest unavailable; do not infer playback acceptance from CI. |
 | Linux dev15 | Parked, implementation/package unverified | Native dev14 publisher namespace mismatch diagnosed; verify source and build before transfer. Existing Windows agent unchanged. |
-| Watchdog report lifecycle | Partial acceptance | Complete real scheduled report persistence, archive retrieval and retirement still require evidence. |
+| Watchdog report lifecycle | Partial acceptance | Scheduled evidence retrieval recovered in Dec 27 audit; complete real scheduled report persistence, archive retrieval and retirement still require evidence. |
 
 ## Reconciliation gate (proposed policy, not yet enforced by automation)
 
