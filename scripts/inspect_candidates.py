@@ -23,6 +23,7 @@ TIMEOUT_SECONDS = 15
 MAX_RESPONSE_BYTES = 1_500_000
 MAX_FILE_BYTES = 180_000
 MAX_REPOSITORIES = 20
+INDEPENDENT_RESERVE = 5
 MAX_FILES_PER_REPOSITORY = 6
 USER_AGENT = "MyAudioSources-StaticInspector/1.0"
 
@@ -194,14 +195,38 @@ def choose_files(paths):
     return selected[:MAX_FILES_PER_REPOSITORY]
 
 
+def select_repositories(candidates):
+    addons = [item for item in candidates if isinstance(item, dict)
+              and item.get("triageEligibility") == "eligible"]
+    independent = [item for item in candidates if isinstance(item, dict)
+                   and item.get("triageEligibility") != "eligible"
+                   and item.get("independentReview") == "metadata_lead"]
+    reserved = independent[:INDEPENDENT_RESERVE]
+    return addons[:MAX_REPOSITORIES - len(reserved)] + reserved
+
+
+def independent_evidence(contents):
+    """Documentation signals only; never establish rights or stream validity."""
+    docs = "\n".join(value for path, value in contents.items()
+                     if Path(path).name.lower() in {"readme", "readme.md", "readme.txt"})
+    patterns = {
+        "searchMentioned": r"\b(?:search|catalog)\b",
+        "apiMentioned": r"\b(?:api|endpoint)\b",
+        "rightsMentioned": r"\b(?:creative commons|public domain|open[ -]licen[cs]ed|cc0|cc[ -]by)\b",
+        "accessConditionsMentioned": r"\b(?:authentication|api key|rate limit|quota|terms)\b",
+        "previewMentioned": r"\bpreview\b",
+        "losslessMentioned": r"\b(?:flac|lossless|wav)\b",
+    }
+    return {**{key: bool(re.search(pattern, docs, re.IGNORECASE))
+               for key, pattern in patterns.items()},
+            "authorization": "unverified", "playback": "unverified"}
+
+
 def main():
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     catalog = json.loads(INPUT_PATH.read_text(encoding="utf-8"))
     candidates = catalog.get("candidates", [])
-    eligible = [
-        item for item in candidates
-        if isinstance(item, dict) and item.get("triageEligibility") == "eligible"
-    ][:MAX_REPOSITORIES]
+    eligible = select_repositories(candidates)
 
     inspections = []
     partial = False
@@ -229,6 +254,9 @@ def main():
                 except Exception:
                     partial = True
             result = analyze_repository(full_name, license_id, paths, contents)
+            if candidate.get("triageEligibility") != "eligible":
+                result["inspectionKind"] = "independent_metadata"
+                result["independentEvidence"] = independent_evidence(contents)
             if tree.get("truncated"):
                 result["findings"].append({
                     "code": "repository_tree_truncated",
