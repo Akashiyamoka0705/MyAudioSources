@@ -163,6 +163,18 @@ request bounds. Revert the isolated change if regression checks fail. Live
 controlled and IETF fixture transport passed previously; neither establishes
 music discovery or device playback. Commons remains a separate open incident.
 
+### P2-N1/P2-N2 unified routing and curated fallback
+
+Run the offline provider domain for unified search/stream, ordered fallback
+and cooldown. Current behavior gives discovery a head start, then allows a
+bounded concurrent curated search and discovery grace interval. This is not
+strict serial discovery exhaustion; Atmos and unsupported quality modes also
+route directly to curated providers. Review these policy exceptions explicitly
+before changing routing. Preserve identity, requested quality and Range gates;
+provider-reported quality is not measured quality. Keep Serein primary/alternate
+before Muzo, deduplicate identical endpoints, and leave Han disabled. No live
+probe is required for these tests. Revert isolated regressions via reviewed PR.
+
 ### Discovery deployment versus playback (issue #6)
 
 - Run `python -m scripts.instant_repair_check discovery` for the catalog
