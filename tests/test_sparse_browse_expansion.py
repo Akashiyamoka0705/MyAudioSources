@@ -102,3 +102,32 @@ class SparseBrowseExpansionTests(unittest.IsolatedAsyncioTestCase):
         rows, _ = await self.gateway(search)._known(req, "", "")
         self.assertEqual([r[0]["id"] for r in rows],
                          ["serein.primary.3", "serein.primary.1", "serein.primary.2"])
+
+    async def test_single_response_preserves_browse_cap_and_order(self):
+        search = AsyncMock(return_value={"tracks": [row(i) for i in range(35)]})
+        gateway = self.gateway(search)
+        req = replace(self.request(), browse_leads=())
+        rows, failures = await gateway._known(req, "", "")
+        result = gateway._known_rows(rows, req, "", "")
+        self.assertEqual(failures, 0)
+        self.assertEqual(set(result), {"tracks"})
+        self.assertEqual(len(result["tracks"]), 30)
+        self.assertEqual([r["title"] for r in result["tracks"]],
+                         [f"Track {i}" for i in range(30)])
+        self.assertEqual(search.await_count, 1)
+
+    async def test_unverified_popularity_cannot_override_browse_order(self):
+        payload = {"tracks": [
+            dict(row(1), popularity=0, playcount=0),
+            dict(row(2), popularity=1, playcount=1),
+            dict(row(3), popularity=999999, playcount=999999),
+            dict(row(4, "Unrelated"), popularity=9999999, playcount=9999999),
+        ]}
+        search = AsyncMock(return_value=payload)
+        gateway = self.gateway(search)
+        for _ in range(2):
+            rows, failures = await gateway._known(self.request(), "", "")
+            self.assertEqual(failures, 0)
+            self.assertEqual([r[0]["id"] for r in rows],
+                             ["serein.primary.2", "serein.primary.1", "serein.primary.3"])
+        self.assertEqual(search.await_count, 2)
