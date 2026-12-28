@@ -29,3 +29,36 @@ class ProviderClassificationTests(unittest.TestCase):
                             Observation("search", 200, transport_failure=True),
                             Observation("search"), Observation("stream", True)):
             self.assertEqual(classify(observation), Incident.UNKNOWN)
+
+
+class ProviderTransitionTests(unittest.TestCase):
+    def test_suspension_and_recovery(self):
+        from addon_server.provider_lifecycle import ProviderState as S, transition, normal_routing_allowed
+        state = transition(S.AVAILABLE, "degraded_evidence")
+        self.assertEqual(state, S.DEGRADED)
+        state = transition(state, "confirmed_incident")
+        self.assertEqual(state, S.SUSPENDED)
+        self.assertFalse(normal_routing_allowed(state))
+        self.assertEqual(transition(state, "qualified_success"), S.SUSPENDED)
+        state = transition(state, "authorized_recovery_due")
+        self.assertEqual(state, S.RECOVERING)
+        self.assertFalse(normal_routing_allowed(state))
+        self.assertEqual(transition(state, "recovery_failed"), S.SUSPENDED)
+        self.assertEqual(transition(state, "qualified_success"), S.AVAILABLE)
+
+    def test_operator_disable_is_sticky(self):
+        from addon_server.provider_lifecycle import ProviderState as S, transition, normal_routing_allowed
+        for state in S:
+            self.assertEqual(transition(state, "operator_disable"), S.DISABLED)
+        for event in ("qualified_success", "authorized_recovery_due", "confirmed_incident", "unknown"):
+            self.assertEqual(transition(S.DISABLED, event), S.DISABLED)
+        self.assertFalse(normal_routing_allowed(S.DISABLED))
+        self.assertEqual(transition(S.DISABLED, "operator_enable"), S.SUSPENDED)
+
+    def test_degraded_and_unknown(self):
+        from addon_server.provider_lifecycle import ProviderState as S, transition, normal_routing_allowed
+        self.assertTrue(normal_routing_allowed(S.AVAILABLE))
+        self.assertTrue(normal_routing_allowed(S.DEGRADED))
+        self.assertEqual(transition(S.DEGRADED, "qualified_success"), S.AVAILABLE)
+        for state in S:
+            self.assertEqual(transition(state, "unknown"), state)
