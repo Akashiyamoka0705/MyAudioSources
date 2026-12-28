@@ -25,8 +25,7 @@ MAX_ENTRIES=500
 DISCOVERY_BUDGET=7.0
 SEARCH_BUDGET=9.0
 INTENT_BUDGET=2.5
-DISCOVERY_HEAD_START=0.20
-DISCOVERY_GRACE=0.75
+KNOWN_RESERVE=3.0
 MAX_INFLIGHT_SEARCHES=12
 KNOWN_BUDGET=12
 STREAM_BUDGET=18
@@ -294,60 +293,27 @@ class Unified:
             return self._known_rows(rows,request,quality,atmos)
 
         loop=asyncio.get_running_loop()
-        discovery_deadline=min(deadline-0.1,loop.time()+DISCOVERY_BUDGET)
-        d=asyncio.create_task(self._discovery_rows(context,request,quality,atmos,discovery_deadline))
-        k=None
+        # Reserve part of the remaining global budget for the curated chain.
+        now=loop.time()
+        discovery_deadline=min(now+DISCOVERY_BUDGET,deadline-min(KNOWN_RESERVE,max(0,deadline-now)/2))
         failed=False
-        rows=None
-
-        def pick_discovery():
-            nonlocal failed
-            try:
-                choices=d.result()
-                if choices:
-                    return {"tracks":[_safe_row(row,self._remember(entry),"discovery",entry.source)
-                                      for row,entry in choices]}
-            except HTTPException as exc:
-                if exc.status_code in {400,429}: raise
-                failed=True
-            except Exception:
-                failed=True
-            return None
-
         try:
-            # Fast discovery wins without spending provider requests. After a
-            # small head start, start the existing sequential provider chain.
-            await asyncio.wait({d},timeout=DISCOVERY_HEAD_START)
-            if d.done():
-                chosen=pick_discovery()
-                if chosen: return chosen
-            k=asyncio.create_task(self._known(request,quality,atmos,deadline=deadline))
-            if not d.done():
-                await asyncio.wait({d,k},return_when=asyncio.FIRST_COMPLETED)
-                if k.done() and not d.done():
-                    rows,failures=k.result()
-                    if rows:
-                        # Give discovery a brief additional chance to win.
-                        await asyncio.wait({d},timeout=min(DISCOVERY_GRACE,max(0,discovery_deadline-loop.time())))
-                        if not d.done():
-                            return self._known_rows(rows,request,quality,atmos)
-                    else:
-                        await asyncio.wait({d})
-                if d.done():
-                    chosen=pick_discovery()
-                    if chosen: return chosen
-            if rows is None:
-                rows,failures=await k
-            if rows:
-                return self._known_rows(rows,request,quality,atmos)
-            if failed or failures:
-                raise HTTPException(503,"No qualified result; one or more sources unavailable")
-            return {"tracks":[]}
-        finally:
-            tasks=[task for task in (d,k) if task is not None]
-            for task in tasks:
-                if not task.done(): task.cancel()
-            await asyncio.gather(*tasks,return_exceptions=True)
+            async with asyncio.timeout_at(discovery_deadline):
+                choices=await self._discovery_rows(context,request,quality,atmos,discovery_deadline)
+            if choices:
+                return {"tracks":[_safe_row(row,self._remember(entry),"discovery",entry.source)
+                                  for row,entry in choices]}
+        except HTTPException as exc:
+            if exc.status_code in {400,429}: raise
+            failed=True
+        except Exception:
+            failed=True
+        rows,failures=await self._known(request,quality,atmos,deadline=deadline)
+        if rows:
+            return self._known_rows(rows,request,quality,atmos)
+        if failed or failures:
+            raise HTTPException(503,"No qualified result; one or more sources unavailable")
+        return {"tracks":[]}
 
     async def _resolve_known(self, ident, quality, atmos, identity):
         response=await asyncio.wait_for(self.known_stream(ident,quality=quality,atmos=atmos),STREAM_BUDGET)

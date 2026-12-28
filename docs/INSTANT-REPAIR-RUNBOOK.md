@@ -166,11 +166,10 @@ music discovery or device playback. Commons remains a separate open incident.
 ### P2-N1/P2-N2 unified routing and curated fallback
 
 Run the offline provider domain for unified search/stream, ordered fallback
-and cooldown. Current behavior gives discovery a head start, then allows a
-bounded concurrent curated search and discovery grace interval. This is not
-strict serial discovery exhaustion; Atmos and unsupported quality modes also
-route directly to curated providers. Review these policy exceptions explicitly
-before changing routing. Preserve identity, requested quality and Range gates;
+and cooldown. Discovery runs first within a bounded deadline reserving time for curated
+fallback. Curated search starts only after discovery returns no eligible result,
+fails, or reaches its deadline. Atmos and unsupported quality modes retain
+the documented direct curated exception. Do not reintroduce concurrent probes. Preserve identity, requested quality and Range gates;
 provider-reported quality is not measured quality. Keep Serein primary/alternate
 before Muzo, deduplicate identical endpoints, and leave Han disabled. No live
 probe is required for these tests. Revert isolated regressions via reviewed PR.
