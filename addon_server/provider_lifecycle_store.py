@@ -55,6 +55,29 @@ def _read(db):
         if type(generation) is not int or generation < 0 or reason not in {"initial", "operator_disable", "operator_enable", "confirmed_incident", "degraded_evidence", "authorized_recovery_due", "qualified_success", "recovery_failed", "configuration_changed"}:
             raise StateUnavailable("metadata_invalid")
         result[provider] = Record(provider, ProviderState(state), revision, generation, reason)
+    evidence = db.execute("SELECT provider,cycle,incident,failures FROM evidence LIMIT 13").fetchall()
+    counts = {}
+    for provider, cycle, incident, failures in evidence:
+        if (provider not in result or type(cycle) is not int or cycle < 0
+                or type(failures) is not int or not 0 <= failures <= 100):
+            raise StateUnavailable("evidence_invalid")
+        Incident(incident)
+        counts[provider] = counts.get(provider, 0) + 1
+        if counts[provider] > 3:
+            raise StateUnavailable("evidence_invalid")
+    recovery = db.execute("SELECT provider,generation,not_before,reserved FROM recovery LIMIT 5").fetchall()
+    reserved_providers = set()
+    for provider, generation, not_before, reserved in recovery:
+        if (provider not in result or type(generation) is not int
+                or generation != result[provider].generation
+                or type(not_before) is not int or not 0 <= not_before <= 253402300799
+                or type(reserved) is not int or reserved not in (0, 1)
+                or result[provider].state != (ProviderState.RECOVERING if reserved else ProviderState.SUSPENDED)):
+            raise StateUnavailable("recovery_invalid")
+        if reserved:
+            reserved_providers.add(provider)
+    if reserved_providers != {p for p, r in result.items() if r.state == ProviderState.RECOVERING}:
+        raise StateUnavailable("recovery_invalid")
     return result
 
 
@@ -121,6 +144,8 @@ def record_probe(path: Path, provider: str, expected_revision: int, evidence: Pr
             revision = current.revision + 1
             db.execute("INSERT INTO evidence VALUES (?,?,?,?)", (provider,evidence.cycle,evidence.incident.value,evidence.fresh_distinct_track_failures))
             db.execute("DELETE FROM evidence WHERE provider=? AND cycle NOT IN (SELECT cycle FROM evidence WHERE provider=? ORDER BY cycle DESC LIMIT 3)", (provider,provider))
+            if current.state == ProviderState.RECOVERING and state != current.state:
+                db.execute("DELETE FROM recovery WHERE provider=?", (provider,))
             reason = event if state != current.state else current.reason
             db.execute("UPDATE lifecycle SET state=?, revision=?, reason=? WHERE provider=?", (state.value,revision,reason,provider))
             return Record(provider,state,revision,current.generation,reason)
@@ -191,6 +216,29 @@ def reserve_recovery(path: Path, provider: str, expected_revision: int, now: int
             result = Record(provider, ProviderState.RECOVERING, current.revision+1, current.generation, "authorized_recovery_due")
             db.execute("UPDATE recovery SET reserved=1 WHERE provider=?", (provider,))
             db.execute("UPDATE lifecycle SET state=?,revision=?,reason=? WHERE provider=?", (result.state.value,result.revision,result.reason,provider))
+            return result
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("storage_unavailable") from None
+
+
+def recover_interrupted(path: Path, provider: str, expected_revision: int) -> Record:
+    """Trusted supervisor only, after confirming the prior worker has stopped.
+
+    Never retry or restore availability from an interrupted reservation.
+    A new explicit recovery schedule is required.
+    """
+    if provider not in PROVIDERS or type(expected_revision) is not int or expected_revision < 0:
+        raise StateUnavailable("invalid_request")
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = _read(db)[provider]
+            if current.revision != expected_revision or current.state != ProviderState.RECOVERING:
+                raise StateUnavailable("recovery_conflict")
+            result = Record(provider, ProviderState.SUSPENDED, current.revision+1, current.generation, "recovery_failed")
+            db.execute("DELETE FROM recovery WHERE provider=?", (provider,))
+            db.execute("UPDATE lifecycle SET state=?,revision=?,reason=? WHERE provider=?",
+                       (result.state.value,result.revision,result.reason,provider))
             return result
     except (sqlite3.Error, OSError, ValueError, OverflowError):
         raise StateUnavailable("storage_unavailable") from None
