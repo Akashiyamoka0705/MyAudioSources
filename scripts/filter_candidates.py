@@ -27,7 +27,7 @@ CLIENT_ONLY_SIGNAL = re.compile(
 )
 
 
-def classify(candidate):
+def classify_addon(candidate):
     name = str(candidate.get("fullName", ""))
     description = str(candidate.get("description", ""))
     text = f"{name} {description}"
@@ -66,6 +66,26 @@ def classify(candidate):
         "filterReasons": ["Explicit target-client mention and add-on/provider signal found in repository name/description."],
         "filterScore": score,
     }
+
+
+AUDIO_SIGNAL = re.compile(r"\b(?:audio|music|flac|recordings?)\b", re.IGNORECASE)
+API_SIGNAL = re.compile(r"\b(?:api|catalog|dataset|archive)\b", re.IGNORECASE)
+RIGHTS_SIGNAL = re.compile(r"\b(?:creative commons|public domain|open[ -]licen[cs]ed|cc0|cc[ -]by)\b", re.IGNORECASE)
+
+
+def classify(candidate):
+    result = classify_addon(candidate)
+    text = f"{candidate.get('fullName', '')} {candidate.get('description', '')}"
+    independent = bool(
+        not result["clientTargets"]
+        and AUDIO_SIGNAL.search(text)
+        and API_SIGNAL.search(text)
+        and RIGHTS_SIGNAL.search(text)
+        and not CLIENT_ONLY_SIGNAL.search(text)
+    )
+    # Separate metadata lead only: never grant existing add-on triage eligibility.
+    result["independentReview"] = "metadata_lead" if independent else "not_identified"
+    return result
 
 
 def main():

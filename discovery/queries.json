@@ -7,5 +7,13 @@
     "ReChord music source in:name,description,readme"
   ],
   "maxResultsPerQuery": 30,
-  "maxCandidates": 100
+  "maxCandidates": 100,
+  "independentQueries": [
+    "\"Creative Commons\" music API in:name,description,readme",
+    "\"public domain\" audio API in:name,description,readme",
+    "\"open licensed\" audio catalog in:name,description,readme",
+    "\"independent music\" streaming API in:name,description,readme",
+    "\"open audio\" FLAC catalog in:name,description,readme"
+  ],
+  "independentCandidateReserve": 40
 }
