@@ -175,8 +175,18 @@ def provider_cadence(rows, start, end, grace_minutes):
     conclusions = Counter(r.get("conclusion") if r.get("conclusion") in CONCLUSIONS else
                           "pending" if r.get("status") != "completed" else "unknown"
                           for r in scheduled)
+    latest_age = int((end-dates[-1]).total_seconds()) if dates else None
+    if not dates:
+        delivery = "no_scheduled_runs"
+    elif latest_age > threshold:
+        delivery = "stale_latest_run"
+    elif gaps:
+        delivery = "interarrival_gaps_observed"
+    else:
+        delivery = "no_interarrival_gap_observed"
     # Boundary intervals are censored; do not treat them as interarrival gaps.
-    return {"scheduledRunCount": len(scheduled),
+    return {"deliveryState": delivery,
+            "scheduledRunCount": len(scheduled),
             "nonScheduledRunCount": len(rows) - len(scheduled),
             "scheduledStatusCounts": dict(sorted(status_counts.items())),
             "scheduledConclusionCounts": dict(sorted(conclusions.items())),
@@ -191,7 +201,7 @@ def provider_cadence(rows, start, end, grace_minutes):
                 default=None),
             "longestGaps": sorted(gaps, key=lambda g: (-g["seconds"], g["fromAt"]))[:5],
             "startToFirstSeconds": int((dates[0]-start).total_seconds()) if dates else None,
-            "lastToEndSeconds": int((end-dates[-1]).total_seconds()) if dates else None,
+            "lastToEndSeconds": latest_age,
             "firstAttemptCompletedSpanSamples": len(spans),
             "maxFirstAttemptCreatedToUpdatedSeconds": max(spans, default=None)}
 
@@ -230,6 +240,9 @@ def build(fetch, read_schedules, end):
                 if matched[1] == "provider-health-check.yml" and expected is not None:
                     _, grace = schedule_profile(specs, start, end)
                     provider_health_cadence = provider_cadence(rows, start, end, grace)
+                    provider_health_cadence["expectedTicks"] = expected
+                    provider_health_cadence["maturedTicks"] = matured
+                    provider_health_cadence["provisionalMaturedRunDeficit"] = max(0, matured - len(scheduled))
             except Exception:
                 pass
             observed = len(scheduled)
