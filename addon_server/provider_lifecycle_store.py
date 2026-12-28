@@ -242,3 +242,34 @@ def recover_interrupted(path: Path, provider: str, expected_revision: int) -> Re
             return result
     except (sqlite3.Error, OSError, ValueError, OverflowError):
         raise StateUnavailable("storage_unavailable") from None
+
+
+def verify_checkpoint(records: dict[str, Record], trusted: dict[str, Record]) -> None:
+    """Compare with an independently retained trusted checkpoint.
+
+    The caller must authenticate the checkpoint and ensure it is current.
+    A checkpoint stored only beside the database cannot detect joint rollback.
+    """
+    if set(records) != set(PROVIDERS) or set(trusted) != set(PROVIDERS):
+        raise StateUnavailable("checkpoint_invalid")
+    for provider in PROVIDERS:
+        current, previous = records[provider], trusted[provider]
+        if (current.provider != provider or previous.provider != provider
+                or current.revision < previous.revision
+                or current.generation < previous.generation
+                or (current.revision == previous.revision and current != previous)):
+            raise StateUnavailable("checkpoint_conflict")
+
+
+def validate_clock(previous_utc: int, previous_monotonic: int,
+                   now_utc: int, now_monotonic: int, *, same_boot: bool) -> None:
+    """Reject discontinuities; no automatic clock trust across reboot.
+
+    Inputs are trusted integer seconds from the same host. An independent
+    trusted time requalification is required after a reboot.
+    """
+    values = (previous_utc, previous_monotonic, now_utc, now_monotonic)
+    if (same_boot is not True or any(type(v) is not int or v < 0 for v in values)
+            or now_utc < previous_utc or now_monotonic < previous_monotonic
+            or abs((now_utc - previous_utc) - (now_monotonic - previous_monotonic)) > 5):
+        raise StateUnavailable("clock_untrusted")
