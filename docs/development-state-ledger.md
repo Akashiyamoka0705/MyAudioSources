@@ -105,3 +105,29 @@ Task tracking convention: P{phase}-N{task}. Current checkpoint P0-N1–P0-N4 in 
 P1-N1: scheduled run 52366027941 verified deployed c4b0d7b0b366ddec5db86f1530cac3905eb094c2, native lookup and resolution; fixtureFailureCode range_http_403, media failed, Range/device not tested. Upstream denial cause unknown. No retry or access-control bypass; inspect permitted access requirements or select another authorized fixture through reviewed qualification policy. P0-N5 release checklist refreshed in PR #118; merge pending.
 
 P0-N5: PR #118 merged at 223bc890d1bf7be40645eba292b3c812348c9ed7; 33 unique task codes verified, docs-only review (no completed CI on final docs head). P1-N1: PR #119 merged at 2e7c46b27bafad9d628d5bfebddb78128b3f1193; exact-head catalog runs 52366818196/52366807568 and Instant 52366807647 passed. Consistent Wikimedia identification and no-retry 403 fixture assertion; production acceptance pending. P1-N2/P1-N3: extend explicit Instant discovery selection with existing intent integration, expansion, query intent and search transport tests. Catalog recovery suite already selected. This is offline acceptance coverage, not new runtime behavior or production proof.
+
+
+## P1-N1–P1-N5 checkpoint (2026-12-29 PHT)
+
+- P1-N1: PR #119 post-merge full 52367069633 (596) and Instant 52367069238
+  (132) passed. No newer scheduled scoped fixture result for the PR #119
+  revision was returned; last observed real fixture result remains 403
+  (52366027941), with no automatic media retry. Keep issue #6 open.
+- P1-N2/P1-N3: PR #120 merged b551d21e6b159d1d69cd870e3df4287608c6fb0f.
+  Exact head 97fc3780f30bb0f62ba5be04e821627de4b8d662 full CI 52367965428
+  (598 pass), Instant 52367965539 (177 pass); post-merge 52368274857 and
+  52368275086 passed. Search/intent and catalog restore/refresh fixtures
+  have reproducible Instant discovery/storage commands, automatic offline
+  PR verification and runbook guidance. Actual live recovery not proven.
+- P1-N4/P1-N5: PR #121 merged 5a4efb48806bf96d9963bf5f2cb28c434202b43e
+  (reviewed docs-only diff, no exact-head CI returned). See
+  [client delivery and ranking decision](P1-SEARCH-DELIVERY-AND-RANKING.md).
+  ReChord's inspected source consumes one tracks list; no progressive
+  delivery protocol found. Popularity review retains relevance/corroboration,
+  with Last.fm full terms unresolved, Apple developer token required and
+  YouTube cross-source ranking deferred. No new provider or runtime feature.
+- Follow-up pending: offline single-response cap and unverified-popularity
+  regressions in existing sparse browse suite, runbook linkage and workflow
+  trigger coverage. Verify exact-head and post-merge separately. Continue
+  with P1-N6 offline identity/quality/Range; live qualification remains
+  gated and P4 real-device acceptance remains separate.

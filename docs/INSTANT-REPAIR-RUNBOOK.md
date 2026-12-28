@@ -129,6 +129,18 @@ Do not change routing as an incidental repair.
   exact reviewed head, with post-merge checks. Roll back the selection/workflow
   via reviewed revert if it regresses; no production route changes are needed.
 
+### P1-N4/P1-N5 client delivery and ranking
+
+- Read [client delivery and ranking decision](P1-SEARCH-DELIVERY-AND-RANKING.md).
+  Current ReChord reads one tracks list; use the existing bounded response.
+  A repeated query may be client-cached; do not add pagination or network
+  requests to compensate for the absence of client support.
+- Run `python -m scripts.instant_repair_check discovery` for the single-response
+  browse cap and unverified popularity regression fixtures. Relevance, existing
+  corroboration, identity and source policy remain authoritative. Unknown or
+  unapproved popularity data must not change ordering. Preserve existing default
+  and revert the isolated change if this fails. No API key or live media needed.
+
 ### Discovery deployment versus playback (issue #6)
 
 - Run `python -m scripts.instant_repair_check discovery` for the catalog
