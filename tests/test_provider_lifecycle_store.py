@@ -45,3 +45,30 @@ class LifecycleStoreTests(unittest.TestCase):
             read(self.path)
         with self.assertRaises(StateUnavailable):
             apply_event(self.path, "serein.primary", 0, "authorized_recovery_due")
+
+
+    def test_probe_history_survives_reopen_and_suspends(self):
+        from addon_server.provider_lifecycle import Incident, ProbeEvidence
+        from addon_server.provider_lifecycle_store import record_probe
+        initialize(self.path)
+        r = apply_event(self.path, "muzo.primary", 0, "authorized_recovery_due")
+        r = apply_event(self.path, "muzo.primary", r.revision, "qualified_success")
+        for cycle in range(1, 4):
+            r = record_probe(self.path, "muzo.primary", r.revision,
+                             ProbeEvidence(cycle, Incident.TRACK_UNAVAILABLE, 2))
+            self.assertEqual(read(self.path)["muzo.primary"], r)
+            self.assertEqual(r.state, S.SUSPENDED if cycle == 3 else S.DEGRADED)
+        with self.assertRaises(StateUnavailable):
+            record_probe(self.path, "muzo.primary", r.revision,
+                         ProbeEvidence(3, Incident.TRACK_UNAVAILABLE, 2))
+
+    def test_probe_history_bounded_and_instance_scoped(self):
+        from addon_server.provider_lifecycle import Incident, ProbeEvidence
+        from addon_server.provider_lifecycle_store import record_probe
+        initialize(self.path)
+        for cycle in range(1, 6):
+            record_probe(self.path, "muzo.primary", cycle-1, ProbeEvidence(cycle, Incident.UPSTREAM_FAILURE))
+        record_probe(self.path, "serein.primary", 0, ProbeEvidence(1, Incident.HEALTHY))
+        with sqlite3.connect(self.path) as db:
+            self.assertEqual(db.execute("SELECT cycle FROM evidence WHERE provider='muzo.primary' ORDER BY cycle").fetchall(), [(3,), (4,), (5,)])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM evidence WHERE provider='serein.primary'").fetchone(), (1,))
