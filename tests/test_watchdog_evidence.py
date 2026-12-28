@@ -49,6 +49,8 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(cadence["scheduledRunCount"], 1)
         self.assertEqual(cadence["nonScheduledRunCount"], 1)
         self.assertEqual(cadence["gapThresholdSeconds"], 1800)
+        self.assertEqual(cadence["provisionalMaturedRunDeficit"], 93)
+        self.assertEqual(cadence["deliveryState"], "no_interarrival_gap_observed")
 
     def test_provider_cadence_separates_gaps_retry_and_status(self):
         def run(ident, minutes, *, event="schedule", attempt=1, status="completed", conclusion="success"):
@@ -60,6 +62,7 @@ class EvidenceTests(unittest.TestCase):
                 run(9, 40, event="push"), run(1, 120), run(3, 30, conclusion="cancelled")]
         info = provider_cadence(rows, END-timedelta(hours=24), END, 30)
         self.assertEqual(info["scheduledRunCount"], 4)
+        self.assertEqual(info["deliveryState"], "interarrival_gaps_observed")
         self.assertEqual(info["nonScheduledRunCount"], 1)
         self.assertEqual(info["scheduledStatusCounts"], {"completed": 3, "queued": 1})
         self.assertEqual(info["scheduledConclusionCounts"], {"cancelled": 1, "pending": 1, "success": 2})
@@ -73,6 +76,7 @@ class EvidenceTests(unittest.TestCase):
     def test_empty_window_is_not_an_observed_gap(self):
         info = provider_cadence([], END-timedelta(hours=24), END, 30)
         self.assertEqual(info["scheduledRunCount"], 0)
+        self.assertEqual(info["deliveryState"], "no_scheduled_runs")
         self.assertIsNone(info["longestInterarrivalSeconds"])
         self.assertIsNone(info["startToFirstSeconds"])
         self.assertIsNone(info["lastToEndSeconds"])
@@ -102,3 +106,12 @@ class EvidenceTests(unittest.TestCase):
         report = build(fetch, lambda _: [{"cron": "7,22,37,52 * * * *"}], END)
         self.assertFalse(report["historyComplete"])
         self.assertIsNone(report["providerHealthCadence"])
+
+    def test_successful_but_stale_schedule_is_not_healthy_delivery(self):
+        row = {"id": 42, "event": "schedule", "status": "completed", "conclusion": "success",
+               "created_at": "2026-12-22T13:00:00Z", "run_attempt": 1,
+               "updated_at": "2026-12-22T13:00:20Z"}
+        info = provider_cadence([row], END-timedelta(hours=24), END, 30)
+        self.assertEqual(info["deliveryState"], "stale_latest_run")
+        self.assertEqual(info["scheduledConclusionCounts"], {"success": 1})
+        self.assertEqual(info["lastToEndSeconds"], 3600)

@@ -130,12 +130,32 @@ Do not change routing as an incidental repair.
   lookup and resolution to approved material before any media request. Reuse
   the existing exact native CC0 metadata validation and fixture regression;
   never substitute unrelated candidates or loosen qualification.
+- R6 scoped offline route acceptance: `python -m unittest discover -s tests -p
+  test_discovery_scoped_acceptance.py -v` (one command). Uses an isolated
+  ASGI router, real registry and native adapter, mock metadata, synthetic FLAC
+  STREAMINFO and validated nonzero Content-Range. License change blocks media;
+  ignored Range is not seek success. The positive smoke workflow now runs this
+  offline check instead of unrestricted gateway search. Live authorized media
+  and real-device playback remain separate, unverified acceptance gates.
 - If the deployment gate fails, inspect its exact head and sanitized step
   outcome, rerun the offline discovery domain, and compare /healthz revision.
   Do not mask failed checks, retry unrestricted playback, or update routing.
   Roll back catalog behavior in a reviewed revert PR while retaining the
   metadata-only deployment boundary; keep issue #6 open until separately
   authorized end-to-end evidence exists.
+
+### Schedule-delivery anomaly (issue #5)
+
+- Read `providerHealthCadence.deliveryState` together with scheduled conclusions,
+  `provisionalMaturedRunDeficit`, `lastToEndSeconds` and interarrival gaps. A
+  successful most recent run is not a cadence pass. A no-gap label is only a
+  statement about observed intervals; inspect the provisional deficit as well.
+- If history or workflow inventory is incomplete, use unknown; do not infer
+  missing events. Expected minus observed is provisional, not a cron-slot map.
+  Compare complete 24-hour windows and inspect retry/cancellation evidence.
+  Do not alter cron, concurrency or add catch-up probes without evidence that
+  the proposed change addresses the delivery mechanism. Retain issue #5 until
+  independently stable; the offline watchdog domain covers the classifier.
 
 ## 3. Mandatory handoff (copy into an issue or PR)
 

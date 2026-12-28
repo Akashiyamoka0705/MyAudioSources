@@ -15,7 +15,7 @@ Refresh issue, PR, branch, CI and deployment evidence before each repair.
 | PR #35 / issue #6 | Superseded, closed | Reconciled PR #94 merged at 70668a3d8656c255fded6343cdcb3550a4d753cc; CI 51821608093 passed 487 tests; live qualification 51849156556 passed; post-merge CI 51849263609 and private snapshot validation 51849263602 passed. Issue #6 remains unresolved; production deployment unverified. |
 | PR #88 | Parked | Documentation-only local replica design; native acceptance prerequisite. No PR CI returned. |
 | Issue #5 | Known monitoring incident | Evidence run 52308379265 / job 161772421203 (Dec 27–28 UTC window): expected 96, observed 29, provisional matured missed 65; re-read 300 Actions records, 29 scheduled runs all currently successful, 2 retried, 28 observed gaps over 30 min, longest 86 min 4 sec between 52236079213 and 52247964068. Root cause unverified. Read-only cadence diagnostics added for future audits; no schedule change or closure. |
-| PR #110 / issue #6 | Catalog recovery and deployment check reconciliation | Prior head b866b4d4b9f6b954fa6b0ffeba0dba95a288eaa9 passed 10 targeted and 566 full tests. Reconciled with main 382f3cfa52ecc2a42a3d59eca58892dd9e1c9c8e; expansion gate checks exact revision and metadata only. Exact-head CI/deployment evidence belongs in PR #110 and issue #6. Playback remains unverified. |
+| PR #110 / issue #6 | Merged; deployment metadata gate passed | Main 1b3ee5f57ba4fb63dc3077f41d99ea21a87a513a; main CI 52336638406 passed 584 tests, Instant 52336638580 passed 120, deployment 52336638509 verified exact revision and five metadata HTTP 200 contracts. iTunes available; MusicBrainz unavailable. Issue #6 reopened; playback not tested. |
 | PR #111 / #112 | Merged; repair workflow linked | Main ec23947f8dcf77bcf82ee32a1f1465bb90c7fc86; exact-head and post-merge 52332315929 / 52332316088 passed. Scheduled prompt verified updated, model pin not verified. |
 | Issue #6 | Active development plus real runtime incident | Discovery 503 remains unresolved; runs 52113633688 and 52074324722 show connection errors, and 51993758406 manifest unavailable; do not infer playback acceptance from CI. |
 | Linux dev15 | Parked, implementation/package unverified | Native dev14 publisher namespace mismatch diagnosed; verify source and build before transfer. Existing Windows agent unchanged. |
@@ -43,3 +43,20 @@ periodic/populated recovery checks remain represented. PR #110 is the discrete
 remaining catalog reference correction; the old live smoke is not an authorized
 end-to-end gate because its candidate filtering occurs client-side. No provider
 activation, route order changes, increased search bounds or production recovery claim.
+
+## R6–R8 checkpoint (2026-12-29 PHT)
+
+- R6: isolated synthetic route acceptance added to the discovery repair domain.
+  Do not interpret mocked metadata, header inspection or Range as live playback.
+  Production media acceptance requires server-side scope established before any
+  media request and rights verified for the exact recording; real-device seeking
+  is separate. Legacy positive workflow now exercises offline route acceptance.
+- R7: runbook and ledger align with merged PR #110 and open issue #6.
+- R8: complete history read of 300 unique Actions records covering
+  2026-12-27 16:28:09Z to 2026-12-28 16:28:09Z: 96 expected, 94 matured,
+  28 scheduled successes, provisional deficit 66, 1 retry, 27 gaps over 30 min;
+  longest 5164 s (52236079213 to 52247964068), max non-retried created-to-updated
+  span 49 s. No observed cancellation; scheduler root cause unknown. Evidence
+  collector now distinguishes observed gap, stale latest and no scheduled runs.
+  No cron/concurrency change, additional probe or issue closure. Exact CI and
+  post-merge evidence must be recorded separately.

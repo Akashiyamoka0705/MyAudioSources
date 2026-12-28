@@ -5,8 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "scripts/discovery_positive_smoke.py"
-      - "scripts/discovery_gateway_smoke.py"
+      - "tests/test_discovery_scoped_acceptance.py"
       - ".github/workflows/discovery-positive-smoke.yml"
 
 permissions:
@@ -26,7 +25,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r addon_server/requirements.txt
-      - name: Verify authorized positive discovery
-        env:
-          PYTHONPATH: ${{ github.workspace }}
-        run: python scripts/discovery_positive_smoke.py
+      - name: Verify isolated synthetic route acceptance (no live playback)
+        run: python -m unittest discover -s tests -p test_discovery_scoped_acceptance.py -v
