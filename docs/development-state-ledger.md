@@ -60,3 +60,24 @@ activation, route order changes, increased search bounds or production recovery 
   collector now distinguishes observed gap, stale latest and no scheduled runs.
   No cron/concurrency change, additional probe or issue closure. Exact CI and
   post-merge evidence must be recorded separately.
+
+## Deployed scope and cadence follow-up (2026-12-29 PHT)
+
+- PR #114 merged at 5d0c22d5ff0bdeeb5d94bb0d0a1f98cad198eed9;
+  post-merge 52338127754 passed 586 tests, 52338127748 passed 122 Instant
+  checks, 52338127825 isolated acceptance passed. 52338128006 produced complete
+  cadence evidence (28 successes, 66 provisional deficit, 27 gaps).
+- Exact fixture provenance: https://commons.wikimedia.org/wiki/File:Goldberg_Variations_BWV_988_01_Aria.flac
+  (CC0 recording, Open Goldberg Variations/Kimiko Ishizaka; SHA-1
+  d7714c9de3ac6f091741fb097a7981aeec63ec49, size 81737255 bytes, 299.52 s).
+  New fixed diagnostic pins this metadata before two strictly bounded 206
+  checks; legacy endpoint smoke replaced with exact deployed revision and
+  scoped fixture check. No general search, redirects, fallback or device
+  playback. Exact-head and live evidence must be recorded independently.
+- Issue #5 follow-up: longest gap 52236079213 to 52247964068, jobs
+  161534551442 and 161572336495 start 8 and 11 seconds after run creation,
+  complete in 27 and 34 seconds, respectively. No overlapping observed
+  provider-health runs in the full 24 h window, including push and retry.
+  GitHub documentation recognizes delayed/dropped scheduled events during
+  high load; root cause remains unverified. Existing cron already avoids
+  top of hour; no new schedule, catch-up, runner change or issue closure.

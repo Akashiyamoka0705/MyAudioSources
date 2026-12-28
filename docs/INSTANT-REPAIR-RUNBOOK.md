@@ -136,7 +136,19 @@ Do not change routing as an incidental repair.
   STREAMINFO and validated nonzero Content-Range. License change blocks media;
   ignored Range is not seek success. The positive smoke workflow now runs this
   offline check instead of unrestricted gateway search. Live authorized media
-  and real-device playback remain separate, unverified acceptance gates.
+  and real-device playback remain separate acceptance gates.
+- Exact deployed CC0 gate: the existing **Discovery ReChord endpoint smoke test**
+  now checks /healthz exact revision, manifest, and /discovery/qualification/cc0
+  once. This diagnostic allows exactly one publicly dedicated recording, never
+  a general search or stream URL. The title, file SHA-1 from Commons metadata,
+  size, current CC0 evidence and native identity are rechecked before media.
+  Only two bounded 206 responses are accepted; no redirects or full download.
+  Rate-limit failures and upstream unavailability remain failed evidence; no
+  retry of media. See `tests/test_discovery_fixture.py` in the discovery domain.
+  Successful qualification is one scoped native lookup/resolution/media/Range
+  proof, not general discovery, catalog recovery or actual Android playback.
+  Roll back the route in a reviewed revert and keep the scheduled smoke scoped
+  (do not restore unrestricted searches).
 - If the deployment gate fails, inspect its exact head and sanitized step
   outcome, rerun the offline discovery domain, and compare /healthz revision.
   Do not mask failed checks, retry unrestricted playback, or update routing.
@@ -156,6 +168,12 @@ Do not change routing as an incidental repair.
   Do not alter cron, concurrency or add catch-up probes without evidence that
   the proposed change addresses the delivery mechanism. Retain issue #5 until
   independently stable; the offline watchdog domain covers the classifier.
+- Inspect run/job start and completion for the longest observed interval and
+  compare the run creation/update spans for overlap. GitHub documents that
+  cron delivery may be delayed or dropped during high load; this is a possible
+  explanation, not proof for this repository. Its off-hour 7/22/37/52 cron
+  already avoids the top of the hour. No observed cancellation or overlap
+  justifies changing concurrency. Do not fabricate missing scheduler events.
 
 ## 3. Mandatory handoff (copy into an issue or PR)
 
