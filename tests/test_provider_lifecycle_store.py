@@ -109,3 +109,32 @@ class LifecycleStoreTests(unittest.TestCase):
         schedule_recovery(self.path, "muzo.primary", r.revision, 200)
         with self.assertRaises(StateUnavailable):
             reserve_recovery(self.path, "muzo.primary", r.revision, 199)
+
+
+    def test_interrupted_recovery_requires_new_schedule(self):
+        from addon_server.provider_lifecycle_store import recover_interrupted
+        initialize(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        r = reserve_recovery(self.path, "muzo.primary", 0, 100)
+        r = recover_interrupted(self.path, "muzo.primary", r.revision)
+        self.assertEqual(r.state, S.SUSPENDED)
+        with self.assertRaises(StateUnavailable):
+            reserve_recovery(self.path, "muzo.primary", r.revision, 200)
+        with self.assertRaises(StateUnavailable):
+            recover_interrupted(self.path, "muzo.primary", r.revision)
+
+    def test_missing_reservation_and_corrupt_evidence_fail_closed(self):
+        initialize(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        reserve_recovery(self.path, "muzo.primary", 0, 100)
+        with sqlite3.connect(self.path) as db:
+            db.execute("DELETE FROM recovery")
+        with self.assertRaises(StateUnavailable):
+            read(self.path)
+
+    def test_invalid_evidence_rejected_on_read(self):
+        initialize(self.path)
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO evidence VALUES ('muzo.primary',1,'unknown',-1)")
+        with self.assertRaises(StateUnavailable):
+            read(self.path)
