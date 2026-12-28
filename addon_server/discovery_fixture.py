@@ -73,13 +73,13 @@ def validate_range_headers(status, headers, start, length, size):
         raise FixtureRejected("range_contract_mismatch")
 
 
-async def _range(client, url, start, length):
+async def _range(client, url, start, length, *, size=SIZE):
     """Only exact 206 responses; never follow redirects or read a full file."""
     end = start + length - 1
     async with client.stream("GET", url, headers={"Range": f"bytes={start}-{end}",
             "Accept-Encoding": "identity", "User-Agent": USER_AGENT},
             follow_redirects=False) as response:
-        validate_range_headers(response.status_code, response.headers, start, length, SIZE)
+        validate_range_headers(response.status_code, response.headers, start, length, size)
         data = bytearray()
         async for chunk in response.aiter_raw(chunk_size=4096):
             data.extend(chunk)
