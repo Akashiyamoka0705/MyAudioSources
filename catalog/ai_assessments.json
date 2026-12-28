@@ -1,23 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T08:13:51+00:00",
+  "generatedAt": "2026-12-28T15:09:15+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
-  "status": "completed",
-  "assessments": [
-    {
-      "fullName": "aiskendi/pencarimovie-server",
-      "relevance": "uncertain",
-      "risk": "review",
-      "summary": "Self-hosted Telegram MTProto stream bridge and local file downloader that mentions BitChord, but functions as a general bridge and downloader rather than a direct music-source add-on.",
-      "recommendation": "manual_review"
-    },
-    {
-      "fullName": "Unknown2077/bitchord-flac-addon",
-      "relevance": "relevant",
-      "risk": "elevated",
-      "summary": "Cloudflare Worker music-source add-on explicitly built for BitChord, featuring manifest evidence and static inspection flags indicating dynamic execution primitives.",
-      "recommendation": "manual_review"
-    }
-  ]
+  "status": "unavailable",
+  "assessments": [],
+  "reason": "provider_service_error"
 }

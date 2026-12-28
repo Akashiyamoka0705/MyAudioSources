@@ -2,6 +2,926 @@
   "schemaVersion": 1,
   "candidates": [
     {
+      "fullName": "awesome-selfhosted/awesome-selfhosted",
+      "repositoryUrl": "https://github.com/awesome-selfhosted/awesome-selfhosted",
+      "description": "A list of Free Software network services and web applications which can be hosted on your own servers",
+      "licenseSpdxId": "NOASSERTION",
+      "defaultBranch": "master",
+      "stars": 350767,
+      "pushedAt": "2026-12-28T14:45:50Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "jaywcjlove/awesome-mac",
+      "repositoryUrl": "https://github.com/jaywcjlove/awesome-mac",
+      "description": " This project is dedicated to collecting high-quality macOS software and organizing them systematically by different categories for easy search and use.",
+      "licenseSpdxId": "CC0-1.0",
+      "defaultBranch": "master",
+      "stars": 121950,
+      "pushedAt": "2026-12-28T14:09:55Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "cipher387/osint_stuff_tool_collection",
+      "repositoryUrl": "https://github.com/cipher387/osint_stuff_tool_collection",
+      "description": "A collection of several hundred online tools for OSINT",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 9693,
+      "pushedAt": "2026-12-28T14:52:47Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "NVIDIA-NeMo/Gym",
+      "repositoryUrl": "https://github.com/NVIDIA-NeMo/Gym",
+      "description": "Evaluate and improve AI agents: run agents on tasks, score every attempt, and use the results to optimize the agent or train the model",
+      "licenseSpdxId": "Apache-2.0",
+      "defaultBranch": "main",
+      "stars": 1459,
+      "pushedAt": "2026-12-28T14:22:58Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "lostb1t/remux",
+      "repositoryUrl": "https://github.com/lostb1t/remux",
+      "description": "self-hosted media server with a Jellyfin-compatible API",
+      "licenseSpdxId": "AGPL-3.0",
+      "defaultBranch": "main",
+      "stars": 732,
+      "pushedAt": "2026-12-28T12:25:58Z",
+      "matchedQueries": [
+        "\"independent music\" streaming API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "xixihhhh/hotclip",
+      "repositoryUrl": "https://github.com/xixihhhh/hotclip",
+      "description": "本地优先的视频切片与离线审片。校字幕时锁定剪点，按交付编号和内容摘要核对每版批准。Local-first video clipping, cut-locked caption corrections and offline review with version-specific approvals.",
+      "licenseSpdxId": "AGPL-3.0",
+      "defaultBranch": "main",
+      "stars": 634,
+      "pushedAt": "2026-12-28T04:25:58Z",
+      "matchedQueries": [
+        "\"independent music\" streaming API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "hifihedgehog/PadForge",
+      "repositoryUrl": "https://github.com/hifihedgehog/PadForge",
+      "description": "The ULTIMATE Windows controller remapper. Any input device in, any virtual controller out: Xbox, PlayStation, Nintendo, flight sticks, wheels, third-party gamepads, MIDI, keyboard+mouse, VR, NFC. Built on SDL3, HIDMaestro, HidHide, and .NET 10.",
+      "licenseSpdxId": "NOASSERTION",
+      "defaultBranch": "main",
+      "stars": 432,
+      "pushedAt": "2026-12-28T14:56:59Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "Knikt/APL-TV",
+      "repositoryUrl": "https://github.com/Knikt/APL-TV",
+      "description": "An Apple TV style player for your own playlists (M3U, Xtream, Stalker), Plex, Jellyfin, Emby and Stremio addons. On Samsung, LG, Android TV, Fire TV, iPhone, iPad, Android, Windows, Mac, Linux and Steam Deck.",
+      "licenseSpdxId": "NOASSERTION",
+      "defaultBranch": "main",
+      "stars": 351,
+      "pushedAt": "2026-12-28T15:05:59Z",
+      "matchedQueries": [
+        "\"public domain\" audio API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "cssmagic/Awesome-AI",
+      "repositoryUrl": "https://github.com/cssmagic/Awesome-AI",
+      "description": "A curated list of AI models, tools, and learning resources for coding, creative work, and more. | 收集分享 AI 大型语言模型 (LLM)、AI 编程、AI 绘画等领域的常用资料，探索人工智能的应用与开发。",
+      "licenseSpdxId": null,
+      "defaultBranch": "master",
+      "stars": 333,
+      "pushedAt": "2026-12-28T14:17:37Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "Angel2mp3/AudioAuditor",
+      "repositoryUrl": "https://github.com/Angel2mp3/AudioAuditor",
+      "description": "A powerful, open-source toolkit for audio analysis and playback. Verify lossless quality, detect AI-generated tracks, and explore your library with a built-in hi-res player and advanced EQ.",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 200,
+      "pushedAt": "2026-12-28T01:16:38Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "Frieve-A/effetune",
+      "repositoryUrl": "https://github.com/Frieve-A/effetune",
+      "description": "Free real-time audio effects for music listening: EQ, tube amp, AM radio, visualizer, and 100+ more. Web/PWA, desktop, Chrome/Edge extension, VST3.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 188,
+      "pushedAt": "2026-12-28T01:00:28Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "skyzhao1223/free-for-creators",
+      "repositoryUrl": "https://github.com/skyzhao1223/free-for-creators",
+      "description": "🎁 License-documented free assets for creators — music, SFX, footage, photos, fonts, icons, palettes, LUTs, mockups & 3D, each tagged with attribution and monetization rules. Weekly CI link-check. 许可透明的创作者免费素材清单（中英双语）。",
+      "licenseSpdxId": "CC0-1.0",
+      "defaultBranch": "main",
+      "stars": 154,
+      "pushedAt": "2026-12-28T07:18:31Z",
+      "matchedQueries": [
+        "\"open licensed\" audio catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "rainmana/awesome-rainmana",
+      "repositoryUrl": "https://github.com/rainmana/awesome-rainmana",
+      "description": "This is a curated list of my GitHub stars but converted into an Awesome List! Updated automagically ever 12 hours! :D",
+      "licenseSpdxId": "CC0-1.0",
+      "defaultBranch": "master",
+      "stars": 49,
+      "pushedAt": "2026-12-28T12:16:10Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "scriptex/awesome-useless-websites",
+      "repositoryUrl": "https://github.com/scriptex/awesome-useless-websites",
+      "description": "A curated list of pointless yet funny websites",
+      "licenseSpdxId": "CC0-1.0",
+      "defaultBranch": "master",
+      "stars": 47,
+      "pushedAt": "2026-12-28T14:58:01Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "permacommons/chabeau",
+      "repositoryUrl": "https://github.com/permacommons/chabeau",
+      "description": "OpenAI-API compatible terminal chatbot and MCP client in Rust",
+      "licenseSpdxId": "CC0-1.0",
+      "defaultBranch": "main",
+      "stars": 42,
+      "pushedAt": "2026-12-28T15:08:25Z",
+      "matchedQueries": [
+        "\"public domain\" audio API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "ExtraBinoss/awesome-blood",
+      "repositoryUrl": "https://github.com/ExtraBinoss/awesome-blood",
+      "description": "A curated list of apps built with Blood, plus libraries, developer tools and learning resources. Browse the list on Blood Watch or submit a project via issue or pull request.",
+      "licenseSpdxId": "CC0-1.0",
+      "defaultBranch": "main",
+      "stars": 42,
+      "pushedAt": "2026-12-27T18:02:31Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "habib256/neost",
+      "repositoryUrl": "https://github.com/habib256/neost",
+      "description": "NeoST : Atari ST/STE/TT/Falcon Emulator based on Moira",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 36,
+      "pushedAt": "2026-12-28T14:58:50Z",
+      "matchedQueries": [
+        "\"public domain\" audio API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "ZanePoe/awesome_ai_video_creation",
+      "repositoryUrl": "https://github.com/ZanePoe/awesome_ai_video_creation",
+      "description": "Curated open-source AI video generation, editing, agentic production, code-to-video, digital humans, ComfyUI and media CLIs. Default English; 中文/Español/हिन्दी/Français under locales/.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 15,
+      "pushedAt": "2026-12-28T10:06:58Z",
+      "matchedQueries": [
+        "\"open licensed\" audio catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "bconnell/HenkaEngine",
+      "repositoryUrl": "https://github.com/bconnell/HenkaEngine",
+      "description": "Open-source C17 game engine and integrated editor for native 3D modeling, scene authoring, rendering, animation and game development, with a shared architecture for 2D, 2.5D and mobile.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 12,
+      "pushedAt": "2026-12-28T12:16:28Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "Xtrizer/FakayaaTunes",
+      "repositoryUrl": "https://github.com/Xtrizer/FakayaaTunes",
+      "description": "FakayaaTunes is an opensource app music",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 12,
+      "pushedAt": "2026-12-28T01:10:40Z",
+      "matchedQueries": [
+        "\"independent music\" streaming API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "monikalnbo/awesome-blood",
+      "repositoryUrl": "https://github.com/monikalnbo/awesome-blood",
+      "description": "A curated index of the Blood ecosystem: libraries, tools and resources for the language AI agents write",
+      "licenseSpdxId": "NOASSERTION",
+      "defaultBranch": "main",
+      "stars": 8,
+      "pushedAt": "2026-12-28T11:32:02Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "abeperl/awesome-stars",
+      "repositoryUrl": "https://github.com/abeperl/awesome-stars",
+      "description": "Searchable public GitHub stars directory: AI agents, MCP, self-hosted tools, Jewish software and Torah libraries. Collected ≠ endorsed.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 8,
+      "pushedAt": "2026-12-28T06:38:27Z",
+      "matchedQueries": [
+        "\"open licensed\" audio catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "leoguolabs/codex-film-studio",
+      "repositoryUrl": "https://github.com/leoguolabs/codex-film-studio",
+      "description": "Open-source video styles and production workflows for OpenAI Codex, with editable projects, rendering tools and documented audiovisual QA.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 8,
+      "pushedAt": "2026-12-27T20:20:27Z",
+      "matchedQueries": [
+        "\"open licensed\" audio catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "khalidsaidi/ragmap",
+      "repositoryUrl": "https://github.com/khalidsaidi/ragmap",
+      "description": "Find a retrieval MCP server that works today: a daily-checked list of MCP servers that search knowledge",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 8,
+      "pushedAt": "2026-12-27T13:49:17Z",
+      "matchedQueries": [
+        "\"open licensed\" audio catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "felipecastro009/wave",
+      "repositoryUrl": "https://github.com/felipecastro009/wave",
+      "description": "",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 6,
+      "pushedAt": "2026-12-28T00:42:08Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "YuChen-06/awesome-speech-ai",
+      "repositoryUrl": "https://github.com/YuChen-06/awesome-speech-ai",
+      "description": "Curated Speech AI catalog: TTS, ASR, voice cloning and conversion, enhancement, speech LLMs, datasets, and papers. Code, weights, data, and access terms are tracked separately.",
+      "licenseSpdxId": "CC0-1.0",
+      "defaultBranch": "main",
+      "stars": 6,
+      "pushedAt": "2026-12-27T01:57:40Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "AN-SOTP/Arkive",
+      "repositoryUrl": "https://github.com/AN-SOTP/Arkive",
+      "description": "Lost Ark asset and mod workbench.",
+      "licenseSpdxId": "AGPL-3.0",
+      "defaultBranch": "main",
+      "stars": 6,
+      "pushedAt": "2026-12-26T19:44:04Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "ChromusMaster/Nascar-Rumble-PC",
+      "repositoryUrl": "https://github.com/ChromusMaster/Nascar-Rumble-PC",
+      "description": "A reimplementation of the original game engine for NASCAR Rumble, now on PC",
+      "licenseSpdxId": "NOASSERTION",
+      "defaultBranch": "main",
+      "stars": 5,
+      "pushedAt": "2026-12-28T15:08:33Z",
+      "matchedQueries": [
+        "\"public domain\" audio API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "Hotragn/HotEARTH",
+      "repositoryUrl": "https://github.com/Hotragn/HotEARTH",
+      "description": "An honest, open-source digital twin of Earth and the cosmos: 25 interactive worlds built on real physics and real public data. No API keys, no fake numbers.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 5,
+      "pushedAt": "2026-12-28T14:45:29Z",
+      "matchedQueries": [
+        "\"open licensed\" audio catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "bisforboman/ManagedCodecs",
+      "repositoryUrl": "https://github.com/bisforboman/ManagedCodecs",
+      "description": "Pure managed C# media codecs: no native binaries, Native AOT friendly.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 4,
+      "pushedAt": "2026-12-28T15:07:49Z",
+      "matchedQueries": [
+        "\"public domain\" audio API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "eltonfabricio10/bigtube",
+      "repositoryUrl": "https://github.com/eltonfabricio10/bigtube",
+      "description": "BigTube Application",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 4,
+      "pushedAt": "2026-12-28T14:50:43Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "openplayx/openplayx",
+      "repositoryUrl": "https://github.com/openplayx/openplayx",
+      "description": "Your media library. Keep watching across devices.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 4,
+      "pushedAt": "2026-12-28T12:55:13Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "Sczitzo/Draftr",
+      "repositoryUrl": "https://github.com/Sczitzo/Draftr",
+      "description": "Free, MIT pure-Rust offline voice dictation (voice-to-text & speech-to-text), audio transcription, bot-free meeting notes, and local MCP/CLI memory for Windows 10/11 & Apple Silicon Mac. Private local alternative to Wispr Flow & Superwhisper; 0 telemetry.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 4,
+      "pushedAt": "2026-12-28T03:47:20Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "cmdr-chara/Girabrani",
+      "repositoryUrl": "https://github.com/cmdr-chara/Girabrani",
+      "description": "A local music player built with Rust and Rune, with multiple UI options such as Liquid Glass, Material Design and MIUX.",
+      "licenseSpdxId": "NOASSERTION",
+      "defaultBranch": "determination",
+      "stars": 3,
+      "pushedAt": "2026-12-28T15:06:34Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "vidnavigator/vidnavigator-python",
+      "repositoryUrl": "https://github.com/vidnavigator/vidnavigator-python",
+      "description": "Python SDK for VidNavigator API",
+      "licenseSpdxId": "Apache-2.0",
+      "defaultBranch": "main",
+      "stars": 3,
+      "pushedAt": "2026-12-28T14:08:50Z",
+      "matchedQueries": [
+        "\"Creative Commons\" music API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "alamo3/car-dsp",
+      "repositoryUrl": "https://github.com/alamo3/car-dsp",
+      "description": "A car focused audio DSP system for Android.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 3,
+      "pushedAt": "2026-12-27T02:26:33Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "haiderfarooq3/physics-reel",
+      "repositoryUrl": "https://github.com/haiderfarooq3/physics-reel",
+      "description": "Free Claude Code skill: oddly satisfying physics Shorts made in code. Deterministic sims, synthesized sound, public-domain tunes, JSON presets.",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 2,
+      "pushedAt": "2026-12-28T15:06:27Z",
+      "matchedQueries": [
+        "\"public domain\" audio API in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "bayshores/cecil",
+      "repositoryUrl": "https://github.com/bayshores/cecil",
+      "description": "Open-source motion graphics app for Claude Code and Codex. Describe a video, watch it get built on your Mac, leave notes, export MP4. Local, no account.",
+      "licenseSpdxId": "AGPL-3.0",
+      "defaultBranch": "main",
+      "stars": 2,
+      "pushedAt": "2026-12-28T14:18:10Z",
+      "matchedQueries": [
+        "\"open licensed\" audio catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "LeonieGUO/vyutpatti",
+      "repositoryUrl": "https://github.com/LeonieGUO/vyutpatti",
+      "description": "Vyutpatti — Multilingual Philological Reading & NotebookLM-Style Knowledge Base for Tangut Buddhist Studies and Linguistics｜以西夏語文學與佛教文獻研究為核心的開源數位語文學工作台",
+      "licenseSpdxId": "MIT",
+      "defaultBranch": "main",
+      "stars": 2,
+      "pushedAt": "2026-12-28T13:54:49Z",
+      "matchedQueries": [
+        "\"open licensed\" audio catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "DRAZY/Audio-V",
+      "repositoryUrl": "https://github.com/DRAZY/Audio-V",
+      "description": "Cross-platform audio quality and integrity analysis with lightweight Quick Inspect, deep evidence, and the Oracle Engine.",
+      "licenseSpdxId": "AGPL-3.0",
+      "defaultBranch": "main",
+      "stars": 2,
+      "pushedAt": "2026-12-28T05:29:39Z",
+      "matchedQueries": [
+        "\"open audio\" FLAC catalog in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
       "fullName": "TeamBitChord/BitChord",
       "repositoryUrl": "https://github.com/TeamBitChord/BitChord",
       "description": "BitChord - A modern YouTube music client with clean aesthetics inspired from Apple Music",
@@ -23,7 +943,8 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "kushagrasinghx/BitChord",
@@ -47,7 +968,8 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "LUC4N3X/Levyra-deepsound",
@@ -55,21 +977,45 @@
       "description": "Made for listening, not logging in. Levyra is an open-source music player for Android and Windows, bringing music discovery, synced lyrics, radio and beautiful artwork together. No ads, no tracking, just music ♫",
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
-      "stars": 4206,
-      "pushedAt": "2026-12-27T05:21:49Z",
+      "stars": 4216,
+      "pushedAt": "2026-12-28T14:08:09Z",
       "matchedQueries": [
         "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-27T06:00:16+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "Yigder/Prism",
+      "repositoryUrl": "https://github.com/Yigder/Prism",
+      "description": "Prism Music, a free, open-source YouTube Music client for Android: word-by-word lyrics, on-device mixes, karaoke, a DJ mode, Replay and Android Auto. No ads, no tracking.",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "main",
+      "stars": 1124,
+      "pushedAt": "2026-12-28T15:05:56Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "aarush-io/melo",
@@ -91,7 +1037,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "bebound/AltGallery",
@@ -99,21 +1046,22 @@
       "description": "Curated AltStore sources for open-source iOS apps on GitHub | 精选 AltStore 软件源：汇聚 GitHub 上的开源 iOS 应用",
       "licenseSpdxId": "MIT",
       "defaultBranch": "master",
-      "stars": 679,
-      "pushedAt": "2026-12-27T04:53:38Z",
+      "stars": 686,
+      "pushedAt": "2026-12-28T14:07:57Z",
       "matchedQueries": [
         "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-27T06:00:16+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "impin2rex/Laya",
@@ -129,13 +1077,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "aiskendi/pencarimovie-server",
@@ -159,7 +1108,8 @@
       "filterReasons": [
         "Explicit target-client mention and add-on/provider signal found in repository name/description."
       ],
-      "filterScore": 9
+      "filterScore": 9,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "BasilSkyWalk/echopod",
@@ -167,21 +1117,22 @@
       "description": "Replacement firmware for the Snowsky Echo Mini 8 GB music player: Cover Flow, a library built on the player, favorites, playlists, Up Next and a browser theme editor",
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
-      "stars": 243,
-      "pushedAt": "2026-12-27T10:06:45Z",
+      "stars": 245,
+      "pushedAt": "2026-12-28T12:02:55Z",
       "matchedQueries": [
         "ReChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "yashoncode/meetube-tv",
@@ -203,7 +1154,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "GHOSTxASR/AETHER",
@@ -225,7 +1177,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "TheVolecitor/BeatBoss",
@@ -234,7 +1187,7 @@
       "licenseSpdxId": "AGPL-3.0",
       "defaultBranch": "main",
       "stars": 182,
-      "pushedAt": "2026-12-28T08:10:58Z",
+      "pushedAt": "2026-12-28T14:21:13Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme",
         "BitChord music source in:name,description,readme"
@@ -242,13 +1195,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-22T06:08:28+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "obeliskbots/spotishit",
@@ -270,7 +1224,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "LoserDenji/Bitchord-Desktop-Revived",
@@ -278,15 +1233,15 @@
       "description": "A fork of ytm-rs-https://github.com/grapedjuice/ytm-rs continuing with BitChord-PC-Continued-jackychan4891 adding support for windows, linux and mac os devices",
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
-      "stars": 122,
-      "pushedAt": "2026-12-27T23:03:42Z",
+      "stars": 123,
+      "pushedAt": "2026-12-28T12:00:16Z",
       "matchedQueries": [
         "BitChord addon in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -294,7 +1249,31 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "ozyern/exhale",
+      "repositoryUrl": "https://github.com/ozyern/exhale",
+      "description": "Free, open-source music player for Android and Windows. Hi-Res Lossless FLAC, bit-perfect USB DAC output, word-synced lyrics and a fluid Liquid Glass UI.",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "master",
+      "stars": 111,
+      "pushedAt": "2026-12-28T11:26:13Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-19T10:11:35+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "maanya145/BitChord-iOS",
@@ -318,7 +1297,8 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "rgsekai/sekai-tune",
@@ -334,35 +1314,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "ozyern/exhale",
-      "repositoryUrl": "https://github.com/ozyern/exhale",
-      "description": "A breath of fresh air for your music. A premium, open-source Android music player featuring a fluid Liquid Glass UI.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "master",
-      "stars": 104,
-      "pushedAt": "2026-12-25T04:34:07Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T10:11:35+00:00",
-      "lastDiscoveredAt": "2026-12-25T06:12:50+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "bagumamartin/BitChord",
@@ -378,7 +1337,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -386,7 +1345,8 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "Kdroidwin/Kami-Android-app",
@@ -408,7 +1368,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "MetrolistGroup/innertubex",
@@ -430,7 +1391,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "K007-K/BitChord",
@@ -454,7 +1416,8 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "BillyNabil/NabyTune",
@@ -477,7 +1440,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "rushiforai/morphe-archive",
@@ -500,7 +1464,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "SC136/sidefind",
@@ -508,7 +1473,7 @@
       "description": "An open-source music app directory for streaming, personal libraries, and self-hosted collections.",
       "licenseSpdxId": "MIT",
       "defaultBranch": "main",
-      "stars": 50,
+      "stars": 52,
       "pushedAt": "2026-12-27T07:10:50Z",
       "matchedQueries": [
         "ReChord music source in:name,description,readme"
@@ -516,13 +1481,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "xUmutKx/Pulse",
@@ -531,20 +1497,22 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
       "stars": 49,
-      "pushedAt": "2026-12-28T08:11:07Z",
+      "pushedAt": "2026-12-28T15:06:18Z",
       "matchedQueries": [
-        "BitChord addon in:name,description,readme"
+        "BitChord addon in:name,description,readme",
+        "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "MixifyTeam/Mixify",
@@ -566,7 +1534,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "serptail/gamut",
@@ -582,13 +1551,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "raman-codes-6368/Reikai",
@@ -610,7 +1580,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "lviniciuss-maker/MusicWallpaper-v2",
@@ -632,7 +1603,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "prakha194/Melzo",
@@ -654,7 +1626,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "skidium/Anora",
@@ -676,7 +1649,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "zoga2o3-ops/Nuvio-One-Desktop",
@@ -698,7 +1672,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "aaditya079/BitChord-PC",
@@ -714,7 +1689,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -722,7 +1697,8 @@
       "filterReasons": [
         "Looks like a client/player/firmware project rather than an add-on."
       ],
-      "filterScore": 1
+      "filterScore": 1,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "flyingsquirrel0419/BitChord",
@@ -730,15 +1706,15 @@
       "description": "Independently maintained music player for iPhone and iPad. Play YouTube Music, local files and WebDAV libraries with AutoMix, synced lyrics and offline playback.",
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
-      "stars": 26,
-      "pushedAt": "2026-12-23T05:25:13Z",
+      "stars": 28,
+      "pushedAt": "2026-12-28T12:12:58Z",
       "matchedQueries": [
         "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-23T06:07:17+00:00",
-      "lastDiscoveredAt": "2026-12-23T06:07:17+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -746,7 +1722,8 @@
       "filterReasons": [
         "Looks like a client/player/firmware project rather than an add-on."
       ],
-      "filterScore": 1
+      "filterScore": 1,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "Wiojelt/WioLand",
@@ -757,13 +1734,12 @@
       "stars": 25,
       "pushedAt": "2026-12-28T05:51:44Z",
       "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
+        "BitChord addon in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -771,7 +1747,8 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "progettarsi/vibra-music",
@@ -779,21 +1756,23 @@
       "description": "vibra is a Fluid, Modern and UX focused Music app for Android",
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
-      "stars": 23,
-      "pushedAt": "2026-12-27T18:59:57Z",
+      "stars": 24,
+      "pushedAt": "2026-12-28T13:40:21Z",
       "matchedQueries": [
-        "BitChord addon in:name,description,readme"
+        "BitChord addon in:name,description,readme",
+        "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "isaiahscape/shift",
@@ -809,13 +1788,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "Fadiba21/Studios",
@@ -837,7 +1817,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "Rishabh5321/custom-packages-flake",
@@ -859,7 +1840,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "nuvox-project/Nuvox",
@@ -875,13 +1857,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-24T06:10:09+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "ggottes/qtide",
@@ -905,7 +1888,8 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "wenujacodes/DawnFM",
@@ -921,13 +1905,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-24T00:48:56+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "tomkainz/sunus",
@@ -949,7 +1934,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "BELYAGOUBIABDELILAH/awsome-repos",
@@ -971,7 +1957,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "ztoooooo/sidestore",
@@ -993,7 +1980,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "nkahoang/hidizs-ap30-game-emu",
@@ -1015,7 +2003,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "itswill00/bitstream",
@@ -1037,7 +2026,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "DestinyMusic/DestinyTgPortal",
@@ -1046,14 +2036,15 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "refactor",
       "stars": 13,
-      "pushedAt": "2026-12-27T06:36:09Z",
+      "pushedAt": "2026-12-28T14:39:16Z",
       "matchedQueries": [
-        "BitChord addon in:name,description,readme"
+        "BitChord addon in:name,description,readme",
+        "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T06:21:24+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "bitchord"
@@ -1061,7 +2052,8 @@
       "filterReasons": [
         "Target client is mentioned, but no explicit add-on/provider signal was found."
       ],
-      "filterScore": 2
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "kenzojulian111/Sanora-Music-Player",
@@ -1074,19 +2066,19 @@
       "matchedQueries": [
         "BitChord addon in:name,description,readme",
         "ReChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme",
         "ReChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "Zaid-maker/my-awesome-stars-list",
@@ -1102,13 +2094,39 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "PiBOH/axolotl-music",
+      "repositoryUrl": "https://github.com/PiBOH/axolotl-music",
+      "description": "🎵 Axolotl Music: free, open-source Material 3 YouTube Music client for Android, Windows, Linux & macOS! Unites Metrolist, Bitchord, Vivi Music, Convx & Pixel Player with ad-free streaming, synced lyrics, Discord RPC & cross-device sync. 🚀",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "axolotl-music-de",
+      "stars": 10,
+      "pushedAt": "2026-12-28T12:25:44Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [
+        "bitchord"
+      ],
+      "filterReasons": [
+        "Target client is mentioned, but no explicit add-on/provider signal was found."
+      ],
+      "filterScore": 2,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "khush2003/oriel",
@@ -1130,7 +2148,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "priyanshuujoshi/VetroWave",
@@ -1146,37 +2165,14 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "PiBOH/axolotl-music",
-      "repositoryUrl": "https://github.com/PiBOH/axolotl-music",
-      "description": "🎵 Axolotl Music: free, open-source Material 3 YouTube Music client for Android, Windows, Linux & macOS! Unites Metrolist, Bitchord, Vivi Music, Convx & Pixel Player with ad-free streaming, synced lyrics, Discord RPC & cross-device sync. 🚀",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "axolotl-music-de",
-      "stars": 10,
-      "pushedAt": "2026-12-25T01:50:04Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-25T06:12:50+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "bitchord"
-      ],
-      "filterReasons": [
-        "Target client is mentioned, but no explicit add-on/provider signal was found."
-      ],
-      "filterScore": 2
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "Sekiyyyyy/Wavly",
@@ -1198,7 +2194,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "mime-r/aerogel",
@@ -1214,7 +2211,7 @@
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [
         "rechord"
@@ -1222,7 +2219,8 @@
       "filterReasons": [
         "Looks like a client/player/firmware project rather than an add-on."
       ],
-      "filterScore": 1
+      "filterScore": 1,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "Jai-JAP/starred-repos",
@@ -1244,7 +2242,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "snowcats/graysand",
@@ -1266,7 +2265,31 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
+    },
+    {
+      "fullName": "steggi-bernd/Songsta",
+      "repositoryUrl": "https://github.com/steggi-bernd/Songsta",
+      "description": "Free, open-source local music player for Windows, Linux and Android. A desktop music player and Jellyfin / Navidrome client: your files and servers in one library, Hi-Res FLAC playback, synced lyrics, Spotify playlist import, DLNA and Chromecast speakers, and a small self-hosted sync service. No account, no ads.",
+      "licenseSpdxId": "GPL-3.0",
+      "defaultBranch": "feat/local-player",
+      "stars": 7,
+      "pushedAt": "2026-12-28T12:14:19Z",
+      "matchedQueries": [
+        "BitChord music source in:name,description,readme"
+      ],
+      "status": "unreviewed",
+      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
+      "firstDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
+      "triageEligibility": "low_signal",
+      "clientTargets": [],
+      "filterReasons": [
+        "No explicit ReChord or BitChord mention in repository name/description."
+      ],
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "S1LOnik/ArchiveTune-Extended",
@@ -1275,20 +2298,21 @@
       "licenseSpdxId": "GPL-3.0",
       "defaultBranch": "main",
       "stars": 7,
-      "pushedAt": "2026-12-28T07:55:24Z",
+      "pushedAt": "2026-12-28T11:54:58Z",
       "matchedQueries": [
         "BitChord music source in:name,description,readme"
       ],
       "status": "unreviewed",
       "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
       "firstDiscoveredAt": "2026-12-26T05:59:23+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
+      "lastDiscoveredAt": "2026-12-28T15:09:13+00:00",
       "triageEligibility": "low_signal",
       "clientTargets": [],
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
+      "filterScore": 0,
+      "independentReview": "not_identified"
     },
     {
       "fullName": "hehewhy321-afk/openchord",
@@ -1310,950 +2334,8 @@
       "filterReasons": [
         "No explicit ReChord or BitChord mention in repository name/description."
       ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Sanketh2o11/ReChord",
-      "repositoryUrl": "https://github.com/Sanketh2o11/ReChord",
-      "description": "ReChord — An open-source Android music player for YouTube Music and local music, featuring Android Auto, offline playback, synced lyrics and multiple audio sources.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "rechord",
-      "stars": 6,
-      "pushedAt": "2026-12-25T06:06:07Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-25T06:12:50+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "rechord"
-      ],
-      "filterReasons": [
-        "Looks like a client/player/firmware project rather than an add-on."
-      ],
-      "filterScore": 1
-    },
-    {
-      "fullName": "fumakill4/notMusic",
-      "repositoryUrl": "https://github.com/fumakill4/notMusic",
-      "description": "Not Apple. Not Spotify. Just Music. Independent music for macOS and iOS, built with Rust and Swift.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 6,
-      "pushedAt": "2026-12-19T04:50:53Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T09:47:35+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "berettavexee/echo-mini-newfw",
-      "repositoryUrl": "https://github.com/berettavexee/echo-mini-newfw",
-      "description": "From-scratch firmware for the SNOWSKY ECHO MINI DAP (Rockchip RKNanoD): own decoders, gapless, exFAT microSD, ReplayGain",
-      "licenseSpdxId": "MIT",
-      "defaultBranch": "main",
-      "stars": 6,
-      "pushedAt": "2026-11-28T09:45:24Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-25T23:32:37+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "priyanshuujoshi/VetroWave-Desktop",
-      "repositoryUrl": "https://github.com/priyanshuujoshi/VetroWave-Desktop",
-      "description": "VetroWave Desktop — Clear Liquid Glass YouTube Music, Spotify Sync & Hi-Res Local Audio player for Windows built with Kotlin Compose Multiplatform.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 5,
-      "pushedAt": "2026-12-28T05:43:30Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "ShravanSSG/Soul-SG",
-      "repositoryUrl": "https://github.com/ShravanSSG/Soul-SG",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 5,
-      "pushedAt": "2026-12-27T08:05:08Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-27T06:00:16+00:00",
-      "lastDiscoveredAt": "2026-12-28T06:21:24+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "hanzeroe-lang/Sora",
-      "repositoryUrl": "https://github.com/hanzeroe-lang/Sora",
-      "description": "Sora — a polished Android music player with smart mixing, synced lyrics and a glass UI",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 5,
-      "pushedAt": "2026-12-27T04:25:37Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-20T05:55:02+00:00",
-      "lastDiscoveredAt": "2026-12-27T06:00:16+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "wesdyqq/ferrite",
-      "repositoryUrl": "https://github.com/wesdyqq/ferrite",
-      "description": "Fast, lightweight alternative firmware for the SNOWSKY Echo Mini, built with Rattle and C.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 5,
-      "pushedAt": "2026-12-26T17:52:18Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-21T06:19:40+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Tysnnn23/Ketvoice",
-      "repositoryUrl": "https://github.com/Tysnnn23/Ketvoice",
-      "description": "Native Android music player with Liquid Glass, custom player, synced lyrics, YouTube Music, Spotify Canvas, and user-provided JSON sources.",
-      "licenseSpdxId": "NOASSERTION",
-      "defaultBranch": "main",
-      "stars": 5,
-      "pushedAt": "2026-12-23T19:03:15Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-24T00:48:56+00:00",
-      "lastDiscoveredAt": "2026-12-24T06:10:09+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "aurabeat1/AuraBeat",
-      "repositoryUrl": "https://github.com/aurabeat1/AuraBeat",
-      "description": "🎵 AuraBeat — Feel Every Beat. Live Every Frame. A modern Android music player with free music, lossless audio support, powerful audio controls, playlists, equalizer, background playback, and a premium AMOLED experience.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 5,
-      "pushedAt": "2026-12-21T12:51:35Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-22T06:08:28+00:00",
-      "lastDiscoveredAt": "2026-12-22T06:08:28+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "qurolates/echopod-enchanced",
-      "repositoryUrl": "https://github.com/qurolates/echopod-enchanced",
-      "description": "Feature-extended fork of EchoPod",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 5,
-      "pushedAt": "2026-11-03T16:54:49Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-23T06:07:17+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Zewieee/liquid-launcher",
-      "repositoryUrl": "https://github.com/Zewieee/liquid-launcher",
-      "description": "Frameless Clear Glass Android TV launcher overlay with Rust/JNI graphics, Wi-Fi QR transfer & JSON backup, music-safe RAM cleaner, and a 60fps zero-darkening live-lyrics music stage.",
-      "licenseSpdxId": "MIT",
-      "defaultBranch": "main",
-      "stars": 4,
-      "pushedAt": "2026-12-28T06:11:57Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-28T06:21:24+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "akshit552/Sonara",
-      "repositoryUrl": "https://github.com/akshit552/Sonara",
-      "description": "Sound refined a fast, open-source music player for Android, Windows PC, and Android TV.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 4,
-      "pushedAt": "2026-12-25T20:02:25Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-24T00:48:56+00:00",
-      "lastDiscoveredAt": "2026-12-25T23:32:37+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "androidoreo8/DACIt",
-      "repositoryUrl": "https://github.com/androidoreo8/DACIt",
-      "description": "",
-      "licenseSpdxId": null,
-      "defaultBranch": "main",
-      "stars": 4,
-      "pushedAt": "2026-12-21T20:27:05Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Unknown2077/bitchord-flac-addon",
-      "repositoryUrl": "https://github.com/Unknown2077/bitchord-flac-addon",
-      "description": "Self-hosted Cloudflare Worker Lossless FLAC addon for BitChord",
-      "licenseSpdxId": "AGPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-27T06:54:33Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-25T06:12:50+00:00",
-      "lastDiscoveredAt": "2026-12-28T06:21:24+00:00",
-      "triageEligibility": "eligible",
-      "clientTargets": [
-        "bitchord"
-      ],
-      "filterReasons": [
-        "Explicit target-client mention and add-on/provider signal found in repository name/description."
-      ],
-      "filterScore": 9
-    },
-    {
-      "fullName": "SolanoMaster26/SolanoMusic",
-      "repositoryUrl": "https://github.com/SolanoMaster26/SolanoMusic",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-27T05:17:10Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-27T06:00:16+00:00",
-      "lastDiscoveredAt": "2026-12-27T06:00:16+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "mahan-mgn/BitChord",
-      "repositoryUrl": "https://github.com/mahan-mgn/BitChord",
-      "description": "Personal BitChord Android fork with SoundCloud source and performance optimizations",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-27T04:59:10Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-27T06:00:16+00:00",
-      "lastDiscoveredAt": "2026-12-27T06:00:16+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "bitchord"
-      ],
-      "filterReasons": [
-        "Target client is mentioned, but no explicit add-on/provider signal was found."
-      ],
-      "filterScore": 2
-    },
-    {
-      "fullName": "flamex111/wavr",
-      "repositoryUrl": "https://github.com/flamex111/wavr",
-      "description": "Free, open-source music player for Android, Android TV and Windows — your Spotify library, word-synced lyrics, lossless / Hi-Res playback. Feel Every Frequency.",
-      "licenseSpdxId": "AGPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-26T23:39:43Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-24T00:48:56+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "joseph-organo/aether-echo",
-      "repositoryUrl": "https://github.com/joseph-organo/aether-echo",
-      "description": "Replacement custom firmware for the full-size FiiO Snowsky Echo featuring an iPod-style Cover Flow browser, fast local library indexer, M3U/M3U8 playlist support, and etc.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-24T07:00:49Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "n0escape-exe/NekoDeck",
-      "repositoryUrl": "https://github.com/n0escape-exe/NekoDeck",
-      "description": "Music Player",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-21T04:55:44Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-21T06:19:40+00:00",
-      "lastDiscoveredAt": "2026-12-21T06:19:40+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "sparklecatdev/plural-star-mods",
-      "repositoryUrl": "https://github.com/sparklecatdev/plural-star-mods",
-      "description": "",
-      "licenseSpdxId": "AGPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-21T02:07:10Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-21T06:19:40+00:00",
-      "lastDiscoveredAt": "2026-12-21T06:19:40+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "sudhanshu632008-hash/MusicpagluNew",
-      "repositoryUrl": "https://github.com/sudhanshu632008-hash/MusicpagluNew",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-20T05:31:02Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-20T05:55:02+00:00",
-      "lastDiscoveredAt": "2026-12-20T05:55:02+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Dev9269/duskwave",
-      "repositoryUrl": "https://github.com/Dev9269/duskwave",
-      "description": "An open-source cinematic music player for Android, Windows, Linux, and macOS. Built with Kotlin and Compose.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-18T23:32:56Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T01:28:49+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "droid2299/Distortion-Android",
-      "repositoryUrl": "https://github.com/droid2299/Distortion-Android",
-      "description": "Open-source Material 3 Expressive music player for Android with 100% on-device AI (Gemini Nano), Wrapped, Auto-EQ, Guest Mode & Spotify support.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-12-18T23:05:23Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T01:28:49+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "swap/podium",
-      "repositoryUrl": "https://github.com/swap/podium",
-      "description": "Podium: iPod-style firmware for the Snowsky Echo (full-size), forked from EchoPod",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 3,
-      "pushedAt": "2026-11-02T22:18:20Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-23T06:07:17+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "crazyuploader/Awesome-Starred",
-      "repositoryUrl": "https://github.com/crazyuploader/Awesome-Starred",
-      "description": "",
-      "licenseSpdxId": "CC0-1.0",
-      "defaultBranch": "master",
-      "stars": 2,
-      "pushedAt": "2026-12-28T07:19:29Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Sayan201/YouPlay",
-      "repositoryUrl": "https://github.com/Sayan201/YouPlay",
-      "description": "Modern open-source YouTube Music client for Android — actively maintained BitChord & ChordPlay fork/alternative with Liquid Glass UI, YouTube comments, synced lyrics, SponsorBlock, lossless multi-source audio & original YT Music algorithm.",
-      "licenseSpdxId": "NOASSERTION",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-28T07:11:44Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-23T06:07:17+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "bitchord"
-      ],
-      "filterReasons": [
-        "Target client is mentioned, but no explicit add-on/provider signal was found."
-      ],
-      "filterScore": 2
-    },
-    {
-      "fullName": "ensui-dev/hidizs-ap30-docs",
-      "repositoryUrl": "https://github.com/ensui-dev/hidizs-ap30-docs",
-      "description": "Unofficial, open documentation of the Hidizs AP30 \"Music Boy\": hardware (RKNanoD, CS43198, board pinout), the stock firmware, file formats, boot loader, recovery and known bugs. Written from independent analysis. CC BY 4.0.",
-      "licenseSpdxId": "NOASSERTION",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-27T22:32:20Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T01:28:49+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "aminuddinihsan20/aoto",
-      "repositoryUrl": "https://github.com/aminuddinihsan20/aoto",
-      "description": "Aoto (藍音): a YouTube Music player for Android, in Rust and Material You. Built on BitChord.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-26T03:10:39Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-25T23:32:37+00:00",
-      "lastDiscoveredAt": "2026-12-26T05:59:23+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "bitchord"
-      ],
-      "filterReasons": [
-        "Looks like a client/player/firmware project rather than an add-on."
-      ],
-      "filterScore": 1
-    },
-    {
-      "fullName": "1999AZZAR/BitMusic",
-      "repositoryUrl": "https://github.com/1999AZZAR/BitMusic",
-      "description": "Bloat-free desktop music app for Linux, Windows, macOS. YouTube Music client with synchronized lyrics, spectrum analyzer, and Listen Together.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "master",
-      "stars": 2,
-      "pushedAt": "2026-12-24T05:34:54Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-24T06:10:09+00:00",
-      "lastDiscoveredAt": "2026-12-24T06:10:09+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "xouzra-rgb/Lesic",
-      "repositoryUrl": "https://github.com/xouzra-rgb/Lesic",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-22T03:59:24Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-22T06:08:28+00:00",
-      "lastDiscoveredAt": "2026-12-22T06:08:28+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "offorodo/teleflac-addon",
-      "repositoryUrl": "https://github.com/offorodo/teleflac-addon",
-      "description": "",
-      "licenseSpdxId": "MIT",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-21T05:14:15Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-21T06:19:40+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "YunhaoDou/github-weekly-trending",
-      "repositoryUrl": "https://github.com/YunhaoDou/github-weekly-trending",
-      "description": "Top 100 GitHub repos by weekly star delta, classified by language and project type. Auto-updated via Actions.",
-      "licenseSpdxId": "MIT",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-21T04:42:29Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-21T06:19:40+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "hanzeroe-lang/dolby-music",
-      "repositoryUrl": "https://github.com/hanzeroe-lang/dolby-music",
-      "description": "Dolby Music - an Apple Music inspired, android exclusive mobile music player",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-20T04:04:56Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-20T05:55:02+00:00",
-      "lastDiscoveredAt": "2026-12-20T05:55:02+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "rmdmahfuz727-sudo/MOONWAVE",
-      "repositoryUrl": "https://github.com/rmdmahfuz727-sudo/MOONWAVE",
-      "description": "🌙 MOONWAVE - Premium Android Music Player by Mahfuz Rahman",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-20T03:42:29Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-20T05:55:02+00:00",
-      "lastDiscoveredAt": "2026-12-20T05:55:02+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "phronesis404-ai/Ensemble",
-      "repositoryUrl": "https://github.com/phronesis404-ai/Ensemble",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-19T02:20:57Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T01:08:27+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "shaiksajidhussain/velora-android",
-      "repositoryUrl": "https://github.com/shaiksajidhussain/velora-android",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-19T01:23:42Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "lastDiscoveredAt": "2026-12-19T05:55:30+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "AlanRSV/musicorganizer",
-      "repositoryUrl": "https://github.com/AlanRSV/musicorganizer",
-      "description": "Echo Library: a web app that prepares your music for the SNOWSKY Echo Mini on GILB or RECHO firmware: album covers, themes, layouts, playlists, tags and lyrics. Runs in your browser; your music is never uploaded.",
-      "licenseSpdxId": "MIT",
-      "defaultBranch": "main",
-      "stars": 2,
-      "pushedAt": "2026-12-10T14:52:22Z",
-      "matchedQueries": [
-        "ReChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-18T20:45:20+00:00",
-      "lastDiscoveredAt": "2026-12-27T06:00:16+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "luciaans/Velune",
-      "repositoryUrl": "https://github.com/luciaans/Velune",
-      "description": "Free, open-source Spotify Web Player client for Android, Android TV, and Wear OS (based on Melzo, GPL-3.0).",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 1,
-      "pushedAt": "2026-12-28T08:08:04Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Sumit20079/VelvetPlay",
-      "repositoryUrl": "https://github.com/Sumit20079/VelvetPlay",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 1,
-      "pushedAt": "2026-12-28T06:13:36Z",
-      "matchedQueries": [
-        "BitChord addon in:name,description,readme",
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-27T06:00:16+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "BASTANAMELANG/MusickaPH-APK",
-      "repositoryUrl": "https://github.com/BASTANAMELANG/MusickaPH-APK",
-      "description": "",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 1,
-      "pushedAt": "2026-12-28T05:50:18Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-26T05:59:23+00:00",
-      "lastDiscoveredAt": "2026-12-28T08:13:47+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "godmiracle/my-ipa-source",
-      "repositoryUrl": "https://github.com/godmiracle/my-ipa-source",
-      "description": "",
-      "licenseSpdxId": null,
-      "defaultBranch": "main",
-      "stars": 1,
-      "pushedAt": "2026-12-28T05:27:24Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-28T06:21:24+00:00",
-      "lastDiscoveredAt": "2026-12-28T06:21:24+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [],
-      "filterReasons": [
-        "No explicit ReChord or BitChord mention in repository name/description."
-      ],
-      "filterScore": 0
-    },
-    {
-      "fullName": "Duplicake-fyi/BitChord-Desktop-MacOS",
-      "repositoryUrl": "https://github.com/Duplicake-fyi/BitChord-Desktop-MacOS",
-      "description": "BitChord Desktop for macOS: YouTube Music client for Apple Silicon with synced lyrics and offline downloads.",
-      "licenseSpdxId": "GPL-3.0",
-      "defaultBranch": "main",
-      "stars": 1,
-      "pushedAt": "2026-12-28T04:22:48Z",
-      "matchedQueries": [
-        "BitChord music source in:name,description,readme"
-      ],
-      "status": "unreviewed",
-      "reviewNotes": "Unverified discovery result. Compatibility, manifest, rights, and audio quality have not been tested.",
-      "firstDiscoveredAt": "2026-12-28T06:21:24+00:00",
-      "lastDiscoveredAt": "2026-12-28T06:21:24+00:00",
-      "triageEligibility": "low_signal",
-      "clientTargets": [
-        "bitchord"
-      ],
-      "filterReasons": [
-        "Target client is mentioned, but no explicit add-on/provider signal was found."
-      ],
-      "filterScore": 2
+      "filterScore": 0,
+      "independentReview": "not_identified"
     }
   ]
 }
