@@ -152,6 +152,17 @@ pass does not resolve issue #6. The existing watchdog no-retry handoff covers
 both steps; classify the failed step from sanitized logs, stop on denial and
 preserve the separate live/device gate. Roll back via the isolated PR.
 
+### P1-N6 identity, quality, resolution and Range
+
+Run the discovery domain for recording identity/deduplication, duration and
+preview rejection, compressed-media evidence, bounded media probes, transport
+and nonzero Range, plus the scoped router acceptance. These are offline checks.
+A changed identity or duration must not be promoted; ignored Range is not seek
+support. Diagnose each stage separately and preserve source eligibility and
+request bounds. Revert the isolated change if regression checks fail. Live
+controlled and IETF fixture transport passed previously; neither establishes
+music discovery or device playback. Commons remains a separate open incident.
+
 ### Discovery deployment versus playback (issue #6)
 
 - Run `python -m scripts.instant_repair_check discovery` for the catalog
