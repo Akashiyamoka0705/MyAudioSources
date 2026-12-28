@@ -17,6 +17,31 @@ class RepairCheckTests(unittest.TestCase):
         self.assertIn("test_catalog_discovery_recovery.py", repair.selected("discovery"))
         self.assertIn("test_discovery_deployment_smoke.py", repair.selected("discovery"))
 
+    def test_phase_one_search_and_storage_modules_are_selected(self):
+        self.assertTrue({
+            "test_intent_gateway_integration.py",
+            "test_discovery_search_expansion.py",
+            "test_query_intent.py",
+            "test_search_transport.py",
+            "test_catalog_discovery_recovery.py",
+        }.issubset(repair.selected("discovery")))
+        self.assertTrue({
+            "test_catalog_snapshot_store.py",
+            "test_catalog_periodic_recovery.py",
+            "test_catalog_refresh_health.py",
+        }.issubset(repair.selected("storage")))
+
+    def test_repair_selection_changes_trigger_offline_pr_checks(self):
+        workflow = (Path(__file__).resolve().parents[1] /
+                    ".github/workflows/instant-repair-check.yml").read_text()
+        pr_paths = workflow.split("  pull_request:\n", 1)[1].split("  push:\n", 1)[0]
+        for name in ("scripts/instant_repair_check.py",
+                     "tests/test_instant_repair_check.py",
+                     ".github/workflows/instant-repair-check.yml"):
+            self.assertIn(name, pr_paths)
+        self.assertNotIn("  schedule:", workflow)
+        self.assertNotIn("secrets.", workflow)
+
     def test_list_does_not_run_tests(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output), patch.object(repair.unittest, "TestLoader") as loader:
