@@ -12,6 +12,9 @@ on:
       - ".github/workflows/instant-repair-check.yml"
       - "scripts/instant_repair_check.py"
       - "tests/test_instant_repair_check.py"
+      - "addon_server/discovery_fixture.py"
+      - "scripts/discovery_fixture_smoke.py"
+      - "tests/test_discovery_fixture.py"
 
 permissions:
   contents: read
