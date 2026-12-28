@@ -80,3 +80,44 @@ def transition(state: ProviderState, event: str) -> ProviderState:
 
 def normal_routing_allowed(state: ProviderState) -> bool:
     return state in {ProviderState.AVAILABLE, ProviderState.DEGRADED}
+
+
+@dataclass(frozen=True)
+class ProbeEvidence:
+    """One completed authorized validation cycle, not an individual retry.
+
+    Caller must deduplicate cycles and establish fresh distinct recording
+    references. No raw identifiers, URLs or credentials belong here.
+    """
+    cycle: int
+    incident: Incident
+    fresh_distinct_track_failures: int = 0
+
+
+def suspension_event(evidence: tuple[ProbeEvidence, ...]) -> str:
+    """Evaluate the last three distinct consecutive validation cycles.
+
+    Input must be chronological and scoped to one provider instance and
+    configuration generation. Rate limits require a separate Retry-After
+    gate; they are not evidence of a server outage.
+    """
+    if not evidence:
+        return "unknown"
+    recent = evidence[-3:]
+    if any(type(e.cycle) is not int or e.cycle < 0 for e in recent):
+        return "unknown"
+    if any(a.cycle >= b.cycle for a, b in zip(recent, recent[1:])):
+        return "unknown"
+    last = recent[-1]
+    if last.incident in {Incident.HEALTHY, Incident.UNKNOWN, Incident.RATE_LIMITED}:
+        return "unknown"
+    if last.incident == Incident.ACCESS_DENIED:
+        return "confirmed_incident"  # stop normal access; cause not inferred
+    def eligible(e):
+        return (e.incident in {Incident.ENDPOINT_UNAVAILABLE, Incident.UPSTREAM_FAILURE}
+                or (e.incident == Incident.TRACK_UNAVAILABLE
+                    and type(e.fresh_distinct_track_failures) is int
+                    and e.fresh_distinct_track_failures >= 2))
+    if len(recent) == 3 and all(eligible(e) for e in recent):
+        return "confirmed_incident"
+    return "degraded_evidence" if eligible(last) else "unknown"
