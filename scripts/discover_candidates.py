@@ -55,6 +55,26 @@ def clean_text(value, limit=500):
         return ""
     return value.strip()[:limit]
 
+def select_candidates(records, independent_queries, max_candidates, reserve):
+    """Reserve capacity for independent leads without changing approval policy."""
+    ranked = sorted(records, key=lambda item: (
+        item.get("stars", 0), item.get("pushedAt") or ""
+    ), reverse=True)
+    independent = set(independent_queries)
+    leads = [item for item in ranked
+             if independent.intersection(item.get("matchedQueries", []))]
+    selected = leads[:min(reserve, max_candidates)]
+    keys = {item["fullName"].lower() for item in selected}
+    for item in ranked:
+        if len(selected) >= max_candidates:
+            break
+        key = item["fullName"].lower()
+        if key not in keys:
+            selected.append(item)
+            keys.add(key)
+    return selected
+
+
 def main():
     try:
         config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
@@ -66,6 +86,18 @@ def main():
         fail("discovery config must contain schemaVersion 1 and non-empty queries")
     if any(not isinstance(q, str) or not q.strip() or len(q) > 200 for q in queries):
         fail("each discovery query must be a non-empty string of at most 200 characters")
+
+    independent_queries = config.get("independentQueries", [])
+    if (not isinstance(independent_queries, list) or len(independent_queries) > 5
+            or any(not isinstance(q, str) or not q.strip() or len(q) > 200
+                   for q in independent_queries)):
+        fail("invalid independent discovery queries")
+    reserve = config.get("independentCandidateReserve", 0)
+    if type(reserve) is not int or not 0 <= reserve <= 40:
+        fail("invalid independent candidate reserve")
+    queries = list(dict.fromkeys(queries + independent_queries))
+    if len(queries) > 9:
+        fail("discovery query budget exceeded")
 
     per_query = min(max(int(config.get("maxResultsPerQuery", 30)), 1), 30)
     max_candidates = min(max(int(config.get("maxCandidates", 100)), 1), 200)
@@ -121,9 +153,7 @@ def main():
         item["lastDiscoveredAt"] = now
         merged[key] = {**old, **item}
 
-    candidates = list(merged.values())
-    candidates.sort(key=lambda item: (item.get("stars", 0), item.get("pushedAt") or ""), reverse=True)
-    candidates = candidates[:max_candidates]
+    candidates = select_candidates(merged.values(), independent_queries, max_candidates, reserve)
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(
         json.dumps({"schemaVersion": 1, "candidates": candidates}, indent=2, ensure_ascii=False) + "\n",
