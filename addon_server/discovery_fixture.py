@@ -63,17 +63,23 @@ class PinnedFixtureAdapter(WikimediaSourceAdapter):
         return pages
 
 
+def validate_range_headers(status, headers, start, length, size):
+    end = start + length - 1
+    if status != 206:
+        raise FixtureRejected("range_http_" + str(status))
+    if (headers.get("Content-Range") != f"bytes {start}-{end}/{size}"
+            or headers.get("Content-Encoding", "identity").lower() != "identity"
+            or headers.get("Content-Length", str(length)) != str(length)):
+        raise FixtureRejected("range_contract_mismatch")
+
+
 async def _range(client, url, start, length):
     """Only exact 206 responses; never follow redirects or read a full file."""
     end = start + length - 1
     async with client.stream("GET", url, headers={"Range": f"bytes={start}-{end}",
             "Accept-Encoding": "identity", "User-Agent": USER_AGENT},
             follow_redirects=False) as response:
-        if response.status_code != 206:
-            raise FixtureRejected("range_http_" + str(response.status_code))
-        if (response.headers.get("Content-Range") != f"bytes {start}-{end}/{SIZE}"
-                or response.headers.get("Content-Encoding", "identity").lower() != "identity"):
-            raise FixtureRejected("range_contract_mismatch")
+        validate_range_headers(response.status_code, response.headers, start, length, SIZE)
         data = bytearray()
         async for chunk in response.aiter_raw(chunk_size=4096):
             data.extend(chunk)

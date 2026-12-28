@@ -35,6 +35,7 @@ from audio_engine.wikimedia import WikimediaSourceAdapter
 from audio_engine.openverse import OpenverseCatalog, OpenverseError
 from .discovery_catalog import catalog_task, lookup_catalog, search_with_catalog
 from .discovery_fixture import qualify_fixture
+from .discovery_control import router as control_router
 
 
 MAX_CANDIDATES_PER_SOURCE = 5
@@ -44,6 +45,7 @@ MAX_SEARCHES_PER_MINUTE = 15
 MAX_SEARCH_CLIENTS = 1000
 
 router = APIRouter()
+router.include_router(control_router)
 
 
 class _LimitedAdapter:
