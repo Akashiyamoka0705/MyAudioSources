@@ -44,6 +44,7 @@ class RepairCheckTests(unittest.TestCase):
         self.assertIn("run_attempt == 1", escalation)
         self.assertIn("run_attempt >= 2", escalation)
         self.assertTrue((root / "docs/INSTANT-REPAIR-RUNBOOK.md").is_file())
+        self.assertIn("docs/INSTANT-REPAIR-RUNBOOK.md", (root / "AGENTS.md").read_text())
 
     def test_manual_workflow_choices_match_domain_map(self):
         root = Path(__file__).resolve().parents[1]
