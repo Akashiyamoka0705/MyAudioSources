@@ -5,6 +5,7 @@ Only GitHub metadata and a small allowlist of text files are fetched. No source
 code is executed, cloned, installed, or sent to an AI provider.
 """
 import base64
+import argparse
 import json
 import os
 import re
@@ -223,6 +224,20 @@ def independent_evidence(contents):
 
 
 def main():
+    from independent_qualification import qualification_for_candidate
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reviewed-evidence", type=Path)
+    parser.add_argument("--adapter-revision")
+    args = parser.parse_args()
+    records = {}
+    if args.reviewed_evidence:
+        with args.reviewed_evidence.open("rb") as handle:
+            raw = handle.read(256 * 1024 + 1)
+        if len(raw) > 256 * 1024:
+            raise ValueError("review evidence exceeds size limit")
+        records = json.loads(raw)
+        if not isinstance(records, dict):
+            raise ValueError("invalid review evidence mapping")
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     catalog = json.loads(INPUT_PATH.read_text(encoding="utf-8"))
     candidates = catalog.get("candidates", [])
@@ -289,8 +304,12 @@ def main():
     for result in inspections:
         if result.get("fullName") in independent_names:
             result["inspectionKind"] = "independent_metadata"
-            result["qualificationState"] = "blocked"
-            result["qualificationReasons"] = ["reviewed_evidence_not_supplied"]
+            qualification = qualification_for_candidate(
+                result["fullName"], records, args.adapter_revision)
+            if result.get("inspectionStatus") != "completed":
+                qualification = {"state": "blocked", "reasons": ["inspection_unavailable"]}
+            result["qualificationState"] = qualification["state"]
+            result["qualificationReasons"] = qualification["reasons"]
     payload = {
         "schemaVersion": 1,
         "generatedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
