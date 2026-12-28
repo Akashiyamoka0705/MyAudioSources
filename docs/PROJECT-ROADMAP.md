@@ -21,13 +21,13 @@ Discovery-first eligible audio search, recording identity, measured quality, str
 
 Allocate approximately 80% of development effort to core discovery and 20% to maintenance, not a completion percentage. Do not expand infrastructure merely because live qualification is blocked.
 
-## N1–N4 search audit (read-only code review)
+## P0-N1–P0-N4 search audit (read-only code review)
 
-- N1/N2: consolidate this index and ledger. R1–R4 completed; R5 metadata deployment gate passed; R6 offline acceptance passed, live blocked; R7 runbook implemented; R8 cadence diagnostics implemented, recovery pending.
-- N3: `addon_server/discovery.py` search resolves intent, starts bounded catalog lookup, runs registry identity/media qualification, and returns at most five tokenized candidates. `discovery_catalog.py` reads ready/restored snapshots with a two-second bound, revalidates up to three native references per adapter, and does not reuse cached media URLs. Runtime acceptance remains separate.
-- N3: `addon_server/unified.py` coalesces in-flight searches, enforces deadlines, selects qualified discovery results, and has known-provider fallback. Discovery results require confirmed Range and requested quality; known browse result caps are 30 for artist/album, 20 for ambiguous metadata, 10 otherwise. Atmos/other mode takes known route directly. Audit these exceptions against the agreed policy before changing behavior.
-- N4: prior chat goal was initial 5–10 results followed by expansion. Current endpoints return a single JSON response, not a demonstrated progressive delivery protocol. Existing bounded browse lead expansion and deduplication are not client-visible pagination. First verify client protocol support; prefer deterministic bounded offline tests and no extra upstream calls until justified.
-- N4: current known browse ordering uses match score and catalog corroboration, explicitly not popularity. Prior Apple Music, Last.fm and YouTube Music popularity research is a proposal, not implemented acceptance. Review official permitted metadata access and client needs; never let popularity override identity, rights or quality gates.
+- P0-N1 / P0-N2: consolidate this index and ledger. R1–R4 completed; R5 metadata deployment gate passed; R6 offline acceptance passed, live blocked; R7 runbook implemented; R8 cadence diagnostics implemented, recovery pending.
+- P0-N3: `addon_server/discovery.py` search resolves intent, starts bounded catalog lookup, runs registry identity/media qualification, and returns at most five tokenized candidates. `discovery_catalog.py` reads ready/restored snapshots with a two-second bound, revalidates up to three native references per adapter, and does not reuse cached media URLs. Runtime acceptance remains separate.
+- P0-N3: `addon_server/unified.py` coalesces in-flight searches, enforces deadlines, selects qualified discovery results, and has known-provider fallback. Discovery results require confirmed Range and requested quality; known browse result caps are 30 for artist/album, 20 for ambiguous metadata, 10 otherwise. Atmos/other mode takes known route directly. Audit these exceptions against the agreed policy before changing behavior.
+- P0-N4: prior chat goal was initial 5–10 results followed by expansion. Current endpoints return a single JSON response, not a demonstrated progressive delivery protocol. Existing bounded browse lead expansion and deduplication are not client-visible pagination. First verify client protocol support; prefer deterministic bounded offline tests and no extra upstream calls until justified.
+- P0-N4: current known browse ordering uses match score and catalog corroboration, explicitly not popularity. Prior Apple Music, Last.fm and YouTube Music popularity research is a proposal, not implemented acceptance. Review official permitted metadata access and client needs; never let popularity override identity, rights or quality gates.
 - Recovered historical regression queries include artist, exact track, broad theme and ambiguous titles; use synthetic or authorized fixtures for media qualification, metadata-only for other queries. Verify initial/repeated search behavior, deduplication, empty vs unavailable and stable ordering.
 
 ## Evidence and retained work
@@ -42,10 +42,46 @@ Allocate approximately 80% of development effort to core discovery and 20% to ma
 - Provider URL expiry is a diagnostic hypothesis, not proof; user renews confirmed expired credentials privately. Han quota protection remains disabled pending activation gates.
 - Historical chat-derived items are planning notes, not independent implementation proof; verify against source and tests before marking complete.
 
-## Next batch
+## Permanent task register
 
-N5: authorized scoped live qualification, exact failure reason, targeted fixture-backed repair if justified.
-N6: verify discovery-first fallback and quality behavior with offline integration tests, then authorized runtime acceptance.
-N7: complete real watchdog report archive and independent retrieval; keep cadence incident visible.
-N8: prepare device acceptance checklist and obtain operator test evidence.
-See [release checklist](PUBLIC-RELEASE-CHECKLIST.md) for separate public-release requirements; no public launch implied.
+Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entry and watchdog repair handoff where applicable. Number tasks independently within each phase; never renumber or reuse an assigned code. Append new numbers for new scope. Historical R1–R8 labels remain evidence references, not current task identifiers. When resuming in a new chat, read this register, current ledger and repair runbook; verify current revision and task evidence before acting.
+
+| Code | Task | Baseline status |
+| --- | --- | --- |
+| P0-N1 | Consolidate project roadmap | PR #118 |
+| P0-N2 | Reconcile ledger and historical accomplishments | PR #118 |
+| P0-N3 | Audit search, discovery and catalog integration | Initial review complete |
+| P0-N4 | Reconcile progressive search and popularity requirements | Requirements reviewed |
+| P0-N5 | Verify documentation PR and refresh release checklist | Pending |
+| P1-N1 | Authorized scoped live media qualification and targeted repair | Blocked on live evidence |
+| P1-N2 | Verify independent search and query intent regression cases | Pending acceptance |
+| P1-N3 | Verify persistent catalog retrieval, refresh and recovery | Partial |
+| P1-N4 | Verify client support for progressive results; implement if supported | Pending |
+| P1-N5 | Review permitted popularity metadata and bounded ranking | Pending |
+| P1-N6 | Verify identity, measured quality, stream resolution and Range end-to-end | Partial |
+| P2-N1 | Verify discovery-first fallback and quality policy, including exceptions | Pending acceptance |
+| P2-N2 | Verify curated provider ordering and failure handling | Partial |
+| P2-N3 | Diagnose Muzo and confirmed add-on URL expiry; verify recovery | Open |
+| P2-N4 | Verify stale reference recovery and unified route integration | Pending acceptance |
+| P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
+| P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | Pending |
+| P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | Partial |
+| P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
+| P4-N1 | Prepare real-device acceptance checklist | Pending |
+| P4-N2 | Test independent playback, quality upgrade and seeking | Pending |
+| P4-N3 | Test transitions, fallback and recovery | Pending |
+| P4-N4 | Obtain operator personal-release acceptance | Pending |
+| P5-N1 | Verify dev15 package and native systemd service | Pending |
+| P5-N2 | Verify restricted identity, storage and catalog replication | Pending |
+| P5-N3 | Verify reboot recovery and Windows rollback | Pending |
+| P5-N4 | Migrate production agent after acceptance | Parked |
+| P6-N1 | Design disposable discovery cache expiry and recycling policy | Parked |
+| P6-N2 | Implement authorized full audio caching and local fallback | Parked |
+| P6-N3 | Evaluate alternative storage backends | Parked |
+| P6-N4 | Evaluate Han activation and additional eligible sources | Parked |
+| P6-N5 | Evaluate optional user-owned libraries | Parked |
+| P6-N6 | Complete public-release gates and obtain explicit approval | Parked |
+
+## Next batch and historical alias mapping
+
+Prior N1–N4 map to P0-N1–P0-N4. Prior N5 maps to P1-N1; N6 to P2-N1; N7 to P3-N2; N8 to P4-N1. These are aliases only; use full codes going forward. Finish P0-N5 before advancing core work. P3 can run in parallel without displacing core discovery. See [release checklist](PUBLIC-RELEASE-CHECKLIST.md) for separate public-release requirements.
