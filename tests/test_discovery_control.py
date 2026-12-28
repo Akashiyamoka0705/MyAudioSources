@@ -95,11 +95,12 @@ class SmokeTests(unittest.TestCase):
         self.assertEqual(result["scope"], "commons-cc0-goldberg-aria-v1")
         self.assertNotIn("rootCause", result)
 
-    def test_workflow_external_opt_in_and_control_only_push(self):
+    def test_workflow_external_opt_in_and_no_direct_push(self):
         root = Path(__file__).resolve().parents[1]
         workflow = (root / ".github/workflows/discovery-rechord-endpoint-smoke.yml").read_text()
         self.assertIn("default: false", workflow)
         self.assertIn("run: python -m scripts.discovery_fixture_smoke --controlled-only", workflow)
         self.assertIn("if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.external)", workflow)
         self.assertIn("branches: [main]", workflow)
+        self.assertNotIn("  push:", workflow)
         self.assertIn("ref: ${{ github.event.workflow_run.head_sha || github.sha }}", workflow)

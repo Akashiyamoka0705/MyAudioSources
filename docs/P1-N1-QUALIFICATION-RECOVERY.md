@@ -18,8 +18,7 @@ Do not treat fixture success as general discovery or Android playback.
 Local offline: `python -m scripts.instant_repair_check discovery`.
 
 Deployed controlled-only: existing Discovery ReChord endpoint smoke test,
-Run workflow with external unchecked, or the main push-triggered controlled
-check. It verifies exact revision, manifest, fixed control metadata, bytes
+Run workflow with external unchecked, or the controlled check chained after the successful deployed gateway smoke. It verifies exact revision, manifest, fixed control metadata, bytes
 0–127 (FLAC STREAMINFO) and 256–319 (nonzero original audio frame region).
 No URL or query input, full-file response, provider registration, catalog
 write, or external provider access. It compares the returned slices to the
@@ -35,7 +34,7 @@ The file is a pinned fixture; encoder versions may produce different bytes.
 Do not regenerate or change the checksum merely to pass a test.
 
 Existing schedule runs control first, then one fixed CC0 external qualification
-only if control passes. Deployment/push and default manual runs control only;
+only if control passes. Post-deployment and default manual runs control only;
 explicit manual external selection requires authorized scope and a reason
 other than repeating a denial. No schedule addition, fallback, transport
 workaround or generic retry. Compare outcomes:
