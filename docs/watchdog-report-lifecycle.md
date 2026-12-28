@@ -70,6 +70,28 @@ null, and the Instant watchdog must inspect failing jobs/artifacts, compare with
 the previous verified audit, and collect the delta since the snapshot. No provider
 calls, no GitHub content writes, and no additional ChatGPT task slot.
 
+### Provider health cadence diagnosis (issue #5)
+
+The evidence collector adds an optional top-level `providerHealthCadence`
+object to the existing schemaVersion 1 snapshot without changing ledger
+counts. It is null when current provider workflow inventory or history is
+incomplete, the workflow is inactive, or cron is unsupported.
+It separates scheduled run records from other events, current status and
+conclusion counts, retried and unknown-attempt counts, observed interarrival
+gaps above the cron-derived grace, and the five longest qualifying gaps
+with bounding run IDs and UTC timestamps. Start/end boundary intervals are
+censored; an empty window has null intervals. The first-attempt completed
+created-to-updated span is an API timestamp span, not job duration or a
+measurement of queue delay; missing/invalid timestamps are excluded and
+sample count accompanies the maximum.
+
+Read actual run/job evidence before attributing gaps to the scheduler,
+concurrency, runner pressure or job failure. No one-to-one cron-tick mapping
+is asserted, no cron or concurrency change is made, and no provider probe
+or retry is added. Historical or incomplete evidence does not close #5.
+Use `python -m unittest discover -s tests -p test_watchdog_evidence.py -v`
+or the Instant repair watchdog domain for offline regressions.
+
 ## Acceptance checklist
 
 - [x] Strict bounded report validation and canonical SHA-256.

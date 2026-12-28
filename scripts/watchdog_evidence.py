@@ -93,8 +93,8 @@ def cron_values(field, low, high):
     return values
 
 
-def expected_ticks(specs, start, end):
-    """Support the repository's daily/hourly UTC schedules; unknown syntax is null."""
+def schedule_profile(specs, start, end):
+    """Return expected UTC ticks and grace minutes; unknown syntax is null."""
     if not specs:
         return None, None
     pairs = set()
@@ -122,6 +122,14 @@ def expected_ticks(specs, start, end):
     # for less frequent schedules (not a proof of missing execution).
     interval = max(gaps)
     grace = 2*interval if interval <= 30 else min(2*interval, 120)
+    return ticks, grace
+
+
+def expected_ticks(specs, start, end):
+    """Support the repository\'s daily/hourly UTC schedules; unknown syntax is null."""
+    ticks, grace = schedule_profile(specs, start, end)
+    if ticks is None:
+        return None, None
     matured = sum(t <= end - timedelta(minutes=grace) for t in ticks)
     return len(ticks), matured
 
@@ -136,6 +144,56 @@ def schedules(path):
     if not isinstance(data, list):
         raise ValueError("Invalid schedule")
     return data
+
+
+def provider_cadence(rows, start, end, grace_minutes):
+    """Bounded observed-run evidence, not a mapping to individual cron ticks."""
+    scheduled = sorted((r for r in rows if r.get("event") == "schedule"),
+                       key=lambda r: (r["created_at"], r["id"]))
+    dates = [timestamp(r["created_at"]) for r in scheduled]
+    gaps = []
+    threshold = grace_minutes * 60
+    spans = []
+    for index, row in enumerate(scheduled):
+        if index:
+            seconds = int((dates[index] - dates[index-1]).total_seconds())
+            if seconds > threshold:
+                gaps.append({"fromRunId": scheduled[index-1]["id"],
+                             "toRunId": row["id"],
+                             "fromAt": scheduled[index-1]["created_at"],
+                             "toAt": row["created_at"], "seconds": seconds})
+        if row.get("run_attempt") == 1 and row.get("status") == "completed":
+            try:
+                span = int((timestamp(row["updated_at"]) - dates[index]).total_seconds())
+                if span >= 0:
+                    spans.append(span)
+            except (KeyError, TypeError, ValueError):
+                pass
+    statuses = {"completed", "queued", "in_progress", "waiting", "requested", "pending"}
+    status_counts = Counter(r.get("status") if r.get("status") in statuses else "unknown"
+                            for r in scheduled)
+    conclusions = Counter(r.get("conclusion") if r.get("conclusion") in CONCLUSIONS else
+                          "pending" if r.get("status") != "completed" else "unknown"
+                          for r in scheduled)
+    # Boundary intervals are censored; do not treat them as interarrival gaps.
+    return {"scheduledRunCount": len(scheduled),
+            "nonScheduledRunCount": len(rows) - len(scheduled),
+            "scheduledStatusCounts": dict(sorted(status_counts.items())),
+            "scheduledConclusionCounts": dict(sorted(conclusions.items())),
+            "retriedRunCount": sum(type(r.get("run_attempt")) is int and
+                                   r["run_attempt"] > 1 for r in scheduled),
+            "unknownAttemptCount": sum(type(r.get("run_attempt")) is not int or
+                                       r["run_attempt"] < 1 for r in scheduled),
+            "gapThresholdSeconds": threshold,
+            "interarrivalGapCountAboveThreshold": len(gaps),
+            "longestInterarrivalSeconds": max(
+                (int((b-a).total_seconds()) for a, b in zip(dates, dates[1:])),
+                default=None),
+            "longestGaps": sorted(gaps, key=lambda g: (-g["seconds"], g["fromAt"]))[:5],
+            "startToFirstSeconds": int((dates[0]-start).total_seconds()) if dates else None,
+            "lastToEndSeconds": int((end-dates[-1]).total_seconds()) if dates else None,
+            "firstAttemptCompletedSpanSamples": len(spans),
+            "maxFirstAttemptCreatedToUpdatedSeconds": max(spans, default=None)}
 
 
 def build(fetch, read_schedules, end):
@@ -155,6 +213,7 @@ def build(fetch, read_schedules, end):
             failed.append({"runId": r["id"], "workflowId": workflow_id,
                            "attempt": r.get("run_attempt"), "conclusion": r["conclusion"]})
     ledger = []
+    provider_health_cadence = None
     for w in workflows:
         matched = WORKFLOW.fullmatch(str(w.get("path", "")))
         if not matched:
@@ -166,7 +225,11 @@ def build(fetch, read_schedules, end):
         expected, matured, observed, missed = None, None, None, None
         if w.get("state") == "active" and history_complete:
             try:
-                expected, matured = expected_ticks(read_schedules(w["path"]), start, end)
+                specs = read_schedules(w["path"])
+                expected, matured = expected_ticks(specs, start, end)
+                if matched[1] == "provider-health-check.yml" and expected is not None:
+                    _, grace = schedule_profile(specs, start, end)
+                    provider_health_cadence = provider_cadence(rows, start, end, grace)
             except Exception:
                 pass
             observed = len(scheduled)
@@ -186,6 +249,7 @@ def build(fetch, read_schedules, end):
             "historyComplete": history_complete, "workflowInventoryComplete": workflows_complete,
             "issueInventoryComplete": issues_complete, "openEscalations": escalations,
             "workflowLedger": sorted(ledger, key=lambda r: r["workflow"]),
+            "providerHealthCadence": provider_health_cadence if workflows_complete else None,
             "runCounts": dict(sorted(states.items())), "failedRunCount": len(failed),
             "failedRuns": failed[:100]}
 

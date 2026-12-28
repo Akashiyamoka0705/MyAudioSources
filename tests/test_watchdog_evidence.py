@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from scripts.watchdog_evidence import expected_ticks, pages, build
+from scripts.watchdog_evidence import expected_ticks, pages, build, provider_cadence
 
 END = datetime(2026, 12, 22, 14, 0, tzinfo=timezone.utc)
 
@@ -45,3 +45,60 @@ class EvidenceTests(unittest.TestCase):
         row = result["workflowLedger"][0]
         self.assertEqual((row["observed"], row["newRuns"], row["missed"]), (1, 2, 93))
         self.assertEqual(row["latestRunId"], 1)
+        cadence = result["providerHealthCadence"]
+        self.assertEqual(cadence["scheduledRunCount"], 1)
+        self.assertEqual(cadence["nonScheduledRunCount"], 1)
+        self.assertEqual(cadence["gapThresholdSeconds"], 1800)
+
+    def test_provider_cadence_separates_gaps_retry_and_status(self):
+        def run(ident, minutes, *, event="schedule", attempt=1, status="completed", conclusion="success"):
+            created = END - timedelta(minutes=minutes)
+            return {"id": ident, "event": event, "created_at": created.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "updated_at": (created + timedelta(seconds=20)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "run_attempt": attempt, "status": status, "conclusion": conclusion}
+        rows = [run(4, 5, status="queued", conclusion=None), run(2, 60, attempt=2),
+                run(9, 40, event="push"), run(1, 120), run(3, 30, conclusion="cancelled")]
+        info = provider_cadence(rows, END-timedelta(hours=24), END, 30)
+        self.assertEqual(info["scheduledRunCount"], 4)
+        self.assertEqual(info["nonScheduledRunCount"], 1)
+        self.assertEqual(info["scheduledStatusCounts"], {"completed": 3, "queued": 1})
+        self.assertEqual(info["scheduledConclusionCounts"], {"cancelled": 1, "pending": 1, "success": 2})
+        self.assertEqual(info["retriedRunCount"], 1)
+        self.assertEqual(info["longestInterarrivalSeconds"], 3600)
+        self.assertEqual(info["interarrivalGapCountAboveThreshold"], 1)
+        self.assertEqual([(g["fromRunId"], g["toRunId"]) for g in info["longestGaps"]], [(1, 2)])
+        self.assertEqual(info["firstAttemptCompletedSpanSamples"], 2)
+        self.assertEqual(info["maxFirstAttemptCreatedToUpdatedSeconds"], 20)
+
+    def test_empty_window_is_not_an_observed_gap(self):
+        info = provider_cadence([], END-timedelta(hours=24), END, 30)
+        self.assertEqual(info["scheduledRunCount"], 0)
+        self.assertIsNone(info["longestInterarrivalSeconds"])
+        self.assertIsNone(info["startToFirstSeconds"])
+        self.assertIsNone(info["lastToEndSeconds"])
+        self.assertEqual(info["longestGaps"], [])
+
+    def test_gap_details_bounded_and_no_invalid_timestamp_claim(self):
+        rows = [{"id": i, "event": "schedule", "status": "completed", "conclusion": "success",
+                 "run_attempt": 1, "updated_at": "invalid",
+                 "created_at": (END-timedelta(hours=8-i)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+                for i in range(8)]
+        info = provider_cadence(rows, END-timedelta(hours=24), END, 30)
+        self.assertEqual(info["interarrivalGapCountAboveThreshold"], 7)
+        self.assertEqual(len(info["longestGaps"]), 5)
+        self.assertIsNone(info["maxFirstAttemptCreatedToUpdatedSeconds"])
+
+    def test_incomplete_history_suppresses_cadence_details(self):
+        rows = [{"id": i, "workflow_id": 10, "created_at": "2026-12-22T13:52:00Z",
+                 "event": "schedule", "status": "completed", "conclusion": "success"}
+                for i in range(100)]
+        def fetch(path):
+            if path.startswith("actions/runs"):
+                return {"workflow_runs": rows}
+            if path.startswith("actions/workflows"):
+                return {"workflows": [{"id": 10, "path": ".github/workflows/provider-health-check.yml",
+                                       "state": "active"}]}
+            return []
+        report = build(fetch, lambda _: [{"cron": "7,22,37,52 * * * *"}], END)
+        self.assertFalse(report["historyComplete"])
+        self.assertIsNone(report["providerHealthCadence"])
