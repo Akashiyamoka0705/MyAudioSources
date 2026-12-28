@@ -138,3 +138,27 @@ class LifecycleStoreTests(unittest.TestCase):
             db.execute("INSERT INTO evidence VALUES ('muzo.primary',1,'unknown',-1)")
         with self.assertRaises(StateUnavailable):
             read(self.path)
+
+
+    def test_checkpoint_rejects_rollback_and_same_revision_conflict(self):
+        from dataclasses import replace
+        from addon_server.provider_lifecycle_store import verify_checkpoint
+        initialize(self.path)
+        old = read(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        reserve_recovery(self.path, "muzo.primary", 0, 100)
+        current = read(self.path)
+        verify_checkpoint(current, old)
+        with self.assertRaises(StateUnavailable):
+            verify_checkpoint(old, current)
+        altered = dict(current)
+        altered["muzo.primary"] = replace(current["muzo.primary"], state=S.AVAILABLE)
+        with self.assertRaises(StateUnavailable):
+            verify_checkpoint(altered, current)
+
+    def test_clock_discontinuities_fail_closed(self):
+        from addon_server.provider_lifecycle_store import validate_clock
+        validate_clock(100, 10, 110, 20, same_boot=True)
+        for utc, mono, boot in ((99,20,True),(200,20,True),(110,9,True),(110,20,False)):
+            with self.assertRaises(StateUnavailable):
+                validate_clock(100,10,utc,mono,same_boot=boot)
