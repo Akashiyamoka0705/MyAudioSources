@@ -31,6 +31,16 @@ class RepairCheckTests(unittest.TestCase):
             "test_catalog_refresh_health.py",
         }.issubset(repair.selected("storage")))
 
+    def test_p1_n6_qualification_modules_selected(self):
+        self.assertTrue({
+            "test_recording_qualification.py",
+            "test_compressed_recording_media.py",
+            "test_media_probe.py",
+            "test_media_range_probe.py",
+            "test_media_transport.py",
+            "test_recording_dedup.py",
+        }.issubset(repair.selected("discovery")))
+
     def test_repair_selection_changes_trigger_offline_pr_checks(self):
         workflow = (Path(__file__).resolve().parents[1] /
                     ".github/workflows/instant-repair-check.yml").read_text()
