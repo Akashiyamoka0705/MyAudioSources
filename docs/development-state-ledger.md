@@ -137,3 +137,8 @@ P0-N5: PR #118 merged at 223bc890d1bf7be40645eba292b3c812348c9ed7; 33 unique tas
   inspected client; P1-N5 source/policy review complete, no approved live
   popularity integration. Next P1-N6 offline identity/quality/Range;
   live qualification and P4 device acceptance remain separate gates.
+
+
+## P1-N1.1–P1-N1.6 recovery checkpoint (2026-12-29 PHT)
+
+Current main/live /healthz revision 887e695845d0b497f86da056ef887d2a5237500b verified healthy before changes. Latest scoped run 52366027941 predates PR #119; media denial remains unverified after correction. Freesound CC0 non-musical FLAC candidate 320807 reviewed metadata only; authorized original access needs OAuth2 and exact pin/Range review. No activation. See [controlled qualification recovery](P1-N1-QUALIFICATION-RECOVERY.md). New fixed original silence FLAC path, exact deployed revision/strict ranges, distinct control/external failure classification and existing watchdog no-retry handoff; offline and deployment verification pending separately. Keep #6 open.

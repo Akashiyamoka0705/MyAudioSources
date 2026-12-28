@@ -141,6 +141,17 @@ Do not change routing as an incidental repair.
   unapproved popularity data must not change ordering. Preserve existing default
   and revert the isolated change if this fails. No API key or live media needed.
 
+### P1-N1.1–P1-N1.6 controlled and external qualification
+
+Read [controlled qualification recovery](P1-N1-QUALIFICATION-RECOVERY.md).
+Run the Instant discovery domain for the fixed FLAC byte slices and safe
+failure classes. The deployed scoped smoke now checks the controlled fixture
+first; only a normal scheduled run or explicit external opt-in proceeds to
+the pinned Commons fixture, and only after control success. A controlled
+pass does not resolve issue #6. The existing watchdog no-retry handoff covers
+both steps; classify the failed step from sanitized logs, stop on denial and
+preserve the separate live/device gate. Roll back via the isolated PR.
+
 ### Discovery deployment versus playback (issue #6)
 
 - Run `python -m scripts.instant_repair_check discovery` for the catalog
