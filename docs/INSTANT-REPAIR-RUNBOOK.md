@@ -147,6 +147,10 @@ Do not change routing as an incidental repair.
   retry of media. See `tests/test_discovery_fixture.py` in the discovery domain.
   Successful qualification is one scoped native lookup/resolution/media/Range
   proof, not general discovery, catalog recovery or actual Android playback.
+  On HTTP 503, record the allowlisted fixtureFailureCode and the last verified
+  stage; unknown reason remains unknown. Do not repeat media inspection solely
+  to recover missed diagnostics. Latest real test 52339759341 verified native
+  lookup and fresh resolution, failed media, and did not perform nonzero Range.
   Roll back the route in a reviewed revert and keep the scheduled smoke scoped
   (do not restore unrestricted searches).
 - If the deployment gate fails, inspect its exact head and sanitized step

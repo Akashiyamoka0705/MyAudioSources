@@ -8,6 +8,20 @@ import httpx
 
 BASE = "https://myaudiosources-rechord.onrender.com"
 SCOPE = "commons-cc0-goldberg-aria-v1"
+SAFE_FAILURES = frozenset({
+    "native_file_mismatch", "recording_license_or_metadata_changed", "native_checksum_mismatch",
+    "native_size_mismatch", "native_media_path_mismatch", "native_creator_mismatch",
+    "scope_mismatch", "native_id_changed", "recording_identity_mismatch", "resolved_media_changed",
+    "range_contract_mismatch", "range_body_too_large", "range_body_length_mismatch",
+    "flac_or_duration_not_verified", "WikimediaError", "ConnectError", "ConnectTimeout",
+    "ReadError", "ReadTimeout", "RemoteProtocolError", "HTTPStatusError", "TimeoutError",
+})
+
+
+def safe_reason(value):
+    if isinstance(value, str) and (value in SAFE_FAILURES or re.fullmatch(r"range_http_[1-5][0-9]{2}", value)):
+        return value
+    return "unknown_fixture_failure"
 
 
 def check(client, revision, *, attempts=18, sleep=time.sleep):
@@ -41,6 +55,7 @@ def check(client, revision, *, attempts=18, sleep=time.sleep):
             summary = {"outcome": "failed", "failureCode": "scoped_fixture_http_" + str(response.status_code),
                        "revision": revision, "devicePlayback": "not_tested"}
             if isinstance(detail, dict) and detail.get("scope") == SCOPE:
+                summary["fixtureFailureCode"] = safe_reason(detail.get("failureCode"))
                 for key in ("nativeLookup", "resolution", "media", "range"):
                     if detail.get(key) in ("failed", "verified", "verified_flac", "range_supported", "not_tested"):
                         summary[key] = detail[key]

@@ -136,3 +136,21 @@ class DeploymentFixtureTests(unittest.TestCase):
             self.assertEqual(paths, ["/healthz","/discovery/manifest.json",
                                     "/discovery/qualification/cc0"] if fresh else ["/healthz"])
             self.assertEqual(report["outcome"], "qualified_fixture" if fresh else "failed")
+
+    def test_scoped_failure_reports_only_allowlisted_reason(self):
+        for reason, expected in (("range_http_403", "range_http_403"),
+                                  ("range_contract_mismatch", "range_contract_mismatch"),
+                                  ("https://private.invalid/token", "unknown_fixture_failure")):
+            def handler(req):
+                if req.url.path == "/healthz":
+                    return httpx.Response(200, json={"status":"ok","deploymentRevision":"a"*40})
+                if req.url.path.endswith("manifest.json"):
+                    return httpx.Response(200,json={"id":"org.myaudiosources.discovery",
+                        "resources":["search","stream"],"searchMetadata":True})
+                return httpx.Response(503,json={"detail":{"scope":f.SCOPE,"nativeLookup":"verified",
+                    "resolution":"verified","media":"failed","range":"not_tested","failureCode":reason}})
+            with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+                report = check(client,"a"*40,attempts=1)
+            self.assertEqual(report["fixtureFailureCode"],expected)
+            self.assertEqual(report["media"],"failed")
+            self.assertNotIn("private.invalid",str(report))
