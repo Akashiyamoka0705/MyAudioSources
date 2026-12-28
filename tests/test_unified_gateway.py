@@ -162,6 +162,48 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
             rows=await self.service.search(context(),req(isrc="USAAA1234567"),"","")
         self.assertEqual(rows,{"tracks":[]})
 
+    async def test_p2_n4_expired_token_requires_new_search(self):
+        self.known.return_value={"tracks":[known_row()]}
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[]})):
+            found=await self.service.search(context(),req(),"LOSSLESS","")
+        token=found["tracks"][0]["id"]
+        entry,_=self.service.entries[token]
+        self.service.entries[token]=(entry,0)
+        self.known.reset_mock()
+        with self.assertRaises(HTTPException) as error:
+            await self.service.stream(token,"","")
+        self.assertEqual(error.exception.status_code,404)
+        self.known.assert_not_awaited()
+        self.resolver.assert_not_awaited()
+
+    async def test_p2_n4_failed_resolver_continues_in_provider_order(self):
+        self.known.side_effect=[{"tracks":[known_row()]},
+                                {"tracks":[known_row(instance="alternate")]},
+                                {"tracks":[known_row("muzo")]}]
+        self.resolver.side_effect=[HTTPException(404,"stale"),
+                                   HTTPException(502,"unavailable"),
+                                   {"url":"https://cdn.example/audio","format":"flac","audioQuality":"LOSSLESS"}]
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[]})):
+            found=await self.service.search(context(),req(),"LOSSLESS","")
+            result=await self.service.stream(found["tracks"][0]["id"],"","")
+        self.assertEqual(result["sourceTier"],"known_provider")
+        self.assertEqual([c.args[0] for c in self.resolver.await_args_list],
+                         ["serein.primary.native","serein.alternate.native","muzo.primary.native"])
+        self.assertTrue(all(c.kwargs["quality"]=="LOSSLESS" for c in self.resolver.await_args_list))
+
+    async def test_p2_n4_lost_range_rejects_discovery_and_wrong_identity(self):
+        self.known.return_value={"tracks":[known_row(title="Different recording")]}
+        with patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[known_row(audioQuality="LOSSLESS")]})), \
+             patch.object(discovery,"_get_cached_candidate",return_value=item()), \
+             patch.object(discovery,"discovery_stream",AsyncMock(return_value={
+                 "audioQuality":"LOSSLESS","rangeSupport":"range_ignored"})):
+            found=await self.service.search(context(),req(),"","")
+            with self.assertRaises(HTTPException) as error:
+                await self.service.stream(found["tracks"][0]["id"],"","")
+        self.assertEqual(error.exception.status_code,502)
+        self.resolver.assert_not_awaited()
+        self.assertEqual(len(self.known.await_args_list),len(ORDER))
+
     async def test_guessed_token_rejected_without_provider(self):
         with self.assertRaises(HTTPException):
             await self.service.stream("0"*32,"","")
