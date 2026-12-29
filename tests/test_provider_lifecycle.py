@@ -123,3 +123,33 @@ class RecoveryPlanningTests(unittest.TestCase):
             self.assertIsNone(plan_recovery(state, Incident.UPSTREAM_FAILURE,
                 now=now, failed_cycles=count, authorized=auth,
                 retry_after_seconds=retry).not_before)
+
+
+class QualificationContractTests(unittest.TestCase):
+    def test_all_stages_required_per_instance(self):
+        from dataclasses import replace
+        from addon_server.provider_lifecycle import QualificationEvidence as E, qualification_complete
+        for provider in ("serein.primary", "serein.alternate", "muzo.primary"):
+            evidence = E(provider, 2, 3, True, True, True, True, True, True, True)
+            def check(value):
+                return qualification_complete(value, provider=provider, generation=2, cycle=3)
+            self.assertTrue(check(evidence))
+            for field in ("authorized", "manifest", "search", "identity",
+                          "resolution", "media_quality", "range_supported"):
+                self.assertFalse(check(replace(evidence, **{field: False})))
+                self.assertFalse(check(replace(evidence, **{field: 1})))
+            self.assertFalse(check(replace(evidence, generation=1)))
+            self.assertFalse(check(replace(evidence, cycle=2)))
+            self.assertFalse(check(replace(evidence, provider="han.primary")))
+
+    def test_han_requires_permission_and_quota(self):
+        from dataclasses import replace
+        from addon_server.provider_lifecycle import QualificationEvidence as E, qualification_complete
+        evidence = E("han.primary", 0, 1, True, True, True, True, True, True, True)
+        def check(value):
+            return qualification_complete(value, provider="han.primary", generation=0, cycle=1)
+        self.assertFalse(check(evidence))
+        self.assertFalse(check(replace(evidence, quota_reserved=True)))
+        self.assertFalse(check(replace(evidence, han_permission_verified=True)))
+        self.assertTrue(check(replace(evidence, quota_reserved=True, han_permission_verified=True)))
+        self.assertFalse(qualification_complete(evidence, provider="unknown", generation=0, cycle=1))
