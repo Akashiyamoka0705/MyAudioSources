@@ -193,3 +193,19 @@ guard; after reboot or discontinuity block until requalified. No automatic
 clock adjustment, key creation, network request or production activation.
 Repair: run the provider Instant domain; preserve files and investigate
 authority_key_invalid or clock_untrusted locally, without exposing secrets.
+
+
+### P2-N6.7.3 — challenge-bound receipt response
+
+Offline receipt_response reads the current independent receipt and authenticates
+the bounded encoded packet with a domain-separated HMAC over a 32-byte challenge.
+verify_receipt_response checks the response MAC, packet signature and existing
+60-second freshness limit. The future private transport consumer must generate
+a cryptographically random challenge for every request, consume it once, impose
+a deadline and reject unavailable authority. No listener or transport is added.
+Shared HMAC keys permit forgery by any key holder; restrict custody to trusted
+participants. This does not prove physical independence, prevent authority
+rollback, or guarantee state remains unchanged after response generation.
+Single-writer publication and reconciliation remain mandatory. Run the provider
+Instant domain for replay, tampering, stale response and missing-store failures.
+Never reset the receipt database to resolve a failure.
