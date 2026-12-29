@@ -65,8 +65,8 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N4 | Verify stale reference recovery and unified route integration | Pending acceptance |
 | P2-N5 | Qualify Han Hi-Res and activate only after all gates | Approved priority; blocked on eligibility and durable quota |
 | P2-N6 | Persistent provider suspension management | Offline foundation merged PR137–147; production gates blocked |
-| P2-N7 | Automatic provider recovery qualification | Offline PR148–152 merged; P2-N7.5.1 and P2-N7.6 pending |
-| P2-N8 | Provider availability-aware fallback routing | Planned |
+| P2-N7 | Automatic provider recovery qualification | Offline acceptance merged PR148–156; production blocked |
+| P2-N8 | Provider availability-aware fallback routing | Offline policy development |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | Pending |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | Partial |
@@ -143,3 +143,13 @@ P2-N7.5.2 PR155 merged 0b3b741760bd5434d9ea3ba79b4368650218d357;
 exact-head Catalog 52572819630 and Instant 52572819465 passed.
 PR154 post-merge Catalog 52572685747 and Instant 52572685707 passed.
 P2-N7.6 integrated offline acceptance next; P2-N8 remains pending.
+
+
+P2-N7.6 PR156 merged 2f2414bdbe0cada7e3d09d64417839431e74b04b;
+exact-head Catalog 52573225433 and Instant 52573224536 passed.
+PR155 post-merge 52573114300 / 52573114259 passed.
+P2-N7 offline acceptance complete; production gates remain blocked.
+P2-N8 subtasks: .1 pure ordered availability policy; .2 search dispatch
+integration; .3 stream/token and fallback dispatch integration; .4
+fresh authority failure and concurrency acceptance; .5 Instant repair
+acceptance. No production switch until P2-N6.7 and Han-specific gates.
