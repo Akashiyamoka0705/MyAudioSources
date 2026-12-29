@@ -224,3 +224,8 @@ P2-N7.5.2 guarded hold release acceptance pending; no production activation.
 P2-N7.5.2 PR155 merged 0b3b741760bd5434d9ea3ba79b4368650218d357;
 exact-head 52572819630 / 52572819465 passed; PR154 post-merge
 52572685747 / 52572685707 passed. P2-N7.6 integrated acceptance pending.
+
+
+P2-N7.6 PR156 merged 2f2414bdbe0cada7e3d09d64417839431e74b04b;
+exact-head 52573225433 / 52573224536 passed; PR155 post-merge
+52573114300 / 52573114259 passed. P2-N8.1 offline routing policy next.
