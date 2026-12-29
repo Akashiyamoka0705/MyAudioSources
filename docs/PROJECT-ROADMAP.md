@@ -153,3 +153,9 @@ P2-N8 subtasks: .1 pure ordered availability policy; .2 search dispatch
 integration; .3 stream/token and fallback dispatch integration; .4
 fresh authority failure and concurrency acceptance; .5 Instant repair
 acceptance. No production switch until P2-N6.7 and Han-specific gates.
+
+
+P2-N8.1 PR157 merged af739012a5cb8cfd17bcc6cb68639a7e4d066a11;
+exact-head Catalog 52574551785 and Instant 52574552250 passed.
+PR156 post-merge 52574402046 / 52574402245 passed.
+P2-N8.2 opt-in unified search dispatch gate acceptance pending.
