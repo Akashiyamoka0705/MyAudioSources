@@ -800,5 +800,42 @@ def guarded_fail_recovery(path, provider, expected_revision, incident,
         raise StateUnavailable("storage_unavailable") from None
 
 
+
+def guarded_release_hold(path, provider, expected_revision, incident,
+                         packet, latest, key, anchor, sample, *,
+                         authorized=False, review_verified=False,
+                         retry_after_seconds=None):
+    """Trusted supervisor only: schedule after independently verified review.
+
+    Never shorten an existing schedule or restore availability directly.
+    A reviewed incident must be current, not a relabeling of denied access.
+    """
+    from addon_server.provider_lifecycle import plan_recovery
+    now = _checked_time(anchor, sample)
+    if (provider not in PROVIDERS or type(expected_revision) is not int
+            or expected_revision < 0 or authorized is not True or review_verified is not True):
+        raise StateUnavailable("hold_review_required")
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            _accept_snapshot(db, packet, latest, key, now)
+            current = _read(db)[provider]
+            failure = db.execute("SELECT generation,count FROM recovery_failures WHERE provider=?", (provider,)).fetchone()
+            if (current.state != ProviderState.SUSPENDED or current.revision != expected_revision
+                    or failure is None or failure[0] != current.generation):
+                raise StateUnavailable("hold_not_eligible")
+            plan = plan_recovery(current.state, incident, now=now, failed_cycles=failure[1],
+                                 authorized=authorized, retry_after_seconds=retry_after_seconds)
+            if plan.not_before is None:
+                raise StateUnavailable("hold_review_required")
+            existing = db.execute("SELECT not_before FROM recovery WHERE provider=?", (provider,)).fetchone()
+            if existing is not None:
+                raise StateUnavailable("schedule_already_present")
+            db.execute("INSERT INTO recovery VALUES (?,?,?,0)", (provider,current.generation,plan.not_before))
+            return plan
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("storage_unavailable") from None
+
+
 if __name__ == "__main__":
     raise SystemExit(_preflight_main())
