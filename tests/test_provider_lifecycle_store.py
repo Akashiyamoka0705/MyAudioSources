@@ -451,3 +451,49 @@ class AuthorityStoragePreflightTests(unittest.TestCase):
         with patch("os.statvfs", return_value=SimpleNamespace(f_flag=os.ST_RDONLY)):
             with self.assertRaisesRegex(StateUnavailable, "authority_storage_readonly"):
                 self.preflight(self.root, "state")
+
+
+class AuthorityKeyClockTests(unittest.TestCase):
+    setUp = AuthorityStoragePreflightTests.setUp
+    def test_key_exact_private_file(self):
+        from addon_server.provider_lifecycle_store import load_authority_key
+        key = self.root / "checkpoint.key"
+        key.write_bytes(b"x"*32)
+        key.chmod(0o600)
+        self.assertEqual(load_authority_key(key), b"x"*32)
+        for mode in (0o644, 0o700):
+            key.chmod(mode)
+            with self.assertRaisesRegex(StateUnavailable, "authority_key_invalid"):
+                load_authority_key(key)
+        key.chmod(0o600)
+        key.write_bytes(b"x"*33)
+        with self.assertRaises(StateUnavailable):
+            load_authority_key(key)
+
+    def test_key_links_and_missing_rejected(self):
+        import os
+        from addon_server.provider_lifecycle_store import load_authority_key
+        key = self.root / "checkpoint.key"
+        target = self.root / "other"
+        target.write_bytes(b"x"*32)
+        target.chmod(0o600)
+        with self.assertRaises(StateUnavailable):
+            load_authority_key(key)
+        key.symlink_to(target)
+        with self.assertRaises(StateUnavailable):
+            load_authority_key(key)
+        key.unlink()
+        os.link(target, key)
+        with self.assertRaises(StateUnavailable):
+            load_authority_key(key)
+
+    def test_clock_sample_and_discontinuity(self):
+        from unittest.mock import patch
+        from addon_server.provider_lifecycle_store import sample_local_clock, _checked_time
+        with patch("time.monotonic_ns", side_effect=[10**9, 10**9]):
+            with patch("time.time_ns", return_value=100*10**9):
+                anchor = sample_local_clock()
+        self.assertEqual(_checked_time(anchor, anchor), 100)
+        with patch("time.monotonic_ns", side_effect=[10**9, 3*10**9]):
+            with self.assertRaisesRegex(StateUnavailable, "clock_untrusted"):
+                sample_local_clock()
