@@ -111,3 +111,66 @@ reviewed PR head; check post-merge status. For regressions revert only the
 affected reviewed commit, preserving all durable state and incident evidence.
 Production topology, trusted clock/key/transport and watchdog integration remain
 blocked on independent verification. No changes to routing or provider secrets.
+
+
+## P2-N6.7 production-readiness sequence (2026-12-30 PHT)
+
+| Code | Scope | Gate |
+| --- | --- | --- |
+| P2-N6.7.1 | Candidate storage/identity preflight | Offline check implemented; actual hosts unverified |
+| P2-N6.7.2 | Trusted clock and private key custody | Establish host time source/boot anchor and restricted key access |
+| P2-N6.7.3 | Single writer and independent receipt authority | Verify separate failure/rollback domain, publication/reconciliation and private authenticated channel |
+| P2-N6.7.4 | Restart, outage and rollback acceptance | Disposable non-production databases; verify failure never authorizes routing |
+| P2-N6.7.5 | Operator acceptance and production integration decision | No activation until all prerequisites and P2-N7/N8 eligibility gates pass |
+
+Candidate design (not approved deployment): existing Linux VM for lifecycle state,
+another independently administered durable host for receipts. The Hyper-V guest
+and its Windows host share a physical failure domain; separate partitions or
+virtual disks are insufficient to establish physical independence. Drive is
+archive-only. Render free ephemeral storage remains unsuitable as authority.
+No paid service, new public listener, port forwarding or transfer channel is
+provisioned. If no independent host is available, keep production blocked and
+continue only offline development. The native VM and host are inaccessible to
+the current repository session.
+
+### Read-only host preflight (P2-N6.7.1)
+
+On each actual Linux host, from a verified checkout, run as the intended
+non-root service account, not sudo/root. Replace the example paths with
+existing private owner-only dedicated directories chosen by the operator:
+
+```sh
+python -m addon_server.provider_lifecycle_store --role state --root /srv/myaudiosources/lifecycle
+python -m addon_server.provider_lifecycle_store --role receipt --root /srv/myaudiosources/receipts
+```
+
+Run the second command on the independently selected receipt host, not
+automatically in the same VM. Do not create or change directories solely to get
+a pass; review mount, owner, permissions and service identity first. The
+preflight checks existing absolute roots without symlinks/reparse points,
+directory owner-only permissions, Linux non-root identity, access flags, mount
+read-only flag, and allowlisted regular owner-only files with one link. The
+state role allows state.sqlite and its SQLite sidecars; the receipt role allows
+authority.sqlite and its sidecars. Mixed roles, unexpected entries and orphan
+sidecars block. No database is opened, initialized, changed or read for content,
+and no key, path, device identifier, or user identity appears in the JSON.
+An existing database is not thereby valid; disk persistence, writable capacity,
+symlink races, ancestor ownership, actual service sandbox and physical isolation
+are not established by this check. Trusted admins/service must control paths
+and ancestors; no untrusted request paths.
+
+Exit 0 means candidate_path_passed only; production_ready always false.
+Exit 2 means blocked. For authority_path_invalid, verify the configured root
+and actual account locally; never blindly chmod/chown or redirect to ephemeral
+storage. For authority_identity_invalid, confirm the dedicated non-root Linux
+identity. For authority_storage_readonly, check the mount; do not remount or
+change global permissions automatically. For authority_file_unsafe,
+authority_directory_not_dedicated or authority_orphan_sidecar, preserve all
+files; do not remove or repair SQLite sidecars, symlinks or hardlinks in place.
+Use the existing Instant provider domain and focused store tests. No new
+scheduled task or network call. Return only sanitized JSON and whether the
+host's actual independent mount and reboot persistence were verified separately.
+
+Next: obtain operator confirmation of an independent receipt host and verify
+trusted time/key custody without sharing secrets; no real initialization or
+live routing is authorized by this preflight.

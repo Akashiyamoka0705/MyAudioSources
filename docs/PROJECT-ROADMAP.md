@@ -64,7 +64,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N3 | Diagnose Muzo and confirmed add-on URL expiry; verify recovery | Open |
 | P2-N4 | Verify stale reference recovery and unified route integration | Pending acceptance |
 | P2-N5 | Qualify Han Hi-Res and activate only after all gates | Approved priority; blocked on eligibility and durable quota |
-| P2-N6 | Persistent provider suspension management | Offline implementation; production authority pending |
+| P2-N6 | Persistent provider suspension management | Offline implementation; P2-N6.7 production-readiness gates pending |
 | P2-N7 | Automatic provider recovery qualification | Planned |
 | P2-N8 | Provider availability-aware fallback routing | Planned |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
@@ -101,3 +101,5 @@ P2-N5: existing han_config and han_quota are offline only. Confirm authorized ac
 P2-N6/P2-N7: deterministic persistent state, separate operator disable from outage suspension, distinguish isolated track 404 from repeated fresh-reference failure, manifest 404/410, access denial, rate limit and transport/5xx. Empty valid search is not failure. Respect Retry-After; no bypass or credential guessing. Bounded scheduled recovery only, require fresh identity/quality/stream/Range evidence appropriate to provider before restoration. Missing or corrupt state must not silently clear suspension. Define durable storage and concurrency before integration.
 
 P2-N8/P3-N5/P3-N6: exclude suspended providers from normal routing; preserve identity and quality gates. Report external incidents separately from internal defects, deduplicate escalations, retain evidence and do not suppress unexpected internal failures. Confirm expiry before authorized renewal; otherwise request operator action privately. No new paid service or model upgrade. Use offline tests, exact-head CI and post-merge verification.
+
+P2-N6.7.1–P2-N6.7.5 production-readiness subtask register: see [provider lifecycle recovery](PROVIDER-LIFECYCLE-RECOVERY.md). The read-only Linux host preflight is not deployment approval; independent receipt host, trusted clock/key custody, private transport, and restart/outage acceptance remain necessary.
