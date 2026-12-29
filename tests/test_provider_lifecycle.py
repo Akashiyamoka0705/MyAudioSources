@@ -185,3 +185,18 @@ class RecoveryOutcomeTests(unittest.TestCase):
         self.assertEqual(result(Incident.HEALTHY, generation=1), O.EVIDENCE_REVIEW)
         self.assertEqual(result(Incident.HEALTHY, fault=True), O.EVIDENCE_REVIEW)
         self.assertEqual(result(Incident.UPSTREAM_FAILURE), O.EVIDENCE_REVIEW)
+
+
+class AvailabilityRoutingTests(unittest.TestCase):
+    def test_order_and_exclusion(self):
+        from addon_server.provider_lifecycle import eligible_fallbacks, FALLBACK_ORDER
+        accepted = ("han.primary", "serein.alternate")
+        self.assertEqual(eligible_fallbacks(FALLBACK_ORDER, accepted), ("serein.alternate",))
+        self.assertEqual(eligible_fallbacks(FALLBACK_ORDER, accepted, han_activated=True),
+                         ("serein.alternate", "han.primary"))
+        self.assertEqual(eligible_fallbacks(FALLBACK_ORDER, FALLBACK_ORDER, after="serein.primary"),
+                         ("serein.alternate", "muzo.primary"))
+        self.assertEqual(eligible_fallbacks(FALLBACK_ORDER, ()), ())
+        self.assertEqual(eligible_fallbacks(FALLBACK_ORDER, ("unknown",)), ())
+        self.assertEqual(eligible_fallbacks(FALLBACK_ORDER, FALLBACK_ORDER, after="unknown"), ())
+        self.assertEqual(eligible_fallbacks(FALLBACK_ORDER, FALLBACK_ORDER, han_activated=1), ())
