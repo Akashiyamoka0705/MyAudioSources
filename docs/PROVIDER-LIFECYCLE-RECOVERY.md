@@ -209,3 +209,12 @@ rollback, or guarantee state remains unchanged after response generation.
 Single-writer publication and reconciliation remain mandatory. Run the provider
 Instant domain for replay, tampering, stale response and missing-store failures.
 Never reset the receipt database to resolve a failure.
+
+
+ReceiptChallenge adds a process-local cryptographically random challenge and
+a locked single-use consumer, including on failed verification. The initial
+five-second monotonic deadline is conservative and provisional. It does not
+perform network I/O, establish trusted time, or authorize a recovery worker.
+Supply a current trusted clock sample at acceptance. Never reuse a challenge,
+extend its deadline to hide outages, or retry denied provider access.
+Run the provider Instant domain for consumed/expired challenge failures.
