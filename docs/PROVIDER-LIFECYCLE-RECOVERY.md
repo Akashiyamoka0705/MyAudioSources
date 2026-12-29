@@ -315,3 +315,18 @@ This is offline trusted-supervisor code; actual evidence authentication and
 publication remain required. Legacy apply_event remains an offline low-level
 helper and must not be exposed to production callers for qualified_success.
 No live dispatch or activation. Run the provider Instant repair domain.
+
+
+### P2-N7.5 — persistent backoff, first increment
+
+Preproduction schema v5 adds generation-scoped recovery failure counts to the
+authenticated snapshot. Existing v4 databases fail closed; no automatic
+migration, reset or restoration is authorized. Disposable fixtures provision
+v5 explicitly. guarded_fail_recovery consumes the current reservation and
+persists failure count, suspended state and next eligible time in one write
+transaction. Configuration/access holds have no scheduled attempt. A successful
+guarded completion clears the count. First failed attempt waits two hours,
+second four, capped at 24 hours except longer validated Retry-After.
+Trusted supervisor must authenticate incident and permission. Legacy scheduling
+and interrupted-worker handling still require integration to prevent bypass.
+No live scheduling or activation. Run provider Instant checks.
