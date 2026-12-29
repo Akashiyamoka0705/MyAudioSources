@@ -301,3 +301,8 @@ These are Dec 28, 2026 checkpoint references, not a live incident inventory.
 | Discovery / catalog / qualification | [Engine](AUDIO-SOURCE-ENGINE.md), [roadmap](DISCOVERY-ENGINE-ROADMAP.md), [expansion](DISCOVERY-EXPANSION.md), [independent discovery](INDEPENDENT-PROVIDER-DISCOVERY.md), [next candidates](PROVIDER-DISCOVERY-NEXT-CANDIDATES.md), [lossless source expansion](LOSSLESS-SOURCE-EXPANSION.md), [Audius catalog](AUDIUS-CATALOG.md), [catalog maintenance](catalog-maintenance.md), [Openverse](openverse-discovery.md), [scoring](QUALITY-SCORING.md), [source qualification](independent-source-qualification.md), [recording qualification](recording-qualification.md), [compressed media](compressed-media-qualification.md), [playback qualification](RECHORD-PLAYBACK-QUALIFICATION.md) |
 | Storage / local agent | [Drive storage](DRIVE-STORAGE.md), [documentation storage](DOCUMENTATION-DRIVE.md), [storage foundation](STORAGE-FOUNDATION.md), gateway heartbeat section and parked replica PR #88. Agent package-specific install/rollback remains separate; verify package and native service before changes. |
 | Watchdog / reports | [Watchdog lifecycle](watchdog-report-lifecycle.md), [pipeline report contract](DISCOVERY-PIPELINE-REPORT-CONTRACT.md), [runtime reports](RUNTIME-DISCOVERY-REPORTING.md) |
+
+
+### Provider lifecycle recovery (P2-N6)
+
+See [Provider lifecycle storage and recovery](PROVIDER-LIFECYCLE-RECOVERY.md). Offline guards are not production authority. Never reset missing state, replay old qualification, or bypass access denial. Run the provider Instant domain and full Catalog validation before merging changes.
