@@ -689,3 +689,31 @@ class RecoveryHoldTests(unittest.TestCase):
                 schedule_recovery(state, provider, stopped.revision, 100)
             with self.assertRaises(StateUnavailable):
                 store.reserve_recovery(state, provider, stopped.revision, 100)
+
+
+class GuardedHoldReleaseTests(unittest.TestCase):
+    def test_reviewed_hold_retains_backoff(self):
+        from addon_server import provider_lifecycle_store as store
+        from addon_server.provider_lifecycle import Incident
+        with tempfile.TemporaryDirectory() as root:
+            state = Path(root)/"state.sqlite"
+            initialize(state)
+            provider = "muzo.primary"
+            schedule_recovery(state, provider, 0, 100)
+            reserved = store.reserve_recovery(state, provider, 0, 100)
+            stopped = store.recover_interrupted(state, provider, reserved.revision)
+            key = b"x"*32
+            clock = store.ClockSample(100, 10, "boot-a")
+            packet = store.capture_checkpoint(state, 1, 100, key)
+            def release(incident, reviewed=True):
+                return store.guarded_release_hold(state, provider, stopped.revision,
+                    incident, packet, packet, key, clock, clock,
+                    authorized=True, review_verified=reviewed)
+            with self.assertRaises(StateUnavailable):
+                release(Incident.ACCESS_DENIED)
+            with self.assertRaises(StateUnavailable):
+                release(Incident.UPSTREAM_FAILURE, False)
+            self.assertEqual(release(Incident.UPSTREAM_FAILURE).not_before, 7300)
+            with self.assertRaises(StateUnavailable):
+                release(Incident.UPSTREAM_FAILURE)
+            self.assertEqual(read(state)[provider].state, S.SUSPENDED)
