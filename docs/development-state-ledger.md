@@ -178,3 +178,13 @@ selection and safe handoff. Candidate roots only, no database initialization,
 no permission modification or routes. Existing VM is not available to this
 session; no independent receipt host confirmed. P2-N6.7.2–P2-N6.7.5 defined
 in specialist guide. Exact-head/post-merge checks for this change remain separate.
+
+
+### P2-N6.7 checkpoint
+
+PR142–146 implemented offline host preflight, key/clock primitives,
+challenge-bound and single-use receipt verification, and disposable outage
+and rollback tests. PR146 merged 5039d08bbf297112fea5d1ea2dcbb1a656fe1f1d
+after exact-head Catalog 52567444999 and Instant 52567445105 passed.
+Production remains blocked: see P2-N6.7.5 acceptance register in
+PROVIDER-LIFECYCLE-RECOVERY.md. Continue P2-N7 offline without activation.
