@@ -159,3 +159,44 @@ def plan_recovery(state: ProviderState, incident: Incident, *, now: int,
     if delay > max_time - now:
         return RecoveryPlan("invalid_evidence")
     return RecoveryPlan("scheduled_candidate", now + delay)
+
+
+@dataclass(frozen=True)
+class QualificationEvidence:
+    """Sanitized evidence from one authorized, fresh qualification cycle."""
+    provider: str
+    generation: int
+    cycle: int
+    authorized: bool = False
+    manifest: bool = False
+    search: bool = False
+    identity: bool = False
+    resolution: bool = False
+    media_quality: bool = False
+    range_supported: bool = False
+    quota_reserved: bool = False
+    han_permission_verified: bool = False
+
+
+def qualification_complete(evidence: QualificationEvidence, *,
+                           provider: str, generation: int, cycle: int) -> bool:
+    """Offline evidence contract, not authentication or a state mutation.
+
+    Caller must verify provenance, freshness, current configuration, distinct
+    authorized fixture identity and reservation before trusting any flag.
+    """
+    if not isinstance(evidence, QualificationEvidence):
+        return False
+    if provider not in ("serein.primary", "serein.alternate", "muzo.primary", "han.primary"):
+        return False
+    if any(type(v) is not int or v < 0 for v in
+           (generation, cycle, evidence.generation, evidence.cycle)):
+        return False
+    if (evidence.provider, evidence.generation, evidence.cycle) != (provider, generation, cycle):
+        return False
+    required = (evidence.authorized, evidence.manifest, evidence.search,
+                evidence.identity, evidence.resolution, evidence.media_quality,
+                evidence.range_supported)
+    if provider == "han.primary":
+        required += (evidence.quota_reserved, evidence.han_permission_verified)
+    return all(flag is True for flag in required)

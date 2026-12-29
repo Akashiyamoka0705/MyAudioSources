@@ -266,3 +266,21 @@ dispatch, renew credentials or grant access. Future supervisor must supply
 trusted time, durable failure counts, verified incident scope and permission,
 and enforce the existing atomic schedule/reservation and acceptance gates.
 Run the provider Instant repair domain. No new live probes or schedules.
+
+
+### P2-N7.2 — provider-specific qualification evidence contract
+
+Each Serein instance and Muzo must independently demonstrate authorized fresh
+manifest, search, recording identity, resolution, requested media quality and
+bounded nonzero Range evidence in one scoped cycle. A manifest or HTTP 200 alone
+never qualifies. Han additionally requires verified permission and an already
+reserved durable quota allowance. Han remains disabled; this contract does not
+authorize its use. Use only permitted fixtures and bounded media checks, never
+bypass access denial or download complete recordings for qualification.
+qualification_complete validates exact provider, configuration generation,
+cycle and strict boolean stage flags. It is a pure offline contract, not
+authenticated evidence, a dispatcher or a state transition. A trusted
+supervisor must establish actual evidence provenance, freshness, identity,
+quality, rights and reservation; arbitrary caller flags cannot enable routing.
+Run the provider Instant repair domain for missing-stage, cross-instance,
+stale-generation and Han quota/permission regressions.
