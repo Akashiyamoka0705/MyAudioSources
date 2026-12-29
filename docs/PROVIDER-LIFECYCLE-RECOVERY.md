@@ -218,3 +218,35 @@ perform network I/O, establish trusted time, or authorize a recovery worker.
 Supply a current trusted clock sample at acceptance. Never reuse a challenge,
 extend its deadline to hide outages, or retry denied provider access.
 Run the provider Instant domain for consumed/expired challenge failures.
+
+
+### P2-N6.7.5 — production acceptance register
+
+Decision: BLOCKED for production. Offline development may continue under P2-N7
+and P2-N8, with no activation or live dispatch. This register is documentation,
+not a runtime authorization gate. No checklist flag may override missing evidence.
+
+| Gate | Required evidence | Current status |
+| --- | --- | --- |
+| Storage | Actual non-root preflight on both hosts, persistent mount and restart verification | Unverified |
+| Independence | Separate administrative and physical rollback/failure domains | Unverified |
+| Clock | Trusted UTC source, persistent boot anchor and reboot requalification | Unverified |
+| Key custody | Restricted provisioning, distribution, rotation and service isolation | Unverified |
+| Transport | Private authenticated channel, bounded requests and single-use challenge | Offline primitives only |
+| Publication | Single writer, source rollback prevention, latest receipt reconciliation | Offline primitives only |
+| Outage | Native restart, interrupted publication and independent outage acceptance | Disposable fixtures only |
+| Qualification | P2-N7 authorized provider-specific qualification | Pending |
+| Routing | P2-N8 fail-closed integration and deployment acceptance | Pending |
+| Operator | Explicit approval of verified topology and activation | Pending |
+
+For each gate record exact revision, date, sanitized evidence and reviewer.
+Never include secrets, private paths or provider URLs. Missing evidence means
+blocked, not passed. Do not reset databases or weaken authentication to clear
+a blocker. The existing provider Instant command remains the repair entry point.
+
+PR143 exact-head Catalog 52566031298 and Instant 52566031363, post-merge
+52566724794 and 52566724814 passed. PR144 exact-head 52566841595 and
+52566841544, post-merge 52567079575 and 52567079513 passed. PR145 exact-head
+52567186535 and 52567186602, post-merge 52567387696 and 52567387639 passed.
+PR146 exact-head 52567444999 and 52567445105 passed; merged
+5039d08bbf297112fea5d1ea2dcbb1a656fe1f1d. Post-merge evidence tracked separately.
