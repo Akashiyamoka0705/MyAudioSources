@@ -284,3 +284,19 @@ supervisor must establish actual evidence provenance, freshness, identity,
 quality, rights and reservation; arbitrary caller flags cannot enable routing.
 Run the provider Instant repair domain for missing-stage, cross-instance,
 stale-generation and Han quota/permission regressions.
+
+
+### P2-N7.3 — recovery outcome classification
+
+The pure recovery_outcome helper distinguishes qualified evidence, external
+wait, configuration review, rate-limit wait, independently verified internal
+fault and evidence review. Only complete scoped evidence with healthy incident
+and no contradictory fault can qualify. Incomplete or conflicting evidence
+cannot reactivate. A track failure is not proof of provider-wide outage;
+existing suspension thresholds and scheduling permission remain mandatory.
+Access denial and endpoint absence require configuration review, not inferred
+expiry or credential renewal. Internal repair requires independently verified
+local fault evidence; an upstream error alone cannot authorize repair.
+This contract has no dispatcher, persistence, authentication or watchdog
+integration. P2-N7.4 must enforce the transition atomically; P3-N5 consumes
+trusted outcomes later. Run the provider Instant repair domain.

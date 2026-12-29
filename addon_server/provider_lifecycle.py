@@ -200,3 +200,45 @@ def qualification_complete(evidence: QualificationEvidence, *,
     if provider == "han.primary":
         required += (evidence.quota_reserved, evidence.han_permission_verified)
     return all(flag is True for flag in required)
+
+
+class RecoveryOutcome(str, Enum):
+    QUALIFIED = "qualified"
+    EXTERNAL_WAIT = "external_wait"
+    CONFIGURATION_REVIEW = "configuration_review"
+    RATE_LIMIT_WAIT = "rate_limit_wait"
+    INTERNAL_REPAIR = "internal_repair"
+    EVIDENCE_REVIEW = "evidence_review"
+
+
+def recovery_outcome(evidence: QualificationEvidence, *, provider: str,
+                     generation: int, cycle: int, incident: Incident,
+                     verified_internal_fault: bool = False) -> RecoveryOutcome:
+    """Pure result classification; no retry, activation or repair side effects.
+
+    Internal faults require independent diagnostic evidence, not an upstream
+    HTTP error or an incomplete qualification. Contradictions fail closed.
+    """
+    if (not isinstance(evidence, QualificationEvidence)
+            or provider not in ("serein.primary", "serein.alternate", "muzo.primary", "han.primary")
+            or any(type(v) is not int or v < 0 for v in
+                   (generation, cycle, evidence.generation, evidence.cycle))
+            or (evidence.provider, evidence.generation, evidence.cycle) != (provider, generation, cycle)
+            or evidence.authorized is not True
+            or not isinstance(incident, Incident)
+            or type(verified_internal_fault) is not bool):
+        return RecoveryOutcome.EVIDENCE_REVIEW
+    complete = qualification_complete(evidence, provider=provider, generation=generation, cycle=cycle)
+    if complete:
+        return (RecoveryOutcome.QUALIFIED if incident is Incident.HEALTHY
+                and not verified_internal_fault else RecoveryOutcome.EVIDENCE_REVIEW)
+    if verified_internal_fault:
+        return (RecoveryOutcome.INTERNAL_REPAIR if incident is Incident.UNKNOWN
+                else RecoveryOutcome.EVIDENCE_REVIEW)
+    if incident in {Incident.ACCESS_DENIED, Incident.ENDPOINT_UNAVAILABLE}:
+        return RecoveryOutcome.CONFIGURATION_REVIEW
+    if incident is Incident.RATE_LIMITED:
+        return RecoveryOutcome.RATE_LIMIT_WAIT
+    if incident in {Incident.UPSTREAM_FAILURE, Incident.TRACK_UNAVAILABLE}:
+        return RecoveryOutcome.EXTERNAL_WAIT
+    return RecoveryOutcome.EVIDENCE_REVIEW
