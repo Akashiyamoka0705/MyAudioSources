@@ -89,3 +89,37 @@ class SuspensionThresholdTests(unittest.TestCase):
         self.assertEqual(suspension_event((E(1, Incident.UPSTREAM_FAILURE),)*3), "unknown")
         self.assertEqual(suspension_event((E(3, Incident.UPSTREAM_FAILURE), E(2, Incident.UPSTREAM_FAILURE))), "unknown")
         self.assertEqual(suspension_event(()), "unknown")
+
+
+class RecoveryPlanningTests(unittest.TestCase):
+    def test_backoff_and_retry_after(self):
+        from addon_server.provider_lifecycle import ProviderState as S, plan_recovery
+        def plan(incident, count=0, retry=None):
+            return plan_recovery(S.SUSPENDED, incident, now=100,
+                failed_cycles=count, authorized=True, retry_after_seconds=retry)
+        self.assertEqual(plan(Incident.UPSTREAM_FAILURE).not_before, 3700)
+        self.assertEqual(plan(Incident.UPSTREAM_FAILURE, 2).not_before, 14500)
+        self.assertEqual(plan(Incident.UPSTREAM_FAILURE, 100).not_before, 86500)
+        self.assertEqual(plan(Incident.RATE_LIMITED, retry=172800).not_before, 172900)
+        self.assertIsNone(plan(Incident.RATE_LIMITED).not_before)
+
+    def test_denied_endpoint_and_unknown_hold(self):
+        from addon_server.provider_lifecycle import ProviderState as S, plan_recovery
+        for incident in (Incident.ACCESS_DENIED, Incident.ENDPOINT_UNAVAILABLE,
+                         Incident.UNKNOWN, Incident.HEALTHY):
+            self.assertIsNone(plan_recovery(S.SUSPENDED, incident, now=100,
+                failed_cycles=0, authorized=True).not_before)
+
+    def test_disabled_unauthorized_and_invalid_inputs(self):
+        from addon_server.provider_lifecycle import ProviderState as S, plan_recovery
+        for state, auth, now, count, retry in (
+            (S.DISABLED, True, 100, 0, None),
+            (S.SUSPENDED, False, 100, 0, None),
+            (S.SUSPENDED, True, -1, 0, None),
+            (S.SUSPENDED, True, 100, -1, None),
+            (S.SUSPENDED, True, 100, 0, -1),
+            (S.SUSPENDED, True, 253402300799, 0, None),
+        ):
+            self.assertIsNone(plan_recovery(state, Incident.UPSTREAM_FAILURE,
+                now=now, failed_cycles=count, authorized=auth,
+                retry_after_seconds=retry).not_before)

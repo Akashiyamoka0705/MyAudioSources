@@ -121,3 +121,41 @@ def suspension_event(evidence: tuple[ProbeEvidence, ...]) -> str:
     if len(recent) == 3 and all(eligible(e) for e in recent):
         return "confirmed_incident"
     return "degraded_evidence" if eligible(last) else "unknown"
+
+
+@dataclass(frozen=True)
+class RecoveryPlan:
+    reason: str
+    not_before: int | None = None
+
+
+def plan_recovery(state: ProviderState, incident: Incident, *, now: int,
+                  failed_cycles: int, authorized: bool,
+                  retry_after_seconds: int | None = None) -> RecoveryPlan:
+    """Offline scheduling recommendation only, never dispatch or grant access.
+
+    Caller supplies trusted time, durable failure count and current permission.
+    Retry-After must be validated and normalized by the future collector.
+    """
+    max_time = 253402300799
+    if (type(now) is not int or not 0 <= now <= max_time
+            or type(failed_cycles) is not int or not 0 <= failed_cycles <= 1000000
+            or not isinstance(incident, Incident)):
+        return RecoveryPlan("invalid_evidence")
+    if state is not ProviderState.SUSPENDED or authorized is not True:
+        return RecoveryPlan("not_authorized")
+    if incident in {Incident.ACCESS_DENIED, Incident.ENDPOINT_UNAVAILABLE}:
+        return RecoveryPlan("configuration_review_required")
+    if incident not in {Incident.UPSTREAM_FAILURE, Incident.TRACK_UNAVAILABLE,
+                        Incident.RATE_LIMITED}:
+        return RecoveryPlan("qualification_review_required")
+    if incident is Incident.RATE_LIMITED and retry_after_seconds is None:
+        return RecoveryPlan("rate_limit_review_required")
+    if retry_after_seconds is not None and (type(retry_after_seconds) is not int
+            or not 0 <= retry_after_seconds <= max_time - now):
+        return RecoveryPlan("invalid_evidence")
+    delay = min(86400, 3600 * 2**min(failed_cycles, 5))
+    delay = max(delay, retry_after_seconds or 0)
+    if delay > max_time - now:
+        return RecoveryPlan("invalid_evidence")
+    return RecoveryPlan("scheduled_candidate", now + delay)
