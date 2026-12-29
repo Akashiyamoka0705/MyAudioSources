@@ -226,3 +226,28 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(manifest.json()["id"],"org.myaudiosources.unified")
         self.assertEqual(response.status_code,200)
         self.assertEqual(search.await_args.args[1].query,"Track Artist")
+
+
+class AvailabilitySearchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_skip_suspended_and_fail_closed(self):
+        known = AsyncMock(return_value={"tracks":[known_row("muzo")]})
+        service = Unified(known, AsyncMock(), config, availability=lambda: ("muzo.primary",))
+        rows, unavailable = await service._known(req(), "", "")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(unavailable, 2)
+        known.assert_awaited_once()
+        self.assertEqual(known.call_args.kwargs["provider"], "muzo")
+        known.reset_mock()
+        def broken():
+            raise RuntimeError("authority unavailable")
+        service.availability = broken
+        rows, unavailable = await service._known(req(), "", "")
+        self.assertEqual((rows, unavailable), ([], 3))
+        known.assert_not_awaited()
+
+    async def test_refresh_before_each_provider(self):
+        known = AsyncMock(return_value={"tracks":[]})
+        decisions = iter([("serein.primary",), (), ("muzo.primary",)])
+        service = Unified(known, AsyncMock(), config, availability=lambda: next(decisions))
+        await service._known(req(), "", "")
+        self.assertEqual([c.kwargs["provider"] for c in known.await_args_list], ["serein", "muzo"])
