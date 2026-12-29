@@ -242,3 +242,25 @@ def recovery_outcome(evidence: QualificationEvidence, *, provider: str,
     if incident in {Incident.UPSTREAM_FAILURE, Incident.TRACK_UNAVAILABLE}:
         return RecoveryOutcome.EXTERNAL_WAIT
     return RecoveryOutcome.EVIDENCE_REVIEW
+
+
+FALLBACK_ORDER = ("serein.primary", "serein.alternate", "muzo.primary", "han.primary")
+
+
+def eligible_fallbacks(configured, accepted, *, han_activated=False, after=None):
+    """Offline selection from authenticated availability, not raw state.
+
+    Caller must obtain a fresh guarded routing decision for each dispatch.
+    Han additionally needs explicit activation and per-attempt quota gates.
+    """
+    if (not isinstance(configured, tuple) or not isinstance(accepted, tuple)
+            or any(type(p) is not str or p not in FALLBACK_ORDER for p in configured+accepted)
+            or len(set(configured)) != len(configured)
+            or len(set(accepted)) != len(accepted)
+            or type(han_activated) is not bool
+            or (after is not None and after not in FALLBACK_ORDER)):
+        return ()
+    start = FALLBACK_ORDER.index(after)+1 if after is not None else 0
+    return tuple(p for p in FALLBACK_ORDER[start:]
+                 if p in configured and p in accepted
+                 and (p != "han.primary" or han_activated))
