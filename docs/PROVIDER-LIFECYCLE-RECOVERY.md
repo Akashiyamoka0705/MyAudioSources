@@ -300,3 +300,18 @@ local fault evidence; an upstream error alone cannot authorize repair.
 This contract has no dispatcher, persistence, authentication or watchdog
 integration. P2-N7.4 must enforce the transition atomically; P3-N5 consumes
 trusted outcomes later. Run the provider Instant repair domain.
+
+
+### P2-N7.4 — guarded completion primitive
+
+guarded_complete_recovery checks trusted clock, exact latest snapshot, current
+recovering state, revision, generation, reserved row and full scoped
+qualification within one write transaction. Reservation revision is the
+qualification cycle identifier for this primitive. Successful completion
+consumes reservation and clears the failure streak while retaining the last
+probe cycle high-water mark. Routing remains blocked until the new snapshot
+is independently published. Failed validation does not mutate state.
+This is offline trusted-supervisor code; actual evidence authentication and
+publication remain required. Legacy apply_event remains an offline low-level
+helper and must not be exposed to production callers for qualified_success.
+No live dispatch or activation. Run the provider Instant repair domain.

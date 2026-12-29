@@ -711,5 +711,43 @@ class ReceiptChallenge:
             return verify_receipt_response(self.challenge, payload, signature, key, now=now)
 
 
+
+def guarded_complete_recovery(path, provider, expected_revision, evidence, incident,
+                              packet, latest, key, anchor, sample):
+    """Offline trusted-supervisor primitive; reservation revision is cycle ID.
+
+    Caller must authenticate fresh qualification provenance. Never expose this
+    function as a public endpoint. Publish a new checkpoint before routing.
+    """
+    from addon_server.provider_lifecycle import recovery_outcome, RecoveryOutcome
+    now = _checked_time(anchor, sample)
+    if provider not in PROVIDERS or type(expected_revision) is not int or expected_revision < 0:
+        raise StateUnavailable("invalid_request")
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            _accept_snapshot(db, packet, latest, key, now)
+            current = _read(db)[provider]
+            row = db.execute("SELECT generation,reserved FROM recovery WHERE provider=?", (provider,)).fetchone()
+            if (current.state != ProviderState.RECOVERING or current.revision != expected_revision
+                    or row != (current.generation, 1)):
+                raise StateUnavailable("recovery_not_eligible")
+            if recovery_outcome(evidence, provider=provider, generation=current.generation,
+                                cycle=expected_revision, incident=incident) is not RecoveryOutcome.QUALIFIED:
+                raise StateUnavailable("qualification_incomplete")
+            # Preserve the last probe cycle as a replay high-water mark while
+            # clearing the previous failure streak.
+            db.execute("DELETE FROM evidence WHERE provider=? AND cycle NOT IN (SELECT MAX(cycle) FROM evidence WHERE provider=?)", (provider,provider))
+            db.execute("UPDATE evidence SET incident=?,failures=0 WHERE provider=?", (Incident.HEALTHY.value,provider))
+            db.execute("DELETE FROM recovery WHERE provider=?", (provider,))
+            result = Record(provider, ProviderState.AVAILABLE, current.revision+1,
+                            current.generation, "qualified_success")
+            db.execute("UPDATE lifecycle SET state=?,revision=?,reason=? WHERE provider=?",
+                       (result.state.value,result.revision,result.reason,provider))
+            return result
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("storage_unavailable") from None
+
+
 if __name__ == "__main__":
     raise SystemExit(_preflight_main())

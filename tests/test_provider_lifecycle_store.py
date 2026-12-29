@@ -606,3 +606,36 @@ class AuthorityOutageAcceptanceTests(unittest.TestCase):
             self.assertEqual(store.guarded_routing(state, packet, None, key, anchor, anchor), ())
             self.assertEqual(read(state)["muzo.primary"].state, S.SUSPENDED)
             self.assertFalse(receipt.exists())
+
+
+class GuardedCompletionTests(unittest.TestCase):
+    def test_current_reservation_and_checkpoint_required(self):
+        from dataclasses import replace
+        from addon_server import provider_lifecycle_store as store
+        from addon_server.provider_lifecycle import QualificationEvidence as E, Incident
+        with tempfile.TemporaryDirectory() as root:
+            state = Path(root)/"state.sqlite"
+            key = b"x"*32
+            initialize(state)
+            provider = "muzo.primary"
+            schedule_recovery(state, provider, 0, 100)
+            clock = store.ClockSample(100, 10, "boot-a")
+            first = store.capture_checkpoint(state, 1, 100, key)
+            reserved = store.guarded_reserve_recovery(state, provider, 0, first, first, key, clock, clock)
+            second = store.capture_checkpoint(state, 2, 100, key)
+            evidence = E(provider, reserved.generation, reserved.revision, True, True, True, True, True, True, True)
+            def complete(value, packet=second):
+                return store.guarded_complete_recovery(state, provider, reserved.revision,
+                    value, Incident.HEALTHY, packet, second, key, clock, clock)
+            for invalid in (replace(evidence, cycle=0), replace(evidence, generation=1),
+                            replace(evidence, range_supported=False)):
+                with self.assertRaisesRegex(StateUnavailable, "qualification_incomplete"):
+                    complete(invalid)
+            with self.assertRaises(StateUnavailable):
+                complete(evidence, first)
+            self.assertEqual(complete(evidence).state, S.AVAILABLE)
+            self.assertEqual(store.guarded_routing(state, second, second, key, clock, clock), ())
+            with self.assertRaises(StateUnavailable):
+                complete(evidence)
+            third = store.capture_checkpoint(state, 3, 100, key)
+            self.assertIn(provider, store.guarded_routing(state, third, third, key, clock, clock))
