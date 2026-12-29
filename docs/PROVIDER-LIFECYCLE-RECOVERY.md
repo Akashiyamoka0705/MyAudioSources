@@ -174,3 +174,22 @@ host's actual independent mount and reboot persistence were verified separately.
 Next: obtain operator confirmation of an independent receipt host and verify
 trusted time/key custody without sharing secrets; no real initialization or
 live routing is authorized by this preflight.
+
+
+### P2-N6.7.2 — local clock and key custody primitives
+
+The offline key loader accepts an existing checkpoint.key containing exactly
+32 raw bytes, in a separate private directory, owned by the non-root service
+account, mode 0400 or 0600, regular file, single link, no final symlink.
+It never generates or prints keys. Trusted administrators must control
+ancestors and prevent concurrent replacement. Do not put keys in Git,
+Drive archives, command arguments or logs. Actual generation, distribution,
+rotation and service isolation remain operator-controlled deployment gates.
+
+sample_local_clock observes Linux boot UUID, UTC and monotonic time with
+a bounded sampling interval. It does not establish trusted UTC or persist
+an anchor. Use independently verified time and the existing checked-time
+guard; after reboot or discontinuity block until requalified. No automatic
+clock adjustment, key creation, network request or production activation.
+Repair: run the provider Instant domain; preserve files and investigate
+authority_key_invalid or clock_untrusted locally, without exposing secrets.
