@@ -39,11 +39,12 @@ def initialize(path: Path) -> None:
             for p in PROVIDERS])
         db.execute("CREATE TABLE evidence (provider TEXT NOT NULL, cycle INTEGER NOT NULL, incident TEXT NOT NULL, failures INTEGER NOT NULL, PRIMARY KEY(provider, cycle))")
         db.execute("CREATE TABLE recovery (provider TEXT PRIMARY KEY, generation INTEGER NOT NULL, not_before INTEGER NOT NULL, reserved INTEGER NOT NULL)")
-        db.execute("PRAGMA user_version=4")
+        db.execute("CREATE TABLE recovery_failures (provider TEXT PRIMARY KEY, generation INTEGER NOT NULL, count INTEGER NOT NULL)")
+        db.execute("PRAGMA user_version=5")
 
 
 def _read(db):
-    if db.execute("PRAGMA user_version").fetchone() != (4,):
+    if db.execute("PRAGMA user_version").fetchone() != (5,):
         raise StateUnavailable("schema_invalid")
     rows = db.execute("SELECT provider,state,revision,generation,reason FROM lifecycle LIMIT 5").fetchall()
     if len(rows) != len(PROVIDERS) or {r[0] for r in rows} != set(PROVIDERS):
@@ -78,6 +79,11 @@ def _read(db):
             reserved_providers.add(provider)
     if reserved_providers != {p for p, r in result.items() if r.state == ProviderState.RECOVERING}:
         raise StateUnavailable("recovery_invalid")
+    for provider, generation, count in db.execute("SELECT provider,generation,count FROM recovery_failures LIMIT 5"):
+        if (provider not in result or type(generation) is not int
+                or not 0 <= generation <= result[provider].generation
+                or type(count) is not int or not 1 <= count <= 1000000):
+            raise StateUnavailable("failure_count_invalid")
     return result
 
 
@@ -365,6 +371,7 @@ def _snapshot_digest(db) -> str:
           records[p].generation, records[p].reason] for p in PROVIDERS],
         db.execute("SELECT provider,cycle,incident,failures FROM evidence ORDER BY provider,cycle").fetchall(),
         db.execute("SELECT provider,generation,not_before,reserved FROM recovery ORDER BY provider").fetchall(),
+        db.execute("SELECT provider,generation,count FROM recovery_failures ORDER BY provider").fetchall(),
     ]
     return hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
 
@@ -740,11 +747,50 @@ def guarded_complete_recovery(path, provider, expected_revision, evidence, incid
             db.execute("DELETE FROM evidence WHERE provider=? AND cycle NOT IN (SELECT MAX(cycle) FROM evidence WHERE provider=?)", (provider,provider))
             db.execute("UPDATE evidence SET incident=?,failures=0 WHERE provider=?", (Incident.HEALTHY.value,provider))
             db.execute("DELETE FROM recovery WHERE provider=?", (provider,))
+            db.execute("DELETE FROM recovery_failures WHERE provider=?", (provider,))
             result = Record(provider, ProviderState.AVAILABLE, current.revision+1,
                             current.generation, "qualified_success")
             db.execute("UPDATE lifecycle SET state=?,revision=?,reason=? WHERE provider=?",
                        (result.state.value,result.revision,result.reason,provider))
             return result
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("storage_unavailable") from None
+
+
+
+def guarded_fail_recovery(path, provider, expected_revision, incident,
+                          packet, latest, key, anchor, sample, *,
+                          authorized=False, retry_after_seconds=None):
+    """Persist one failed reservation and its next eligible time atomically."""
+    from addon_server.provider_lifecycle import plan_recovery
+    now = _checked_time(anchor, sample)
+    if (provider not in PROVIDERS or type(expected_revision) is not int
+            or expected_revision < 0 or not isinstance(incident, Incident)
+            or incident is Incident.HEALTHY):
+        raise StateUnavailable("invalid_request")
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            _accept_snapshot(db, packet, latest, key, now)
+            current = _read(db)[provider]
+            row = db.execute("SELECT generation,reserved FROM recovery WHERE provider=?", (provider,)).fetchone()
+            if (current.state != ProviderState.RECOVERING or current.revision != expected_revision
+                    or row != (current.generation, 1)):
+                raise StateUnavailable("recovery_not_eligible")
+            previous = db.execute("SELECT generation,count FROM recovery_failures WHERE provider=?", (provider,)).fetchone()
+            count = min(1000000, 1 + (previous[1] if previous and previous[0] == current.generation else 0))
+            plan = plan_recovery(ProviderState.SUSPENDED, incident, now=now,
+                                 failed_cycles=count, authorized=authorized,
+                                 retry_after_seconds=retry_after_seconds)
+            db.execute("INSERT OR REPLACE INTO recovery_failures VALUES (?,?,?)", (provider,current.generation,count))
+            db.execute("DELETE FROM recovery WHERE provider=?", (provider,))
+            if plan.not_before is not None:
+                db.execute("INSERT INTO recovery VALUES (?,?,?,0)", (provider,current.generation,plan.not_before))
+            result = Record(provider, ProviderState.SUSPENDED, current.revision+1,
+                            current.generation, "recovery_failed")
+            db.execute("UPDATE lifecycle SET state=?,revision=?,reason=? WHERE provider=?",
+                       (result.state.value,result.revision,result.reason,provider))
+            return result, plan
     except (sqlite3.Error, OSError, ValueError, OverflowError):
         raise StateUnavailable("storage_unavailable") from None
 
