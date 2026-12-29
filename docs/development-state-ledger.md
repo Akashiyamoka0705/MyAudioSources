@@ -188,3 +188,28 @@ and rollback tests. PR146 merged 5039d08bbf297112fea5d1ea2dcbb1a656fe1f1d
 after exact-head Catalog 52567444999 and Instant 52567445105 passed.
 Production remains blocked: see P2-N6.7.5 acceptance register in
 PROVIDER-LIFECYCLE-RECOVERY.md. Continue P2-N7 offline without activation.
+
+
+## 2026-12-30 PHT — verified P2-N6/P2-N7 checkpoint
+
+Permanent codes unchanged. P2-N6 offline foundation PR137–147 merged;
+production acceptance remains blocked by independent durable hosts, trusted
+time, key custody, private transport, publication reconciliation and native
+restart tests. P2-N7 status:
+
+| Code | Status / evidence |
+| --- | --- |
+| P2-N7.1 | Scheduling policy merged PR148; post-merge checks passed |
+| P2-N7.2 | Scoped qualification contract merged PR149; post-merge checks passed |
+| P2-N7.3 | Recovery classification merged PR150; post-merge checks passed |
+| P2-N7.4 | Guarded completion merged PR151; post-merge checks 52571750920 / 52571750936 passed |
+| P2-N7.5 | Persistent backoff first increment PR152 merged 889d6c62e07e139db6c0929c6f28bae7c60c2d47; exact-head 52571879766 / 52571879773 passed; post-merge pending |
+| P2-N7.5.1 | Next: prevent legacy scheduling bypass; interrupted reservation handling |
+| P2-N7.6 | Pending offline integration acceptance and Instant repair review |
+| P2-N8 | Pending availability-aware routing, no production activation |
+| P3-N5 / P3-N6 | Pending watchdog incident and credential integration |
+
+Schema v5 is preproduction only; v4 fails closed, no automatic reset/migration.
+Han remains disabled, Muzo live recovery unverified. P2-N5 activation remains
+blocked; no new live probes. Keep this roadmap and ledger synchronized at
+each merged milestone, retaining exact CI evidence and explicit runtime gaps.

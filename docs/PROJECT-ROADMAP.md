@@ -64,8 +64,8 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N3 | Diagnose Muzo and confirmed add-on URL expiry; verify recovery | Open |
 | P2-N4 | Verify stale reference recovery and unified route integration | Pending acceptance |
 | P2-N5 | Qualify Han Hi-Res and activate only after all gates | Approved priority; blocked on eligibility and durable quota |
-| P2-N6 | Persistent provider suspension management | Offline implementation; P2-N6.7 production-readiness gates pending |
-| P2-N7 | Automatic provider recovery qualification | Planned |
+| P2-N6 | Persistent provider suspension management | Offline foundation merged PR137–147; production gates blocked |
+| P2-N7 | Automatic provider recovery qualification | Offline PR148–152 merged; P2-N7.5.1 and P2-N7.6 pending |
 | P2-N8 | Provider availability-aware fallback routing | Planned |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | Pending |
@@ -103,3 +103,28 @@ P2-N6/P2-N7: deterministic persistent state, separate operator disable from outa
 P2-N8/P3-N5/P3-N6: exclude suspended providers from normal routing; preserve identity and quality gates. Report external incidents separately from internal defects, deduplicate escalations, retain evidence and do not suppress unexpected internal failures. Confirm expiry before authorized renewal; otherwise request operator action privately. No new paid service or model upgrade. Use offline tests, exact-head CI and post-merge verification.
 
 P2-N6.7.1–P2-N6.7.5 production-readiness subtask register: see [provider lifecycle recovery](PROVIDER-LIFECYCLE-RECOVERY.md). The read-only Linux host preflight is not deployment approval; independent receipt host, trusted clock/key custody, private transport, and restart/outage acceptance remain necessary.
+
+
+## 2026-12-30 PHT — verified P2-N6/P2-N7 checkpoint
+
+Permanent codes unchanged. P2-N6 offline foundation PR137–147 merged;
+production acceptance remains blocked by independent durable hosts, trusted
+time, key custody, private transport, publication reconciliation and native
+restart tests. P2-N7 status:
+
+| Code | Status / evidence |
+| --- | --- |
+| P2-N7.1 | Scheduling policy merged PR148; post-merge checks passed |
+| P2-N7.2 | Scoped qualification contract merged PR149; post-merge checks passed |
+| P2-N7.3 | Recovery classification merged PR150; post-merge checks passed |
+| P2-N7.4 | Guarded completion merged PR151; post-merge checks 52571750920 / 52571750936 passed |
+| P2-N7.5 | Persistent backoff first increment PR152 merged 889d6c62e07e139db6c0929c6f28bae7c60c2d47; exact-head 52571879766 / 52571879773 passed; post-merge pending |
+| P2-N7.5.1 | Next: prevent legacy scheduling bypass; interrupted reservation handling |
+| P2-N7.6 | Pending offline integration acceptance and Instant repair review |
+| P2-N8 | Pending availability-aware routing, no production activation |
+| P3-N5 / P3-N6 | Pending watchdog incident and credential integration |
+
+Schema v5 is preproduction only; v4 fails closed, no automatic reset/migration.
+Han remains disabled, Muzo live recovery unverified. P2-N5 activation remains
+blocked; no new live probes. Keep this roadmap and ledger synchronized at
+each merged milestone, retaining exact CI evidence and explicit runtime gaps.
