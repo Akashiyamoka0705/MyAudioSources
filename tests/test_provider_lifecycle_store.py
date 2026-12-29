@@ -184,3 +184,23 @@ class LifecycleStoreTests(unittest.TestCase):
         schedule_recovery(self.path, "muzo.primary", 0, 100)
         reserve_recovery(self.path, "muzo.primary", 0, 100)
         self.assertEqual(accepted_routing(self.path, read(self.path)), ())
+
+
+    def test_authenticated_checkpoint_rejects_tampering_and_stale_time(self):
+        from dataclasses import replace
+        from addon_server.provider_lifecycle_store import checkpoint_mac, authenticated_routing
+        initialize(self.path)
+        schedule_recovery(self.path, "serein.primary", 0, 100)
+        r = reserve_recovery(self.path, "serein.primary", 0, 100)
+        apply_event(self.path, "serein.primary", r.revision, "qualified_success")
+        records = read(self.path)
+        key = b"x" * 32  # synthetic test key only
+        sig = checkpoint_mac(records, 100, key)
+        self.assertEqual(authenticated_routing(self.path, records, 100, sig, key, now=120), ("serein.primary",))
+        for now in (99, 161):
+            self.assertEqual(authenticated_routing(self.path, records, 100, sig, key, now=now), ())
+        self.assertEqual(authenticated_routing(self.path, records, 100, sig, b"y"*32, now=120), ())
+        changed = dict(records)
+        changed["muzo.primary"] = replace(records["muzo.primary"], state=S.AVAILABLE)
+        self.assertEqual(authenticated_routing(self.path, changed, 100, sig, key, now=120), ())
+        self.assertEqual(authenticated_routing(self.path, records, 101, sig, key, now=120), ())
