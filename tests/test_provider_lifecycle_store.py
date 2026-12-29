@@ -555,3 +555,54 @@ class SingleUseReceiptTests(unittest.TestCase):
             with patch("time.monotonic_ns", return_value=7*10**9):
                 with self.assertRaisesRegex(StateUnavailable, "authority_challenge_expired"):
                     expired.accept(data, sig, key, anchor=sample, sample=sample)
+
+
+class AuthorityOutageAcceptanceTests(unittest.TestCase):
+    def test_state_rollback_and_interrupted_recovery(self):
+        from addon_server import provider_lifecycle_store as store
+        import shutil
+        with tempfile.TemporaryDirectory() as root:
+            state, receipt, backup = (Path(root)/name for name in
+                                      ("state.sqlite", "authority.sqlite", "backup.sqlite"))
+            key = b"x"*32
+            initialize(state)
+            schedule_recovery(state, "muzo.primary", 0, 100)
+            shutil.copyfile(state, backup)
+            first = store.capture_checkpoint(state, 1, 100, key)
+            store.initialize_checkpoint_authority(receipt, first, key)
+            clock = store.ClockSample(100, 10, "boot-a")
+            reserved = store.guarded_reserve_recovery(state, "muzo.primary", 0,
+                first, first, key, clock, clock)
+            second = store.capture_checkpoint(state, 2, 100, key)
+            store.publish_checkpoint(receipt, second, first, key)
+            self.assertEqual(store.guarded_routing(state, second, second, key, clock, clock), ())
+            # Disposable fixture: simulate restoring only the state database.
+            shutil.copyfile(backup, state)
+            latest = store.latest_checkpoint(receipt, key)
+            with self.assertRaisesRegex(StateUnavailable, "checkpoint_conflict"):
+                store.guarded_reserve_recovery(state, "muzo.primary", 0,
+                    latest, latest, key, clock, clock)
+            with self.assertRaisesRegex(StateUnavailable, "checkpoint_stale"):
+                store.guarded_reserve_recovery(state, "muzo.primary", 0,
+                    first, latest, key, clock, clock)
+
+    def test_restart_and_authority_loss_block_dispatch(self):
+        from addon_server import provider_lifecycle_store as store
+        with tempfile.TemporaryDirectory() as root:
+            state, receipt = Path(root)/"state.sqlite", Path(root)/"authority.sqlite"
+            key = b"x"*32
+            initialize(state)
+            schedule_recovery(state, "muzo.primary", 0, 100)
+            packet = store.capture_checkpoint(state, 1, 100, key)
+            store.initialize_checkpoint_authority(receipt, packet, key)
+            anchor = store.ClockSample(100, 10, "boot-a")
+            reboot = store.ClockSample(101, 1, "boot-b")
+            with self.assertRaisesRegex(StateUnavailable, "clock_untrusted"):
+                store.guarded_reserve_recovery(state, "muzo.primary", 0,
+                    packet, packet, key, anchor, reboot)
+            receipt.unlink()
+            with self.assertRaises(StateUnavailable):
+                store.receipt_response(receipt, b"a"*32, key)
+            self.assertEqual(store.guarded_routing(state, packet, None, key, anchor, anchor), ())
+            self.assertEqual(read(state)["muzo.primary"].state, S.SUSPENDED)
+            self.assertFalse(receipt.exists())
