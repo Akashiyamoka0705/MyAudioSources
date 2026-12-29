@@ -597,5 +597,55 @@ def _preflight_main(argv=None) -> int:
     return 0
 
 
+
+# P2-N6.7.2: private key loader and local clock sampling (offline only).
+def load_authority_key(path: Path) -> bytes:
+    """Read exactly 32 raw bytes from an existing private Linux key file."""
+    import stat
+    import sys
+    from addon_server.catalog_storage import validate_root, StoragePreflightError
+    if sys.platform != "linux" or os.geteuid() == 0:
+        raise StateUnavailable("authority_identity_invalid")
+    try:
+        if not path.is_absolute() or path.name != "checkpoint.key":
+            raise StateUnavailable("authority_key_invalid")
+        validate_root(path.parent)
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) not in (0o400, 0o600)
+                    or info.st_size != 32):
+                raise StateUnavailable("authority_key_invalid")
+            key = os.read(fd, 33)
+            if len(key) != 32 or os.read(fd, 1):
+                raise StateUnavailable("authority_key_invalid")
+            return key
+        finally:
+            os.close(fd)
+    except (StoragePreflightError, OSError, ValueError, TypeError, AttributeError):
+        raise StateUnavailable("authority_key_invalid") from None
+
+
+def sample_local_clock() -> ClockSample:
+    """Local observation only; never establishes independent time trust."""
+    import time
+    import uuid
+    import sys
+    if sys.platform != "linux":
+        raise StateUnavailable("clock_untrusted")
+    try:
+        boot = str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
+        before = time.monotonic_ns()
+        utc = time.time_ns()
+        after = time.monotonic_ns()
+        if before < 0 or after < before or after - before > 1_000_000_000 or utc < 0:
+            raise StateUnavailable("clock_untrusted")
+        return ClockSample(utc // 1_000_000_000, before // 1_000_000_000, boot)
+    except (OSError, ValueError, OverflowError):
+        raise StateUnavailable("clock_untrusted") from None
+
+
 if __name__ == "__main__":
     raise SystemExit(_preflight_main())
