@@ -639,3 +639,36 @@ class GuardedCompletionTests(unittest.TestCase):
                 complete(evidence)
             third = store.capture_checkpoint(state, 3, 100, key)
             self.assertIn(provider, store.guarded_routing(state, third, third, key, clock, clock))
+
+
+class PersistentBackoffTests(unittest.TestCase):
+    def test_failed_reservation_persists_delay_and_count(self):
+        from addon_server import provider_lifecycle_store as store
+        from addon_server.provider_lifecycle import Incident
+        with tempfile.TemporaryDirectory() as root:
+            state = Path(root)/"state.sqlite"
+            key = b"x"*32
+            initialize(state)
+            provider = "muzo.primary"
+            schedule_recovery(state, provider, 0, 100)
+            revision, now, sequence = 0, 100, 1
+            for expected_delay in (7200, 14400):
+                clock = store.ClockSample(now, now, "boot-a")
+                packet = store.capture_checkpoint(state, sequence, now, key)
+                reserved = store.guarded_reserve_recovery(state, provider, revision,
+                    packet, packet, key, clock, clock)
+                sequence += 1
+                packet = store.capture_checkpoint(state, sequence, now, key)
+                failed, plan = store.guarded_fail_recovery(state, provider, reserved.revision,
+                    Incident.UPSTREAM_FAILURE, packet, packet, key, clock, clock, authorized=True)
+                self.assertEqual(failed.state, S.SUSPENDED)
+                self.assertEqual(plan.not_before, now+expected_delay)
+                with self.assertRaises(StateUnavailable):
+                    store.guarded_fail_recovery(state, provider, reserved.revision,
+                        Incident.UPSTREAM_FAILURE, packet, packet, key, clock, clock, authorized=True)
+                sequence += 1
+                packet = store.capture_checkpoint(state, sequence, now, key)
+                with self.assertRaises(StateUnavailable):
+                    store.guarded_reserve_recovery(state, provider, failed.revision,
+                        packet, packet, key, clock, clock)
+                revision, now = failed.revision, plan.not_before
