@@ -647,5 +647,43 @@ def sample_local_clock() -> ClockSample:
         raise StateUnavailable("clock_untrusted") from None
 
 
+
+# P2-N6.7.3: offline challenge-bound latest receipt response.
+def receipt_response(path: Path, challenge: bytes, key: bytes) -> tuple[bytes, str]:
+    """Private authority reads its latest receipt; no network listener."""
+    packet = latest_checkpoint(path, key)
+    payload = encode_checkpoint(packet)
+    return payload, _receipt_response_mac(challenge, payload, key)
+
+
+def _receipt_response_mac(challenge: bytes, payload: bytes, key: bytes) -> str:
+    import hashlib
+    import hmac
+    if (type(challenge) is not bytes or len(challenge) != 32
+            or type(payload) is not bytes or len(payload) > 512
+            or type(key) is not bytes or len(key) < 32):
+        raise StateUnavailable("authority_invalid")
+    return hmac.new(key, b"myaudiosources-receipt-response-v1:" + challenge + payload,
+                    hashlib.sha256).hexdigest()
+
+
+def verify_receipt_response(challenge: bytes, payload: bytes, signature: str,
+                            key: bytes, *, now: int) -> Checkpoint:
+    """Caller must generate a fresh random challenge per request and consume once.
+
+    Authenticates response, not transport or physical independence. Trusted
+    clock, key custody and single-writer publication are separate gates.
+    """
+    import hmac
+    expected = _receipt_response_mac(challenge, payload, key)
+    if (type(signature) is not str or len(signature) != 64
+            or not signature.isascii() or not hmac.compare_digest(expected, signature)):
+        raise StateUnavailable("authority_invalid")
+    packet = decode_checkpoint(payload, key)
+    if type(now) is not int or not 0 <= now - packet.issued_at <= 60:
+        raise StateUnavailable("checkpoint_stale")
+    return packet
+
+
 if __name__ == "__main__":
     raise SystemExit(_preflight_main())
