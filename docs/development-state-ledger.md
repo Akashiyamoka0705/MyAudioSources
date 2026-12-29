@@ -146,3 +146,21 @@ Current main/live /healthz revision 887e695845d0b497f86da056ef887d2a5237500b ver
 P1-N1.4–P1-N1.6: PR #124 merged aa553f6c1181366cce1df97819595b78946a2ce7; exact head fccd5b45aa235bf64981137898315b8702ce5394 full 52371032036 (604) / Instant 52371031998 (183) passed; post-merge 52371177856 / 52371177795 passed. Deployed control 52371319218 job 161987992937 verified exact revision, FLAC 44100/16/stereo and Range; native lookup/device not tested by design; external stage skipped. First PR head CI failed existing no-direct-push rule, removed trigger (issues #125/#126), not a production regression. Alternate IETF CC0 spoken test fixture reviewed and scoped for manual-only qualification; separate CI/live evidence pending. Wikimedia remains independent.
 
 P1-N1.3: PR #127 merged 79b807869bd52523e2371e1c3e1a0a84d6fafc88. Exact head 8207a49f99e9946614b152b55b54709f250146b6 full 52371649819 (606) and Instant 52371649689 (185) passed; post-merge full 52371829861 and Instant 52371830030 passed. Gateway 52371829878 job 161989735378 exact SHA verified; metadata 52371829891 passed; controlled scoped workflow 52372009385 job 161990361301 qualified control at exact SHA, Commons explicitly skipped. One manual scoped IETF CC0 spoken fixture at deployed route returned qualified_external_testbench with nativeLookup verified, resolution verified, media verified_flac, range range_supported, 44100 Hz/16-bit/3 channels, durationVerification not_independently_verified, devicePlayback not_tested. Result recorded in issue #6 comment 8162292719; no retry. This is independent external scoped media transport proof, not catalog discovery or device acceptance. P1-N1.1 next normal scheduled Commons qualification still pending; latest prior 403 predates UA correction. P1-N1.2 deployment and policy review complete, root cause unverified. P1-N1.3 alternate transport passed; P1-N1.4 controlled transport passed; P1-N1.5 diagnostics implemented; P1-N1.6 Instant/watchdog linked. CI-only issues #125/#126 closed with corrected head and post-merge evidence. Keep issue #6 open until authorized source and end-to-end evidence; no new schedule or provider activation.
+
+
+## P2-N6 lifecycle acceptance checkpoint (2026-12-30 PHT)
+
+P2-N6.1–P2-N6.5: conservative classification and offline persistent state
+in PRs #137–#140. PR #140 merged at 6cd2502c6676bf663224ed9bd7c6a62424a5d757;
+exact-head Instant 52378614241 and Catalog 52378614268 passed. PR #141
+head 1438372b8d38d2ceb6e26eba534977c929e036e7: Catalog 52563001490 and
+Instant 52563001515 passed before the full-snapshot guard extension.
+P2-N6.6.1–P2-N6.6.5 offline acceptance, clock/boot and atomic guard,
+full-state digest, independent receipt primitive and packet authentication
+are implemented in PR #141; focused lifecycle store suite 28 tests passed
+locally. Final exact-head and post-merge CI must be verified separately.
+See [specialist guide](PROVIDER-LIFECYCLE-RECOVERY.md) and Instant provider
+repair domain. No production authority/transport, keys, worker ownership,
+trusted clock source, or independent rollback prevention established.
+No routing activation, new probes or incident closure. P2-N7/P2-N8 and
+P3-N5/N6 integration remain separate. Muzo issue #92 remains open; Han disabled.

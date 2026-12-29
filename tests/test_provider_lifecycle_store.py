@@ -204,3 +204,144 @@ class LifecycleStoreTests(unittest.TestCase):
         changed["muzo.primary"] = replace(records["muzo.primary"], state=S.AVAILABLE)
         self.assertEqual(authenticated_routing(self.path, changed, 100, sig, key, now=120), ())
         self.assertEqual(authenticated_routing(self.path, records, 101, sig, key, now=120), ())
+
+
+
+class GuardedLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        from addon_server import provider_lifecycle_store as store
+        self.store = store
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / "state.sqlite"
+        self.receipt = Path(self.temp.name) / "authority.sqlite"
+        self.key = b"synthetic-offline-key-only" * 2
+        initialize(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        self.packet = store.capture_checkpoint(self.path, 1, 100, self.key)
+        store.initialize_checkpoint_authority(self.receipt, self.packet, self.key)
+        self.anchor = store.ClockSample(100, 10, "boot-a")
+        self.sample = store.ClockSample(110, 20, "boot-a")
+
+    def reserve(self, packet=None, latest=None, sample=None, key=None):
+        return self.store.guarded_reserve_recovery(
+            self.path, "muzo.primary", 0, packet or self.packet,
+            latest or self.store.latest_checkpoint(self.receipt, self.key),
+            key or self.key, self.anchor, sample or self.sample)
+
+    def test_guarded_reservation_is_single_use(self):
+        result = self.reserve()
+        self.assertEqual(result.state, S.RECOVERING)
+        with self.assertRaises(StateUnavailable):
+            self.reserve()
+        self.assertEqual(read(self.path)["muzo.primary"], result)
+
+    def test_untrusted_clock_blocks_without_mutation(self):
+        for sample in (self.store.ClockSample(99, 20, "boot-a"),
+                       self.store.ClockSample(110, 20, "boot-b"),
+                       self.store.ClockSample(150, 20, "boot-a")):
+            with self.assertRaisesRegex(StateUnavailable, "clock_untrusted"):
+                self.reserve(sample=sample)
+        self.assertEqual(read(self.path)["muzo.primary"].state, S.SUSPENDED)
+
+    def test_full_snapshot_detects_changed_schedule_and_evidence(self):
+        schedule_recovery(self.path, "muzo.primary", 0, 120)
+        with self.assertRaisesRegex(StateUnavailable, "checkpoint_conflict"):
+            self.reserve()
+        current = self.store.capture_checkpoint(self.path, 2, 110, self.key)
+        self.store.publish_checkpoint(self.receipt, current, self.packet, self.key)
+        with sqlite3.connect(self.path) as db:
+            db.execute("INSERT INTO evidence VALUES ('muzo.primary',1,'healthy',0)")
+        with self.assertRaisesRegex(StateUnavailable, "checkpoint_conflict"):
+            self.reserve(packet=current)
+
+    def test_signature_mismatch_and_stale_age_block(self):
+        from dataclasses import replace
+        for packet, key, sample in (
+            (replace(self.packet, signature="0"*64), self.key, self.sample),
+            (self.packet, b"wrong-key"*4, self.sample),
+            (self.packet, self.key, self.store.ClockSample(161, 71, "boot-a")),
+        ):
+            with self.assertRaises(StateUnavailable):
+                self.reserve(packet=packet, key=key, sample=sample)
+        self.assertEqual(read(self.path)["muzo.primary"].state, S.SUSPENDED)
+
+    def test_receipt_cas_and_replay(self):
+        current = self.store.capture_checkpoint(self.path, 2, 110, self.key)
+        self.store.publish_checkpoint(self.receipt, current, self.packet, self.key)
+        self.assertEqual(self.store.latest_checkpoint(self.receipt, self.key), current)
+        with self.assertRaisesRegex(StateUnavailable, "authority_conflict"):
+            self.store.publish_checkpoint(self.receipt, current, self.packet, self.key)
+        with self.assertRaisesRegex(StateUnavailable, "checkpoint_stale"):
+            self.reserve()
+        self.assertEqual(self.reserve(packet=current).state, S.RECOVERING)
+
+    def test_missing_authority_never_recreated(self):
+        self.receipt.unlink()
+        with self.assertRaises(StateUnavailable):
+            self.store.latest_checkpoint(self.receipt, self.key)
+        with self.assertRaises(StateUnavailable):
+            self.store.publish_checkpoint(self.receipt, self.packet, self.packet, self.key)
+        self.assertFalse(self.receipt.exists())
+
+    def test_empty_authority_fails_closed(self):
+        with sqlite3.connect(self.receipt) as db:
+            db.execute("DELETE FROM receipt")
+        with self.assertRaises(StateUnavailable):
+            self.store.latest_checkpoint(self.receipt, self.key)
+        with self.assertRaises(StateUnavailable):
+            self.store.publish_checkpoint(self.receipt, self.packet, self.packet, self.key)
+
+    def test_wire_roundtrip_and_bad_input(self):
+        payload = self.store.encode_checkpoint(self.packet)
+        self.assertEqual(self.store.decode_checkpoint(payload, self.key), self.packet)
+        for bad in (b"["*513, b"{}", b"[]", b"not-json", payload.replace(b"100,", b"101,", 1)):
+            with self.assertRaises(StateUnavailable):
+                self.store.decode_checkpoint(bad, self.key)
+
+    def test_route_only_exact_latest_qualified_state(self):
+        r = self.reserve()
+        apply_event(self.path, "muzo.primary", r.revision, "qualified_success")
+        current = self.store.capture_checkpoint(self.path, 2, 110, self.key)
+        self.store.publish_checkpoint(self.receipt, current, self.packet, self.key)
+        route = self.store.guarded_routing
+        self.assertEqual(route(self.path, current, current, self.key, self.anchor, self.sample), ("muzo.primary",))
+        self.assertEqual(route(self.path, self.packet, current, self.key, self.anchor, self.sample), ())
+        self.assertEqual(route(self.path, current, current, self.key, self.anchor,
+                               self.store.ClockSample(110, 20, "boot-b")), ())
+        self.path.unlink()
+        self.assertEqual(route(self.path, current, current, self.key, self.anchor, self.sample), ())
+
+    def test_no_recovery_before_due_or_han_disabled(self):
+        schedule_recovery(self.path, "muzo.primary", 0, 120)
+        current = self.store.capture_checkpoint(self.path, 2, 110, self.key)
+        self.store.publish_checkpoint(self.receipt, current, self.packet, self.key)
+        with self.assertRaisesRegex(StateUnavailable, "recovery_not_eligible"):
+            self.reserve(packet=current)
+        with self.assertRaisesRegex(StateUnavailable, "recovery_not_eligible"):
+            self.store.guarded_reserve_recovery(self.path, "han.primary", 0,
+                current, current, self.key, self.anchor, self.sample)
+
+    def test_concurrent_reservation_has_one_winner(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        def attempt():
+            try:
+                return self.reserve().state
+            except StateUnavailable:
+                return None
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: attempt(), range(2)))
+        self.assertEqual(results.count(S.RECOVERING), 1)
+        self.assertEqual(results.count(None), 1)
+
+    def test_authority_rejects_bad_signature_and_sequence_gap(self):
+        from dataclasses import replace
+        gap = self.store.capture_checkpoint(self.path, 3, 110, self.key)
+        with self.assertRaises(StateUnavailable):
+            self.store.publish_checkpoint(self.receipt, gap, self.packet, self.key)
+        with self.assertRaises(StateUnavailable):
+            self.store.publish_checkpoint(self.receipt,
+                replace(self.packet, signature="0"*64), self.packet, self.key)
+        self.assertEqual(self.store.latest_checkpoint(self.receipt, self.key), self.packet)

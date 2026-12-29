@@ -64,7 +64,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N3 | Diagnose Muzo and confirmed add-on URL expiry; verify recovery | Open |
 | P2-N4 | Verify stale reference recovery and unified route integration | Pending acceptance |
 | P2-N5 | Qualify Han Hi-Res and activate only after all gates | Approved priority; blocked on eligibility and durable quota |
-| P2-N6 | Persistent provider suspension management | Planned |
+| P2-N6 | Persistent provider suspension management | Offline implementation; production authority pending |
 | P2-N7 | Automatic provider recovery qualification | Planned |
 | P2-N8 | Provider availability-aware fallback routing | Planned |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
