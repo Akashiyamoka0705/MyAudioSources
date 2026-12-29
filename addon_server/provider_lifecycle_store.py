@@ -196,6 +196,8 @@ def schedule_recovery(path: Path, provider: str, expected_revision: int, not_bef
             current = _read(db)[provider]
             if current.revision != expected_revision or current.state != ProviderState.SUSPENDED:
                 raise StateUnavailable("schedule_conflict")
+            if db.execute("SELECT 1 FROM recovery_failures WHERE provider=? AND generation=?", (provider,current.generation)).fetchone():
+                raise StateUnavailable("guarded_schedule_required")
             row = db.execute("SELECT generation,not_before,reserved FROM recovery WHERE provider=?", (provider,)).fetchone()
             if row is not None:
                 if row[0] != current.generation or row[2] != 0 or not_before < row[1]:
@@ -248,6 +250,9 @@ def recover_interrupted(path: Path, provider: str, expected_revision: int) -> Re
             current = _read(db)[provider]
             if current.revision != expected_revision or current.state != ProviderState.RECOVERING:
                 raise StateUnavailable("recovery_conflict")
+            previous = db.execute("SELECT generation,count FROM recovery_failures WHERE provider=?", (provider,)).fetchone()
+            count = min(1000000, 1 + (previous[1] if previous and previous[0] == current.generation else 0))
+            db.execute("INSERT OR REPLACE INTO recovery_failures VALUES (?,?,?)", (provider,current.generation,count))
             result = Record(provider, ProviderState.SUSPENDED, current.revision+1, current.generation, "recovery_failed")
             db.execute("DELETE FROM recovery WHERE provider=?", (provider,))
             db.execute("UPDATE lifecycle SET state=?,revision=?,reason=? WHERE provider=?",
