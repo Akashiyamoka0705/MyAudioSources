@@ -291,3 +291,39 @@ def accepted_routing(path: Path, trusted: dict[str, Record]) -> tuple[str, ...]:
         return tuple(p for p in PROVIDERS if normal_routing_allowed(records[p].state))
     except (StateUnavailable, TypeError, AttributeError, KeyError):
         return ()
+
+
+def checkpoint_mac(records: dict[str, Record], issued_at: int, key: bytes) -> str:
+    """Canonical HMAC for a trusted private authority, not a public endpoint."""
+    import hashlib
+    import hmac
+    import json
+    if (type(key) is not bytes or len(key) < 32 or type(issued_at) is not int
+            or issued_at < 0 or set(records) != set(PROVIDERS)):
+        raise StateUnavailable("checkpoint_invalid")
+    payload = ["myaudiosources-lifecycle-v1", issued_at,
+               [[p, records[p].state.value, records[p].revision,
+                 records[p].generation, records[p].reason] for p in PROVIDERS]]
+    if any(records[p].provider != p for p in PROVIDERS):
+        raise StateUnavailable("checkpoint_invalid")
+    return hmac.new(key, json.dumps(payload, separators=(",", ":"), ensure_ascii=True).encode(), hashlib.sha256).hexdigest()
+
+
+def authenticated_routing(path: Path, records: dict[str, Record], issued_at: int,
+                          signature: str, key: bytes, *, now: int) -> tuple[str, ...]:
+    """Offline verification; caller must establish trusted time and key custody.
+
+    Freshness limits replay exposure but cannot establish latest publication.
+    Production requires independent freshness/sequence authority.
+    """
+    import hmac
+    try:
+        if (type(now) is not int or type(issued_at) is not int
+                or not 0 <= now - issued_at <= 60
+                or type(signature) is not str or len(signature) != 64):
+            return ()
+        if not hmac.compare_digest(checkpoint_mac(records, issued_at, key), signature):
+            return ()
+        return accepted_routing(path, records)
+    except (StateUnavailable, TypeError, ValueError, AttributeError, KeyError):
+        return ()
