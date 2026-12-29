@@ -162,3 +162,25 @@ class LifecycleStoreTests(unittest.TestCase):
         for utc, mono, boot in ((99,20,True),(200,20,True),(110,9,True),(110,20,False)):
             with self.assertRaises(StateUnavailable):
                 validate_clock(100,10,utc,mono,same_boot=boot)
+
+
+    def test_routing_acceptance_requires_exact_checkpoint(self):
+        from addon_server.provider_lifecycle_store import accepted_routing
+        initialize(self.path)
+        old = read(self.path)
+        schedule_recovery(self.path, "serein.primary", 0, 100)
+        r = reserve_recovery(self.path, "serein.primary", 0, 100)
+        apply_event(self.path, "serein.primary", r.revision, "qualified_success")
+        current = read(self.path)
+        self.assertEqual(accepted_routing(self.path, current), ("serein.primary",))
+        self.assertEqual(accepted_routing(self.path, old), ())
+        self.assertEqual(accepted_routing(self.path, {}), ())
+        self.path.unlink()
+        self.assertEqual(accepted_routing(self.path, current), ())
+
+    def test_routing_excludes_recovering_and_disabled(self):
+        from addon_server.provider_lifecycle_store import accepted_routing
+        initialize(self.path)
+        schedule_recovery(self.path, "muzo.primary", 0, 100)
+        reserve_recovery(self.path, "muzo.primary", 0, 100)
+        self.assertEqual(accepted_routing(self.path, read(self.path)), ())
