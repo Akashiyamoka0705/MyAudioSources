@@ -128,3 +128,12 @@ Schema v5 is preproduction only; v4 fails closed, no automatic reset/migration.
 Han remains disabled, Muzo live recovery unverified. P2-N5 activation remains
 blocked; no new live probes. Keep this roadmap and ledger synchronized at
 each merged milestone, retaining exact CI evidence and explicit runtime gaps.
+
+
+### P2-N7.5 continuation
+
+PR152 post-merge Catalog 52572238650 and Instant 52572238331 passed.
+P2-N7.5.1 PR154 merged 3b92f32ce0192d3f72e4d7cc5d8740a2e943e403;
+exact-head Catalog 52572438341 and Instant 52572438415 passed.
+P2-N7.5.2 guarded reviewed hold release is the next offline increment;
+acceptance pending. P2-N7.6 follows. Production remains blocked.
