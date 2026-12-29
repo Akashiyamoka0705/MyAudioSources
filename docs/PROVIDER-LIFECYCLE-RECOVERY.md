@@ -330,3 +330,14 @@ second four, capped at 24 hours except longer validated Retry-After.
 Trusted supervisor must authenticate incident and permission. Legacy scheduling
 and interrupted-worker handling still require integration to prevent bypass.
 No live scheduling or activation. Run provider Instant checks.
+
+
+P2-N7.5.1–P2-N7.5.2: interrupted reservations retain failure count and
+legacy schedule_recovery rejects current-generation failure holds.
+guarded_release_hold requires current authenticated snapshot, trusted time,
+verified review and authorization, current suspended revision and failure
+generation. It creates a new backoff schedule only if none exists. It cannot
+reactivate or shorten a schedule. Access denial and unknown evidence remain
+held. Review flags require authenticated supervisor provenance; no public
+endpoint or production use. Existing interrupted-worker helper requires
+confirmed stopped worker. Run provider Instant checks.
