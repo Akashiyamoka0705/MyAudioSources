@@ -250,3 +250,19 @@ PR143 exact-head Catalog 52566031298 and Instant 52566031363, post-merge
 52567186535 and 52567186602, post-merge 52567387696 and 52567387639 passed.
 PR146 exact-head 52567444999 and 52567445105 passed; merged
 5039d08bbf297112fea5d1ea2dcbb1a656fe1f1d. Post-merge evidence tracked separately.
+
+
+### P2-N7.1 — offline recovery scheduling policy
+
+Only suspended, explicitly authorized providers may receive a scheduling
+recommendation. Upstream and qualified repeated-track incidents use provisional
+one-hour exponential backoff capped at 24 hours. A validated Retry-After can
+extend beyond that cap; never shorten it. Rate limits without a validated delay,
+access denial, endpoint 404/410, and unknown evidence require review, not
+automatic requests. Endpoint review must establish current configuration and
+permission without inferring expiry. Disabled Han remains disabled.
+The pure plan_recovery helper does not persist counts, schedule, reserve,
+dispatch, renew credentials or grant access. Future supervisor must supply
+trusted time, durable failure counts, verified incident scope and permission,
+and enforce the existing atomic schedule/reservation and acceptance gates.
+Run the provider Instant repair domain. No new live probes or schedules.
