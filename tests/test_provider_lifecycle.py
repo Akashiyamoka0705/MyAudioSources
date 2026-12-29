@@ -153,3 +153,35 @@ class QualificationContractTests(unittest.TestCase):
         self.assertFalse(check(replace(evidence, han_permission_verified=True)))
         self.assertTrue(check(replace(evidence, quota_reserved=True, han_permission_verified=True)))
         self.assertFalse(qualification_complete(evidence, provider="unknown", generation=0, cycle=1))
+
+
+class RecoveryOutcomeTests(unittest.TestCase):
+    def test_external_failures_do_not_trigger_internal_repair(self):
+        from addon_server.provider_lifecycle import QualificationEvidence as E, RecoveryOutcome as O, recovery_outcome
+        evidence = E("muzo.primary", 2, 3, authorized=True)
+        for incident, expected in (
+            (Incident.UPSTREAM_FAILURE, O.EXTERNAL_WAIT),
+            (Incident.TRACK_UNAVAILABLE, O.EXTERNAL_WAIT),
+            (Incident.ENDPOINT_UNAVAILABLE, O.CONFIGURATION_REVIEW),
+            (Incident.ACCESS_DENIED, O.CONFIGURATION_REVIEW),
+            (Incident.RATE_LIMITED, O.RATE_LIMIT_WAIT),
+            (Incident.UNKNOWN, O.EVIDENCE_REVIEW),
+            (Incident.HEALTHY, O.EVIDENCE_REVIEW),
+        ):
+            self.assertEqual(recovery_outcome(evidence, provider="muzo.primary",
+                generation=2, cycle=3, incident=incident), expected)
+        self.assertEqual(recovery_outcome(evidence, provider="muzo.primary",
+            generation=2, cycle=3, incident=Incident.UNKNOWN,
+            verified_internal_fault=True), O.INTERNAL_REPAIR)
+
+    def test_complete_conflicting_and_stale_evidence(self):
+        from addon_server.provider_lifecycle import QualificationEvidence as E, RecoveryOutcome as O, recovery_outcome
+        evidence = E("serein.primary", 2, 3, True, True, True, True, True, True, True)
+        def result(incident, generation=2, fault=False):
+            return recovery_outcome(evidence, provider="serein.primary",
+                generation=generation, cycle=3, incident=incident,
+                verified_internal_fault=fault)
+        self.assertEqual(result(Incident.HEALTHY), O.QUALIFIED)
+        self.assertEqual(result(Incident.HEALTHY, generation=1), O.EVIDENCE_REVIEW)
+        self.assertEqual(result(Incident.HEALTHY, fault=True), O.EVIDENCE_REVIEW)
+        self.assertEqual(result(Incident.UPSTREAM_FAILURE), O.EVIDENCE_REVIEW)
