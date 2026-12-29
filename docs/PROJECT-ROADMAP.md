@@ -137,3 +137,9 @@ P2-N7.5.1 PR154 merged 3b92f32ce0192d3f72e4d7cc5d8740a2e943e403;
 exact-head Catalog 52572438341 and Instant 52572438415 passed.
 P2-N7.5.2 guarded reviewed hold release is the next offline increment;
 acceptance pending. P2-N7.6 follows. Production remains blocked.
+
+
+P2-N7.5.2 PR155 merged 0b3b741760bd5434d9ea3ba79b4368650218d357;
+exact-head Catalog 52572819630 and Instant 52572819465 passed.
+PR154 post-merge Catalog 52572685747 and Instant 52572685707 passed.
+P2-N7.6 integrated offline acceptance next; P2-N8 remains pending.
