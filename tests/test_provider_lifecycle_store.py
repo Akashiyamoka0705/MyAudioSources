@@ -672,3 +672,20 @@ class PersistentBackoffTests(unittest.TestCase):
                     store.guarded_reserve_recovery(state, provider, failed.revision,
                         packet, packet, key, clock, clock)
                 revision, now = failed.revision, plan.not_before
+
+
+class RecoveryHoldTests(unittest.TestCase):
+    def test_interrupted_reservation_blocks_legacy_schedule(self):
+        from addon_server import provider_lifecycle_store as store
+        with tempfile.TemporaryDirectory() as root:
+            state = Path(root)/"state.sqlite"
+            initialize(state)
+            provider = "muzo.primary"
+            schedule_recovery(state, provider, 0, 100)
+            reserved = store.reserve_recovery(state, provider, 0, 100)
+            stopped = store.recover_interrupted(state, provider, reserved.revision)
+            self.assertEqual(stopped.state, S.SUSPENDED)
+            with self.assertRaisesRegex(StateUnavailable, "guarded_schedule_required"):
+                schedule_recovery(state, provider, stopped.revision, 100)
+            with self.assertRaises(StateUnavailable):
+                store.reserve_recovery(state, provider, stopped.revision, 100)
