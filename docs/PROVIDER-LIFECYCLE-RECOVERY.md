@@ -341,3 +341,16 @@ reactivate or shorten a schedule. Access denial and unknown evidence remain
 held. Review flags require authenticated supervisor provenance; no public
 endpoint or production use. Existing interrupted-worker helper requires
 confirmed stopped worker. Run provider Instant checks.
+
+
+### P2-N7.6 — integrated offline acceptance
+
+IntegratedRecoveryAcceptanceTests exercises a disposable state and receipt
+database through reservation, access-denied hold, simulated independently
+reviewed new incident, persistent waiting period, fresh qualification and
+publication before routing. The review and qualification inputs are synthetic,
+not permission to relabel a real access denial. Both databases are local test
+fixtures, not evidence of independent production hosting.
+Run python -m scripts.instant_repair_check provider; inspect the first failing
+assertion, repair the smallest component, rerun provider and full CI.
+Do not reset real state or retry external access to make a test pass.
