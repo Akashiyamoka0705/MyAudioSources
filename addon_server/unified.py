@@ -125,10 +125,11 @@ class Entry:
 
 
 class Unified:
-    def __init__(self, known_search, known_stream, configured, media_verifier=verify_known_media):
+    def __init__(self, known_search, known_stream, configured, media_verifier=verify_known_media, *, availability=None):
         self.known_search=known_search
         self.known_stream=known_stream
         self.configured=configured
+        self.availability=availability
         self.media_verifier=media_verifier
         self.entries=OrderedDict()
         self.lock=threading.Lock()
@@ -163,6 +164,18 @@ class Unified:
                              duration_seconds=request.duration_seconds if request.duration_seconds is not None else item.duration_seconds,
                              isrc=request.isrc or item.isrc,strict_identity=True)
 
+    def _dispatch_allowed(self, position):
+        # None preserves the existing production route until explicit activation.
+        # Injected authority must be a bounded local, fresh guarded decision.
+        if self.availability is None:
+            return position in ORDER
+        from .provider_lifecycle import eligible_fallbacks
+        try:
+            name = ".".join(position)
+            return name in eligible_fallbacks((name,), self.availability())
+        except Exception:
+            return False
+
     async def _known(self, request, quality, atmos, after=None, deadline=None):
         try:
             configured={(p.provider,p.instance) for p in self.configured()}
@@ -172,6 +185,9 @@ class Unified:
         start=ORDER.index(after)+1 if after in ORDER else 0
         for position in ORDER[start:]:
             if position not in configured: continue
+            if not self._dispatch_allowed(position):
+                unavailable+=1
+                continue
             provider,instance=position
             depth=60 if after is None and request.browse and request.browse_kind in {"artist","album"} else 30
             options={"candidate_limit":depth} if depth>30 else {}
@@ -198,6 +214,7 @@ class Unified:
                     # One optional same-provider metadata lead for sparse browse.
                     if (after is None and request.browse and request.browse_kind in {"artist","album"}
                             and len(eligible)<20 and lead
+                            and self._dispatch_allowed(position)
                             and (deadline is None or deadline-asyncio.get_running_loop().time()>0.9)):
                         try:
                             extra=await asyncio.wait_for(self.known_search(
