@@ -273,3 +273,21 @@ def validate_clock(previous_utc: int, previous_monotonic: int,
             or now_utc < previous_utc or now_monotonic < previous_monotonic
             or abs((now_utc - previous_utc) - (now_monotonic - previous_monotonic)) > 5):
         raise StateUnavailable("clock_untrusted")
+
+
+def accepted_routing(path: Path, trusted: dict[str, Record]) -> tuple[str, ...]:
+    """Offline acceptance boundary, not a production authorization service.
+
+    Caller must independently authenticate a fresh authoritative checkpoint.
+    Require exact agreement, including revisions; newer local state is not
+    automatically trusted. No provider is returned on storage failure.
+    """
+    from addon_server.provider_lifecycle import normal_routing_allowed
+    try:
+        records = read(path)
+        verify_checkpoint(records, trusted)
+        if records != trusted:
+            return ()
+        return tuple(p for p in PROVIDERS if normal_routing_allowed(records[p].state))
+    except (StateUnavailable, TypeError, AttributeError, KeyError):
+        return ()
