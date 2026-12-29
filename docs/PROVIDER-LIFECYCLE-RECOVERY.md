@@ -354,3 +354,15 @@ fixtures, not evidence of independent production hosting.
 Run python -m scripts.instant_repair_check provider; inspect the first failing
 assertion, repair the smallest component, rerun provider and full CI.
 Do not reset real state or retry external access to make a test pass.
+
+
+### P2-N8.1 — ordered availability policy
+
+eligible_fallbacks intersects configured instances with a fresh authenticated
+routing decision, preserving Serein primary, alternate, Muzo, then Han.
+Han defaults excluded and additionally requires activation and per-attempt
+quota. Invalid inputs fail closed. after excludes earlier positions.
+This pure helper is not wired to existing Unified or root routes. P2-N8.2
+and .3 must check fresh authority before each search/stream dispatch,
+including browse expansion and existing tokens; discovery remains independent.
+Run provider Instant checks. No production switch.
