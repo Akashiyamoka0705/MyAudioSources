@@ -717,3 +717,55 @@ class GuardedHoldReleaseTests(unittest.TestCase):
             with self.assertRaises(StateUnavailable):
                 release(Incident.UPSTREAM_FAILURE)
             self.assertEqual(read(state)[provider].state, S.SUSPENDED)
+
+
+class IntegratedRecoveryAcceptanceTests(unittest.TestCase):
+    def test_failure_hold_review_and_qualified_return(self):
+        from addon_server import provider_lifecycle_store as store
+        from addon_server.provider_lifecycle import Incident, QualificationEvidence
+        with tempfile.TemporaryDirectory() as root:
+            state, receipt = Path(root)/"state.sqlite", Path(root)/"authority.sqlite"
+            key = b"x"*32
+            provider = "muzo.primary"
+            initialize(state)
+            schedule_recovery(state, provider, 0, 100)
+            packet = store.capture_checkpoint(state, 1, 100, key)
+            store.initialize_checkpoint_authority(receipt, packet, key)
+            def publish(now):
+                previous = store.latest_checkpoint(receipt, key)
+                new = store.capture_checkpoint(state, previous.sequence+1, now, key)
+                store.publish_checkpoint(receipt, new, previous, key)
+                return store.latest_checkpoint(receipt, key)
+            clock = store.ClockSample(100, 100, "boot-a")
+            reserved = store.guarded_reserve_recovery(state, provider, 0,
+                packet, packet, key, clock, clock)
+            packet = publish(100)
+            failed, plan = store.guarded_fail_recovery(state, provider, reserved.revision,
+                Incident.ACCESS_DENIED, packet, packet, key, clock, clock, authorized=True)
+            self.assertIsNone(plan.not_before)
+            packet = publish(100)
+            self.assertNotIn(provider, store.guarded_routing(state, packet, packet, key, clock, clock))
+            with self.assertRaises(StateUnavailable):
+                store.guarded_release_hold(state, provider, failed.revision,
+                    Incident.ACCESS_DENIED, packet, packet, key, clock, clock,
+                    authorized=True, review_verified=True)
+            plan = store.guarded_release_hold(state, provider, failed.revision,
+                Incident.UPSTREAM_FAILURE, packet, packet, key, clock, clock,
+                authorized=True, review_verified=True)
+            packet = publish(100)
+            with self.assertRaises(StateUnavailable):
+                store.guarded_reserve_recovery(state, provider, failed.revision,
+                    packet, packet, key, clock, clock)
+            now = plan.not_before
+            sample = store.ClockSample(now, now, "boot-a")
+            packet = publish(now)
+            reserved = store.guarded_reserve_recovery(state, provider, failed.revision,
+                packet, packet, key, clock, sample)
+            packet = publish(now)
+            evidence = QualificationEvidence(provider, reserved.generation, reserved.revision,
+                True, True, True, True, True, True, True)
+            store.guarded_complete_recovery(state, provider, reserved.revision,
+                evidence, Incident.HEALTHY, packet, packet, key, clock, sample)
+            self.assertNotIn(provider, store.guarded_routing(state, packet, packet, key, clock, sample))
+            packet = publish(now)
+            self.assertEqual(store.guarded_routing(state, packet, packet, key, clock, sample), (provider,))
