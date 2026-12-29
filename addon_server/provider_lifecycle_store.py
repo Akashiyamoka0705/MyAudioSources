@@ -526,3 +526,76 @@ def decode_checkpoint(payload: bytes, key: bytes) -> Checkpoint:
         return packet
     except (ValueError, TypeError, UnicodeError, RecursionError):
         raise StateUnavailable("checkpoint_invalid") from None
+
+
+
+# P2-N6.7.1: read-only preflight for a candidate Linux authority host.
+AUTHORITY_FILES = {"state": "state.sqlite", "receipt": "authority.sqlite"}
+
+
+def authority_storage_preflight(root: Path, role: str) -> dict:
+    """Inspect a dedicated directory as the actual non-root service identity.
+
+    No database opens, writes, key reads or network calls. This is only a path
+    and permission check, not a test of mount durability or host independence.
+    """
+    import stat
+    import sys
+    from addon_server.catalog_storage import validate_root, StoragePreflightError
+
+    if type(role) is not str or role not in AUTHORITY_FILES:
+        raise StateUnavailable("authority_role_invalid")
+    if sys.platform != "linux" or os.geteuid() == 0:
+        raise StateUnavailable("authority_identity_invalid")
+    name = AUTHORITY_FILES[role]
+    allowed = {name, name + "-journal", name + "-wal", name + "-shm"}
+    try:
+        validate_root(root)
+        if (not os.access(root, os.R_OK | os.W_OK | os.X_OK)
+                or os.statvfs(root).f_flag & os.ST_RDONLY):
+            raise StateUnavailable("authority_storage_readonly")
+        found = set()
+        with os.scandir(root) as entries:
+            for entry in entries:
+                if entry.name not in allowed:
+                    raise StateUnavailable("authority_directory_not_dedicated")
+                info = entry.stat(follow_symlinks=False)
+                if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                        or info.st_uid != os.geteuid() or info.st_mode & 0o077):
+                    raise StateUnavailable("authority_file_unsafe")
+                found.add(entry.name)
+        if found and name not in found:
+            raise StateUnavailable("authority_orphan_sidecar")
+        return {
+            "status": "candidate_path_passed",
+            "role": role,
+            "database_present": name in found,
+            "database_opened": False,
+            "files_written": False,
+            "durability_verified": False,
+            "independence_verified": False,
+            "production_ready": False,
+        }
+    except (StoragePreflightError, OSError, ValueError, TypeError):
+        raise StateUnavailable("authority_path_invalid") from None
+
+
+def _preflight_main(argv=None) -> int:
+    import argparse
+    import json
+    parser = argparse.ArgumentParser(description="Read-only Linux lifecycle authority preflight")
+    parser.add_argument("--role", required=True, choices=tuple(AUTHORITY_FILES))
+    parser.add_argument("--root", required=True, type=Path)
+    args = parser.parse_args(argv)
+    try:
+        result = authority_storage_preflight(args.root, args.role)
+    except StateUnavailable as exc:
+        print(json.dumps({"status": "blocked", "reason": str(exc),
+                          "production_ready": False}))
+        return 2
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_preflight_main())

@@ -164,3 +164,17 @@ repair domain. No production authority/transport, keys, worker ownership,
 trusted clock source, or independent rollback prevention established.
 No routing activation, new probes or incident closure. P2-N7/P2-N8 and
 P3-N5/N6 integration remain separate. Muzo issue #92 remains open; Han disabled.
+
+
+## P2-N6.7.1 host readiness (2026-12-30 PHT)
+
+PR #141 merged 4840859048d4302ae576e556fe1d747b22fd69c1. Exact head
+577a5c8c0111245a1b2d9b0425857356984565f5 Catalog 52564258206 and Instant
+52564260207 passed; post-merge Catalog 52564426851 and Instant 52564426883
+passed. PR comment 8192351189 records evidence.
+P2-N6.7.1: read-only Linux storage role preflight and nine additional offline
+regressions (37 focused tests passed locally); existing provider Instant repair
+selection and safe handoff. Candidate roots only, no database initialization,
+no permission modification or routes. Existing VM is not available to this
+session; no independent receipt host confirmed. P2-N6.7.2–P2-N6.7.5 defined
+in specialist guide. Exact-head/post-merge checks for this change remain separate.

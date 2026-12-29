@@ -345,3 +345,109 @@ class GuardedLifecycleTests(unittest.TestCase):
             self.store.publish_checkpoint(self.receipt,
                 replace(self.packet, signature="0"*64), self.packet, self.key)
         self.assertEqual(self.store.latest_checkpoint(self.receipt, self.key), self.packet)
+
+
+
+class AuthorityStoragePreflightTests(unittest.TestCase):
+    def setUp(self):
+        import sys
+        import os
+        if sys.platform != "linux" or os.geteuid() == 0:
+            self.skipTest("requires non-root Linux")
+        from addon_server.provider_lifecycle_store import authority_storage_preflight
+        self.preflight = authority_storage_preflight
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name).resolve()
+
+    def test_empty_directory_candidate_only_does_not_create_database(self):
+        result = self.preflight(self.root, "state")
+        self.assertEqual(result["status"], "candidate_path_passed")
+        self.assertFalse(result["database_present"])
+        for flag in ("database_opened", "files_written", "durability_verified",
+                     "independence_verified", "production_ready"):
+            self.assertFalse(result[flag])
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_existing_database_not_opened_or_changed(self):
+        path = self.root / "authority.sqlite"
+        path.write_bytes(b"not a sqlite database")
+        path.chmod(0o600)
+        before = path.stat()
+        result = self.preflight(self.root, "receipt")
+        self.assertTrue(result["database_present"])
+        self.assertFalse(result["database_opened"])
+        self.assertEqual(path.stat().st_mtime_ns, before.st_mtime_ns)
+        self.assertEqual(path.read_bytes(), b"not a sqlite database")
+
+    def test_missing_root_and_symlink_rejected(self):
+        with self.assertRaisesRegex(StateUnavailable, "authority_path_invalid"):
+            self.preflight(self.root / "missing", "state")
+        alias = self.root / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(StateUnavailable, "authority_path_invalid"):
+            self.preflight(alias, "state")
+
+    def test_open_directory_and_unsafe_file_rejected(self):
+        self.root.chmod(0o755)
+        with self.assertRaisesRegex(StateUnavailable, "authority_path_invalid"):
+            self.preflight(self.root, "state")
+        self.root.chmod(0o700)
+        path = self.root / "state.sqlite"
+        path.touch()
+        path.chmod(0o644)
+        with self.assertRaisesRegex(StateUnavailable, "authority_file_unsafe"):
+            self.preflight(self.root, "state")
+
+    def test_symlink_and_hardlink_files_rejected(self):
+        import os
+        with tempfile.TemporaryDirectory() as outside:
+            target = Path(outside) / "elsewhere"
+            target.touch(mode=0o600)
+            path = self.root / "state.sqlite"
+            path.symlink_to(target)
+            with self.assertRaisesRegex(StateUnavailable, "authority_file_unsafe"):
+                self.preflight(self.root, "state")
+            path.unlink()
+            os.link(target, path)
+            with self.assertRaisesRegex(StateUnavailable, "authority_file_unsafe"):
+                self.preflight(self.root, "state")
+
+    def test_mixed_roles_and_orphan_sidecar_rejected(self):
+        sidecar = self.root / "state.sqlite-wal"
+        sidecar.touch(mode=0o600)
+        with self.assertRaisesRegex(StateUnavailable, "authority_orphan_sidecar"):
+            self.preflight(self.root, "state")
+        with self.assertRaisesRegex(StateUnavailable, "authority_directory_not_dedicated"):
+            self.preflight(self.root, "receipt")
+
+    def test_cli_sanitizes_blocked_output(self):
+        import contextlib
+        import io
+        import json
+        from addon_server.provider_lifecycle_store import _preflight_main
+        output = io.StringIO()
+        path = self.root / "private-missing"
+        with contextlib.redirect_stdout(output):
+            code = _preflight_main(["--role", "state", "--root", str(path)])
+        self.assertEqual(code, 2)
+        result = json.loads(output.getvalue())
+        self.assertEqual(result["reason"], "authority_path_invalid")
+        self.assertFalse(result["production_ready"])
+        self.assertNotIn(str(path), output.getvalue())
+
+    def test_role_and_root_identity_blocked(self):
+        from unittest.mock import patch
+        with self.assertRaisesRegex(StateUnavailable, "authority_role_invalid"):
+            self.preflight(self.root, "unknown")
+        with patch("os.geteuid", return_value=0):
+            with self.assertRaisesRegex(StateUnavailable, "authority_identity_invalid"):
+                self.preflight(self.root, "state")
+
+    def test_readonly_mount_blocks(self):
+        import os
+        from unittest.mock import patch
+        from types import SimpleNamespace
+        with patch("os.statvfs", return_value=SimpleNamespace(f_flag=os.ST_RDONLY)):
+            with self.assertRaisesRegex(StateUnavailable, "authority_storage_readonly"):
+                self.preflight(self.root, "state")
