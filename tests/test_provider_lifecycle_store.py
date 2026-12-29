@@ -497,3 +497,32 @@ class AuthorityKeyClockTests(unittest.TestCase):
         with patch("time.monotonic_ns", side_effect=[10**9, 3*10**9]):
             with self.assertRaisesRegex(StateUnavailable, "clock_untrusted"):
                 sample_local_clock()
+
+
+class ReceiptChallengeTests(unittest.TestCase):
+    def test_fresh_challenge_and_replay(self):
+        from addon_server import provider_lifecycle_store as store
+        with tempfile.TemporaryDirectory() as root:
+            state, receipt = Path(root)/"state.sqlite", Path(root)/"authority.sqlite"
+            key = b"x"*32
+            initialize(state)
+            packet = store.capture_checkpoint(state, 1, 100, key)
+            store.initialize_checkpoint_authority(receipt, packet, key)
+            challenge = b"a"*32
+            payload, signature = store.receipt_response(receipt, challenge, key)
+            verify = store.verify_receipt_response
+            self.assertEqual(verify(challenge, payload, signature, key, now=120), packet)
+            for nonce, data, mac, secret, now in (
+                (b"b"*32, payload, signature, key, 120),
+                (challenge, payload+b" ", signature, key, 120),
+                (challenge, payload, "0"*64, key, 120),
+                (challenge, payload, signature, b"y"*32, 120),
+                (challenge, payload, signature, key, 161),
+                (challenge, payload, signature, key, 99),
+            ):
+                with self.assertRaises(StateUnavailable):
+                    verify(nonce, data, mac, secret, now=now)
+            receipt.unlink()
+            with self.assertRaises(StateUnavailable):
+                store.receipt_response(receipt, challenge, key)
+            self.assertFalse(receipt.exists())
