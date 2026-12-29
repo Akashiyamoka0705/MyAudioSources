@@ -59,3 +59,55 @@ and production storage selection. P2-N7: full recovery qualification.
 P2-N8: availability-aware routing. P3-N5/N6: watchdog classification and
 credential renewal. No production provider activation until applicable gates
 pass. Do not log URLs, credentials, or private recording identifiers.
+
+
+## P2-N6.6.1–P2-N6.6.5 offline acceptance and repair
+
+| Code | Implemented offline | Production prerequisite |
+| --- | --- | --- |
+| P2-N6.6.1 | Exact record agreement, fail-closed routing | Authoritative independent latest state |
+| P2-N6.6.2 | Canonical HMAC-SHA256, 60-second freshness | Private key custody, independent freshness |
+| P2-N6.6.3 | Clock/boot guard; full records, evidence and recovery schedule digest; atomic guarded reservation; one concurrent winner | Trusted time acquisition and persisted/requalified boot anchor; single authorized supervisor |
+| P2-N6.6.4 | Separate SQLite latest-receipt primitive with explicit initialization, compare-and-set sequence, bounded authenticated packet codec | Physically independent durable authority, authenticated private transport, key provisioning, source rollback prevention, outage and restart verification |
+| P2-N6.6.5 | Deterministic offline acceptance, existing Instant provider domain and repair instructions | Native deployment and independent acceptance, no production enablement |
+
+The v2 checkpoint binds the validated lifecycle, evidence and recovery rows in a
+single read transaction. The guarded consumer requires an exact latest receipt,
+a fresh signed packet and a consistent clock sample. The write guard verifies
+the digest under the same SQLite write lock that consumes a reservation. A
+changed schedule invalidates the previous packet even without a record revision
+change. The older record-only helpers and low-level write primitives remain
+offline test/building blocks; do not expose them as production APIs.
+
+The separate receipt store must be explicitly provisioned with a signed sequence
+1; later publication requires the current receipt and exactly the next sequence.
+Missing, empty or invalid stores fail closed, not reinitialize. The packet codec
+accepts a bounded JSON array and verifies HMAC; it is not TLS, an endpoint, an
+authenticated network channel or key management. Test keys are synthetic only.
+Store and receipt in the same temporary directory during tests demonstrate
+transactional mechanics, not independent storage or rollback resistance. If
+both stores are rolled back or an authorized signer signs stale state at a new
+sequence, the primitive cannot independently detect that; the production
+authority must disallow this. Do not use caller-supplied time or latest receipts
+from a public request. Do not dispatch a recovery worker until authoritative
+receipt freshness and single-supervisor ownership are enforced; a new mutation
+invalidates the prior snapshot and must be independently published before use.
+
+### Instant repair decision table
+
+| Sanitized symptom | Offline action | Stop condition |
+| --- | --- | --- |
+| clock_untrusted | Run clock/boot fixture, compare trusted monotonic and UTC anchor | No recovery after reboot until time is requalified |
+| checkpoint_invalid / checkpoint_stale | Run wire, signature and latest receipt replay fixtures; check authorized key source and age | No accepting stale packets or changing freshness to hide failure |
+| checkpoint_conflict | Run schedule/evidence digest and competing-reservation fixtures; compare independently retained latest receipt | Preserve both stores; never sign arbitrary restored state |
+| authority_invalid / authority_unavailable / authority_conflict | Run receipt CAS, missing/empty authority and sequence tests | No automatic reset, rewrite or fallback to same-disk stale backup |
+| recovery_not_eligible | Run deadline, disabled-provider and single-use tests | No shortened delay, denied-access retry or qualification bypass |
+
+One-command focused regression:
+`python -m unittest discover -s tests -p test_provider_lifecycle_store.py -v`.
+Full repair domain: `python -m scripts.instant_repair_check provider`.
+Also run the full Catalog validation and Instant repair checks on the exact
+reviewed PR head; check post-merge status. For regressions revert only the
+affected reviewed commit, preserving all durable state and incident evidence.
+Production topology, trusted clock/key/transport and watchdog integration remain
+blocked on independent verification. No changes to routing or provider secrets.

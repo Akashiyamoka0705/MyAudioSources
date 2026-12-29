@@ -200,6 +200,11 @@ def schedule_recovery(path: Path, provider: str, expected_revision: int, not_bef
 
 
 def reserve_recovery(path: Path, provider: str, expected_revision: int, now: int) -> Record:
+    """Offline low-level primitive; production must use a guarded supervisor."""
+    return _reserve_recovery(path, provider, expected_revision, now)
+
+
+def _reserve_recovery(path, provider, expected_revision, now, *, _accept=None):
     """Atomically consume eligibility and enter recovering; no network calls."""
     if (provider not in PROVIDERS or type(expected_revision) is not int
             or expected_revision < 0 or type(now) is not int or not 0 <= now <= 253402300799):
@@ -207,6 +212,8 @@ def reserve_recovery(path: Path, provider: str, expected_revision: int, now: int
     try:
         with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=3)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            if _accept is not None:
+                _accept_snapshot(db, *_accept, now)
             current = _read(db)[provider]
             row = db.execute("SELECT generation,not_before,reserved FROM recovery WHERE provider=?", (provider,)).fetchone()
             if (current.revision != expected_revision or current.state != ProviderState.SUSPENDED
@@ -273,3 +280,249 @@ def validate_clock(previous_utc: int, previous_monotonic: int,
             or now_utc < previous_utc or now_monotonic < previous_monotonic
             or abs((now_utc - previous_utc) - (now_monotonic - previous_monotonic)) > 5):
         raise StateUnavailable("clock_untrusted")
+
+
+def accepted_routing(path: Path, trusted: dict[str, Record]) -> tuple[str, ...]:
+    """Offline acceptance boundary, not a production authorization service.
+
+    Caller must independently authenticate a fresh authoritative checkpoint.
+    Require exact agreement, including revisions; newer local state is not
+    automatically trusted. No provider is returned on storage failure.
+    """
+    from addon_server.provider_lifecycle import normal_routing_allowed
+    try:
+        records = read(path)
+        verify_checkpoint(records, trusted)
+        if records != trusted:
+            return ()
+        return tuple(p for p in PROVIDERS if normal_routing_allowed(records[p].state))
+    except (StateUnavailable, TypeError, AttributeError, KeyError):
+        return ()
+
+
+def checkpoint_mac(records: dict[str, Record], issued_at: int, key: bytes) -> str:
+    """Canonical HMAC for a trusted private authority, not a public endpoint."""
+    import hashlib
+    import hmac
+    import json
+    if (type(key) is not bytes or len(key) < 32 or type(issued_at) is not int
+            or issued_at < 0 or set(records) != set(PROVIDERS)):
+        raise StateUnavailable("checkpoint_invalid")
+    payload = ["myaudiosources-lifecycle-v1", issued_at,
+               [[p, records[p].state.value, records[p].revision,
+                 records[p].generation, records[p].reason] for p in PROVIDERS]]
+    if any(records[p].provider != p for p in PROVIDERS):
+        raise StateUnavailable("checkpoint_invalid")
+    return hmac.new(key, json.dumps(payload, separators=(",", ":"), ensure_ascii=True).encode(), hashlib.sha256).hexdigest()
+
+
+def authenticated_routing(path: Path, records: dict[str, Record], issued_at: int,
+                          signature: str, key: bytes, *, now: int) -> tuple[str, ...]:
+    """Offline verification; caller must establish trusted time and key custody.
+
+    Freshness limits replay exposure but cannot establish latest publication.
+    Production requires independent freshness/sequence authority.
+    """
+    import hmac
+    try:
+        if (type(now) is not int or type(issued_at) is not int
+                or not 0 <= now - issued_at <= 60
+                or type(signature) is not str or len(signature) != 64):
+            return ()
+        if not hmac.compare_digest(checkpoint_mac(records, issued_at, key), signature):
+            return ()
+        return accepted_routing(path, records)
+    except (StateUnavailable, TypeError, ValueError, AttributeError, KeyError):
+        return ()
+
+
+
+# P2-N6.6.3–4: offline, private authority contract. No network dispatch.
+@dataclass(frozen=True)
+class ClockSample:
+    utc: int
+    monotonic: int
+    boot_id: str
+
+
+def _checked_time(anchor: ClockSample, sample: ClockSample) -> int:
+    if (not isinstance(anchor, ClockSample) or not isinstance(sample, ClockSample)
+            or type(anchor.boot_id) is not str or not anchor.boot_id
+            or type(sample.boot_id) is not str or anchor.boot_id != sample.boot_id):
+        raise StateUnavailable("clock_untrusted")
+    validate_clock(anchor.utc, anchor.monotonic, sample.utc, sample.monotonic,
+                   same_boot=True)
+    return sample.utc
+
+
+def _snapshot_digest(db) -> str:
+    """Bind every validated row, not just the routing revision."""
+    import hashlib
+    import json
+    records = _read(db)
+    payload = [
+        [[p, records[p].state.value, records[p].revision,
+          records[p].generation, records[p].reason] for p in PROVIDERS],
+        db.execute("SELECT provider,cycle,incident,failures FROM evidence ORDER BY provider,cycle").fetchall(),
+        db.execute("SELECT provider,generation,not_before,reserved FROM recovery ORDER BY provider").fetchall(),
+    ]
+    return hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Checkpoint:
+    sequence: int
+    issued_at: int
+    digest: str
+    signature: str
+
+
+def _snapshot_mac(sequence, issued_at, digest, key):
+    import hashlib
+    import hmac
+    if (type(sequence) is not int or not 1 <= sequence <= 2**63 - 1
+            or type(issued_at) is not int or not 0 <= issued_at <= 253402300799
+            or type(digest) is not str or len(digest) != 64
+            or any(c not in "0123456789abcdef" for c in digest)
+            or type(key) is not bytes or len(key) < 32):
+        raise StateUnavailable("checkpoint_invalid")
+    message = f"myaudiosources-lifecycle-snapshot-v2:{sequence}:{issued_at}:{digest}"
+    return hmac.new(key, message.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def capture_checkpoint(path: Path, sequence: int, issued_at: int, key: bytes) -> Checkpoint:
+    """Trusted issuer only; capture a consistent read transaction."""
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN")
+            digest = _snapshot_digest(db)
+            return Checkpoint(sequence, issued_at, digest,
+                              _snapshot_mac(sequence, issued_at, digest, key))
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("storage_unavailable") from None
+
+
+def _verify_packet(packet: Checkpoint, key: bytes) -> None:
+    import hmac
+    if not isinstance(packet, Checkpoint) or type(packet.signature) is not str:
+        raise StateUnavailable("checkpoint_invalid")
+    expected = _snapshot_mac(packet.sequence, packet.issued_at, packet.digest, key)
+    if (len(packet.signature) != 64 or not packet.signature.isascii()
+            or not hmac.compare_digest(expected, packet.signature)):
+        raise StateUnavailable("checkpoint_invalid")
+
+
+def _accept_snapshot(db, packet, latest, key, now):
+    _verify_packet(packet, key)
+    if (not isinstance(latest, Checkpoint) or packet != latest
+            or not 0 <= now - packet.issued_at <= 60):
+        raise StateUnavailable("checkpoint_stale")
+    if _snapshot_digest(db) != packet.digest:
+        raise StateUnavailable("checkpoint_conflict")
+
+
+def guarded_routing(path: Path, packet: Checkpoint, latest: Checkpoint,
+                    key: bytes, anchor: ClockSample, sample: ClockSample) -> tuple[str, ...]:
+    """Offline consumer: latest must come from independent trusted authority."""
+    from addon_server.provider_lifecycle import normal_routing_allowed
+    try:
+        now = _checked_time(anchor, sample)
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN")
+            _accept_snapshot(db, packet, latest, key, now)
+            records = _read(db)
+            return tuple(p for p in PROVIDERS if normal_routing_allowed(records[p].state))
+    except (StateUnavailable, sqlite3.Error, OSError, ValueError, OverflowError, TypeError):
+        return ()
+
+
+def guarded_reserve_recovery(path: Path, provider: str, expected_revision: int,
+                             packet: Checkpoint, latest: Checkpoint, key: bytes,
+                             anchor: ClockSample, sample: ClockSample) -> Record:
+    """Verify full snapshot and consume eligibility under the same write lock.
+
+    Offline only, with a trusted single supervisor supplying current time and
+    latest independent receipt. No network request or automatic qualification.
+    """
+    now = _checked_time(anchor, sample)
+    return _reserve_recovery(path, provider, expected_revision, now,
+                            _accept=(packet, latest, key))
+
+
+def initialize_checkpoint_authority(path: Path, packet: Checkpoint, key: bytes) -> None:
+    """Explicit provisioning on independent trusted durable storage only."""
+    _verify_packet(packet, key)
+    if packet.sequence != 1:
+        raise StateUnavailable("authority_conflict")
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    os.close(fd)
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("CREATE TABLE receipt (slot INTEGER PRIMARY KEY CHECK(slot=1), sequence INTEGER NOT NULL, issued_at INTEGER NOT NULL, digest TEXT NOT NULL, signature TEXT NOT NULL)")
+        db.execute("INSERT INTO receipt VALUES (1,?,?,?,?)",
+                   (packet.sequence, packet.issued_at, packet.digest, packet.signature))
+        db.execute("PRAGMA user_version=1")
+
+
+def _latest_receipt(db, key):
+    if db.execute("PRAGMA user_version").fetchone() != (1,):
+        raise StateUnavailable("authority_invalid")
+    rows = db.execute("SELECT sequence,issued_at,digest,signature FROM receipt LIMIT 2").fetchall()
+    if len(rows) != 1:
+        raise StateUnavailable("authority_invalid")
+    packet = Checkpoint(*rows[0])
+    _verify_packet(packet, key)
+    return packet
+
+
+def publish_checkpoint(path: Path, packet: Checkpoint, previous: Checkpoint,
+                       key: bytes) -> None:
+    """Single trusted issuer only; atomic CAS, no silent reset or overwrite.
+
+    Separate store is a receipt primitive, not proof of physical independence.
+    Issuer must reject rollback of the source before signing a new sequence.
+    """
+    _verify_packet(packet, key)
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            current = _latest_receipt(db, key)
+            if (current != previous or packet.sequence != current.sequence + 1
+                    or packet.issued_at < current.issued_at):
+                raise StateUnavailable("authority_conflict")
+            db.execute("INSERT OR REPLACE INTO receipt VALUES (1,?,?,?,?)",
+                       (packet.sequence, packet.issued_at, packet.digest, packet.signature))
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("authority_unavailable") from None
+
+
+def latest_checkpoint(path: Path, key: bytes) -> Checkpoint:
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)) as db, db:
+            db.execute("BEGIN")
+            return _latest_receipt(db, key)
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
+        raise StateUnavailable("authority_unavailable") from None
+
+
+def encode_checkpoint(packet: Checkpoint) -> bytes:
+    """Fixed, credential-free wire format; authentication is separate."""
+    import json
+    return json.dumps([packet.sequence, packet.issued_at, packet.digest, packet.signature],
+                      separators=(",", ":")).encode("ascii")
+
+
+def decode_checkpoint(payload: bytes, key: bytes) -> Checkpoint:
+    """Bound and authenticate an untrusted wire message; no transport opened."""
+    import json
+    if type(payload) is not bytes or len(payload) > 512:
+        raise StateUnavailable("checkpoint_invalid")
+    try:
+        fields = json.loads(payload)
+        if type(fields) is not list or len(fields) != 4:
+            raise StateUnavailable("checkpoint_invalid")
+        packet = Checkpoint(*fields)
+        _verify_packet(packet, key)
+        return packet
+    except (ValueError, TypeError, UnicodeError, RecursionError):
+        raise StateUnavailable("checkpoint_invalid") from None
