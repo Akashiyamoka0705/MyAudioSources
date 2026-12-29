@@ -366,3 +366,12 @@ This pure helper is not wired to existing Unified or root routes. P2-N8.2
 and .3 must check fresh authority before each search/stream dispatch,
 including browse expansion and existing tokens; discovery remains independent.
 Run provider Instant checks. No production switch.
+
+
+P2-N8.2: Unified accepts an optional availability callback. None retains
+legacy production behavior; injected callback must be bounded, local and
+return fresh authenticated tuple on every dispatch. Exceptions and malformed
+decisions deny requests. Primary search and optional browse expansion check
+the gate; skipped configured providers count unavailable. No Han dispatch
+or production wiring. Stream/token checks and in-flight response races remain
+P2-N8.3/.4. Run provider Instant domain.
