@@ -685,5 +685,31 @@ def verify_receipt_response(challenge: bytes, payload: bytes, signature: str,
     return packet
 
 
+
+class ReceiptChallenge:
+    """Single-use, process-local challenge; no network or automatic retries."""
+    def __init__(self):
+        import secrets
+        import time
+        import threading
+        self.challenge = secrets.token_bytes(32)
+        self._started = time.monotonic_ns()
+        self._lock = threading.Lock()
+        self._used = False
+
+    def accept(self, payload: bytes, signature: str, key: bytes, *,
+               anchor: ClockSample, sample: ClockSample) -> Checkpoint:
+        import time
+        with self._lock:
+            if self._used:
+                raise StateUnavailable("authority_challenge_used")
+            self._used = True
+            elapsed = time.monotonic_ns() - self._started
+            if not 0 <= elapsed <= 5_000_000_000:
+                raise StateUnavailable("authority_challenge_expired")
+            now = _checked_time(anchor, sample)
+            return verify_receipt_response(self.challenge, payload, signature, key, now=now)
+
+
 if __name__ == "__main__":
     raise SystemExit(_preflight_main())

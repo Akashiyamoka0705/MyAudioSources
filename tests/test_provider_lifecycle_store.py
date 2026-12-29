@@ -526,3 +526,32 @@ class ReceiptChallengeTests(unittest.TestCase):
             with self.assertRaises(StateUnavailable):
                 store.receipt_response(receipt, challenge, key)
             self.assertFalse(receipt.exists())
+
+
+class SingleUseReceiptTests(unittest.TestCase):
+    def test_single_use_and_expiry(self):
+        from unittest.mock import patch
+        from addon_server import provider_lifecycle_store as store
+        with tempfile.TemporaryDirectory() as root:
+            state, receipt = Path(root)/"state.sqlite", Path(root)/"authority.sqlite"
+            key = b"x"*32
+            initialize(state)
+            packet = store.capture_checkpoint(state, 1, 100, key)
+            store.initialize_checkpoint_authority(receipt, packet, key)
+            sample = store.ClockSample(100, 10, "boot-a")
+            with patch("time.monotonic_ns", return_value=10**9):
+                challenge = store.ReceiptChallenge()
+                payload, mac = store.receipt_response(receipt, challenge.challenge, key)
+                self.assertEqual(challenge.accept(payload, mac, key, anchor=sample, sample=sample), packet)
+                with self.assertRaisesRegex(StateUnavailable, "authority_challenge_used"):
+                    challenge.accept(payload, mac, key, anchor=sample, sample=sample)
+                failed = store.ReceiptChallenge()
+                with self.assertRaises(StateUnavailable):
+                    failed.accept(payload, mac, key, anchor=sample, sample=sample)
+                with self.assertRaisesRegex(StateUnavailable, "authority_challenge_used"):
+                    failed.accept(payload, mac, key, anchor=sample, sample=sample)
+                expired = store.ReceiptChallenge()
+                data, sig = store.receipt_response(receipt, expired.challenge, key)
+            with patch("time.monotonic_ns", return_value=7*10**9):
+                with self.assertRaisesRegex(StateUnavailable, "authority_challenge_expired"):
+                    expired.accept(data, sig, key, anchor=sample, sample=sample)
