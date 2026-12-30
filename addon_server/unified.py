@@ -124,6 +124,11 @@ class Entry:
     discovery_quality:str=""
 
 
+class _AvailabilityDenied(HTTPException):
+    def __init__(self):
+        super().__init__(503, "Curated provider unavailable")
+
+
 class Unified:
     def __init__(self, known_search, known_stream, configured, media_verifier=verify_known_media, *, availability=None):
         self.known_search=known_search
@@ -166,15 +171,29 @@ class Unified:
 
     def _dispatch_allowed(self, position):
         # None preserves the existing production route until explicit activation.
-        # Injected authority must be a bounded local, fresh guarded decision.
         if self.availability is None:
             return position in ORDER
         from .provider_lifecycle import eligible_fallbacks
         try:
+            if position not in ORDER:
+                return False
+            configured={(p.provider,p.instance) for p in self.configured()}
             name = ".".join(position)
-            return name in eligible_fallbacks((name,), self.availability())
+            return position in configured and name in eligible_fallbacks((name,), self.availability())
         except Exception:
             return False
+
+    def _require_dispatch(self, position):
+        if self.availability is not None and not self._dispatch_allowed(position):
+            raise _AvailabilityDenied()
+
+    async def _guarded_call(self, position, call, *args, **kwargs):
+        # Check inside the dispatched coroutine, not just before scheduling it.
+        self._require_dispatch(position)
+        result=await call(*args,**kwargs)
+        # An in-flight response is not authority to continue after suspension.
+        self._require_dispatch(position)
+        return result
 
     async def _known(self, request, quality, atmos, after=None, deadline=None):
         try:
@@ -185,14 +204,11 @@ class Unified:
         start=ORDER.index(after)+1 if after in ORDER else 0
         for position in ORDER[start:]:
             if position not in configured: continue
-            if not self._dispatch_allowed(position):
-                unavailable+=1
-                continue
             provider,instance=position
             depth=60 if after is None and request.browse and request.browse_kind in {"artist","album"} else 30
             options={"candidate_limit":depth} if depth>30 else {}
             try:
-                payload=await asyncio.wait_for(self.known_search(q=request.query,title=request.title if not request.browse else "",
+                payload=await asyncio.wait_for(self._guarded_call(position,self.known_search,q=request.query,title=request.title if not request.browse else "",
                     artist=request.artist,quality=quality,atmos=atmos,provider=provider,instance=instance,**options),KNOWN_BUDGET)
                 rows=payload.get("tracks",[]) if isinstance(payload,dict) else []
                 eligible=[]
@@ -214,10 +230,9 @@ class Unified:
                     # One optional same-provider metadata lead for sparse browse.
                     if (after is None and request.browse and request.browse_kind in {"artist","album"}
                             and len(eligible)<20 and lead
-                            and self._dispatch_allowed(position)
                             and (deadline is None or deadline-asyncio.get_running_loop().time()>0.9)):
                         try:
-                            extra=await asyncio.wait_for(self.known_search(
+                            extra=await asyncio.wait_for(self._guarded_call(position,self.known_search,
                                 q=lead,title="",artist="",quality=quality,
                                 atmos=atmos,provider=provider,instance=instance,**options),timeout=0.75)
                             extra_rows=extra.get("tracks",[]) if isinstance(extra,dict) else []
@@ -229,6 +244,8 @@ class Unified:
                                 if not item.title or not item.artist or match_score(request,item)[0]<.78: continue
                                 seen_ids.add(ident)
                                 eligible.append((row,item,position))
+                        except _AvailabilityDenied:
+                            raise
                         except Exception:
                             pass
                     if request.browse and after is None:
@@ -238,6 +255,7 @@ class Unified:
                         eligible.sort(key=lambda entry: (-match_score(request,entry[1])[0],
                             _browse_norm(entry[1].title+' '+entry[1].artist) not in leads))
                         eligible=_deduplicate_recordings(eligible)
+                    self._require_dispatch(position)
                     return eligible,unavailable
             except (HTTPException,TimeoutError,ValueError,OSError):
                 unavailable+=1
@@ -265,7 +283,13 @@ class Unified:
             task.add_done_callback(lambda done: self._search_finished(key,done))
         # A timed-out client must not cancel a shared lookup. No completed
         # results or failures are cached here; metadata already has a TTL cache.
-        return await asyncio.shield(task)
+        result=await asyncio.shield(task)
+        # Shared search waiters may resume after the authority has changed.
+        if self.availability is not None:
+            for row in result.get("tracks",[]):
+                if row.get("sourceTier")=="known_provider":
+                    self._require_dispatch(tuple(row["source"].split(".")))
+        return result
 
     async def _search_bounded(self, context, request, quality, atmos):
         loop=asyncio.get_running_loop()
@@ -332,8 +356,14 @@ class Unified:
             raise HTTPException(503,"No qualified result; one or more sources unavailable")
         return {"tracks":[]}
 
-    async def _resolve_known(self, ident, quality, atmos, identity):
-        response=await asyncio.wait_for(self.known_stream(ident,quality=quality,atmos=atmos),STREAM_BUDGET)
+    async def _resolve_known(self, ident, quality, atmos, identity, *, position=None):
+        if self.availability is not None:
+            if (position not in ORDER or not isinstance(ident,str)
+                    or not ident.startswith(".".join(position)+".")
+                    or len(ident)<=len(".".join(position))+1):
+                raise _AvailabilityDenied()
+        response=await asyncio.wait_for(self._guarded_call(position,self.known_stream,
+            ident,quality=quality,atmos=atmos),STREAM_BUDGET)
         payload=json.loads(response.body) if hasattr(response,"body") else response
         if not isinstance(payload,dict):
             raise HTTPException(502,"Known provider returned an invalid stream")
@@ -344,7 +374,7 @@ class Unified:
         labels=" ".join(str(payload.get(k,"")) for k in ("audioQuality","quality","format","codec")).casefold()
         declared_lossless=("lossless" in labels or bool(re.search(r"\bflac\b|\balac\b",labels))) and not any(
             negative in labels for negative in ("lossy","not lossless","non-lossless","unknown lossless"))
-        evidence=await self.media_verifier(url,identity,payload)
+        evidence=await self._guarded_call(position,self.media_verifier,url,identity,payload)
         if evidence.get("status")=="rejected":
             raise HTTPException(502,"Provider media failed recording qualification")
         verified=evidence.get("status")=="header_verified"
@@ -387,7 +417,7 @@ class Unified:
         async with self.semaphore:
             try:
                 if entry.tier=="known_provider":
-                    return await self._resolve_known(entry.inner_id,quality,atmos,entry.identity)
+                    return await self._resolve_known(entry.inner_id,quality,atmos,entry.identity,position=entry.position)
                 if _atmos(atmos) or _mode(quality)=="other": raise HTTPException(502,"Discovery does not support selected quality")
                 payload=await asyncio.wait_for(discovery.discovery_stream(entry.inner_id),STREAM_BUDGET)
                 required=_mode(quality)
@@ -415,7 +445,7 @@ class Unified:
                         break
                     row, _, after = rows[0]
                     try:
-                        return await self._resolve_known(row["id"],quality,atmos,identity)
+                        return await self._resolve_known(row["id"],quality,atmos,identity,position=after)
                     except Exception:
                         continue
                 raise HTTPException(502,"Selected recording unavailable; no verified identity fallback") from None

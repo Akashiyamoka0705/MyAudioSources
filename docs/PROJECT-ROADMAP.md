@@ -66,7 +66,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N5 | Qualify Han Hi-Res and activate only after all gates | Approved priority; blocked on eligibility and durable quota |
 | P2-N6 | Persistent provider suspension management | Offline foundation merged PR137–147; production gates blocked |
 | P2-N7 | Automatic provider recovery qualification | Offline acceptance merged PR148–156; production blocked |
-| P2-N8 | Provider availability-aware fallback routing | Offline policy development |
+| P2-N8 | Provider availability-aware fallback routing | Offline implementation; production blocked |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | Pending |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | Partial |
@@ -121,7 +121,7 @@ restart tests. P2-N7 status:
 | P2-N7.5 | Persistent backoff first increment PR152 merged 889d6c62e07e139db6c0929c6f28bae7c60c2d47; exact-head 52571879766 / 52571879773 passed; post-merge pending |
 | P2-N7.5.1 | Next: prevent legacy scheduling bypass; interrupted reservation handling |
 | P2-N7.6 | Pending offline integration acceptance and Instant repair review |
-| P2-N8 | Pending availability-aware routing, no production activation |
+| P2-N8 | Offline implementation and regression acceptance; no production activation |
 | P3-N5 / P3-N6 | Pending watchdog incident and credential integration |
 
 Schema v5 is preproduction only; v4 fails closed, no automatic reset/migration.
@@ -158,4 +158,16 @@ acceptance. No production switch until P2-N6.7 and Han-specific gates.
 P2-N8.1 PR157 merged af739012a5cb8cfd17bcc6cb68639a7e4d066a11;
 exact-head Catalog 52574551785 and Instant 52574552250 passed.
 PR156 post-merge 52574402046 / 52574402245 passed.
-P2-N8.2 opt-in unified search dispatch gate acceptance pending.
+P2-N8.2–P2-N8.5 — opt-in Unified acceptance (PR #158):
+| Code | Offline result | Production |
+| --- | --- | --- |
+| P2-N8.2 | Fresh configured/accepted search and browse dispatch | Not wired |
+| P2-N8.3 | Old token, scoped resolver, fallback and verifier gating | Not wired |
+| P2-N8.4 | In-flight result rejection, shared waiter recheck, authority and configuration failures | Not wired |
+| P2-N8.5 | Provider Instant regression domain (116 local tests); offline gateway smoke | Exact-head CI and post-merge checks tracked in PR #158 |
+
+P2-N8.2 original head Catalog 52575137857 and Instant 52575137830 passed;
+PR157 post-merge Catalog 52574985823 and Instant 52574985926 passed.
+No production provider activation. Remaining P2-N6.7 topology/authentication,
+P2-N5 Han eligibility/quota, root route scope and real-device gates remain open.
+Next offline priority after exact-head acceptance: P3-N5, then P3-N6.

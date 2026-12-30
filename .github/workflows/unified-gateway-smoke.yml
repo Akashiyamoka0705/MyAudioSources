@@ -1,11 +1,12 @@
-name: Unified discovery-first live smoke
+name: Unified discovery-first offline smoke
 on:
   push:
     branches: [main]
     paths:
       - addon_server/unified.py
       - addon_server/app.py
-      - scripts/unified_gateway_smoke.py
+      - addon_server/provider_lifecycle.py
+      - tests/test_unified_gateway.py
       - .github/workflows/unified-gateway-smoke.yml
   workflow_dispatch:
 permissions:
@@ -23,5 +24,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install httpx==0.28.1
-      - run: python -m scripts.unified_gateway_smoke
+      - run: pip install -r addon_server/requirements.txt
+      - name: Offline gateway acceptance (no provider or media requests)
+        run: python -m unittest discover -s tests -p test_unified_gateway.py -v
