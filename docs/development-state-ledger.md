@@ -275,3 +275,15 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
    official credential evidence and independent durable authority remain gated.
 4. P1-N1/#6 and P2-N5/Han: broader scoped authorized discovery and native
    device acceptance/eligibility remain separate production gates.
+
+### P3-N2 checkpoint — 2026-12-31 PHT
+
+- P3-N2.1: seven active audit files observed; latest partial report remains
+  unchanged, no archive-index found. Historical audit evidence incomplete.
+- P3-N2.2: PR #165 adds offline archive-readiness hints and three focused
+  regressions. Initial Catalog run 52789969137 passed; Instant path triggers
+  were absent and are now included in the PR. Final exact-head/post-merge
+  acceptance pending. See watchdog lifecycle specialist guide.
+- P3-N2.3/.4: real complete audit, issue handoff, verified report-specific
+  archive receipt/readback and retirement remain blocked. Do not promote
+  partial evidence or delete reports. P3-N3/P3-N4 remain separate.

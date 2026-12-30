@@ -11,6 +11,8 @@ on:
     paths:
       - ".github/workflows/instant-repair-check.yml"
       - "scripts/instant_repair_check.py"
+      - "scripts/watchdog_report.py"
+      - "tests/test_watchdog_report_v2.py"
       - "scripts/watchdog_provider_incidents.py"
       - "tests/test_watchdog_provider_incidents.py"
       - "scripts/watchdog_credential_expiry.py"
@@ -47,6 +49,8 @@ on:
     paths:
       - ".github/workflows/instant-repair-check.yml"
       - "scripts/instant_repair_check.py"
+      - "scripts/watchdog_report.py"
+      - "tests/test_watchdog_report_v2.py"
       - "scripts/watchdog_provider_incidents.py"
       - "tests/test_watchdog_provider_incidents.py"
       - "scripts/watchdog_credential_expiry.py"
