@@ -69,7 +69,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N8 | Provider availability-aware fallback routing | Offline .1–.5 merged PR157–158; production blocked |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 offline merged PR165; .3/.4 blocked |
-| P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | Partial |
+| P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1 offline verified PR167; live acceptance pending |
 | P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
 | P3-N6 | Credential expiry detection and authorized renewal handling | Offline .1–.2 merged PR163; .3 collection/renewal gated |
@@ -226,6 +226,9 @@ Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
   of a duplicate historical attempt is asserted.
 - Offline patch: exact paginated open-issue title matching, bot-authored
   run/attempt markers in body/comments, ambiguous/read-error stop. Failing
-  before and 11/11 focused tests passing after (six new). CI and independent
-  real-event acceptance pending. Existing retry policy and scoped fixture
+  before and 11/11 focused tests passing after (six new). PR #167 merged at
+  `84eb20e4048f013833c47ece0d06452d6e52693e`. Exact-head Catalog 52792124960
+  and Instant 52792124851 passed; post-merge Catalog 52792300177 and Instant
+  52792300127 passed. Independent real-event acceptance pending. Existing retry
+  policy and scoped fixture
   handoff unchanged. See watchdog lifecycle guide. No live probe or issue closure.
