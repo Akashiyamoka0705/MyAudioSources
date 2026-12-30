@@ -184,8 +184,44 @@ def provider_cadence(rows, start, end, grace_minutes):
         delivery = "interarrival_gaps_observed"
     else:
         delivery = "no_interarrival_gap_observed"
+    # Only first-attempt successful scheduled runs with valid completion
+    # timestamps establish freshness. A retry can update an old run record.
+    success_times = []
+    start_delays = []
+    for row, created in zip(scheduled, dates):
+        if row.get("run_attempt") != 1:
+            continue
+        try:
+            started = timestamp(row["run_started_at"])
+            if created <= started <= end:
+                start_delays.append(int((started-created).total_seconds()))
+        except (KeyError, TypeError, ValueError):
+            pass
+        if row.get("status") == "completed" and row.get("conclusion") == "success":
+            try:
+                completed = timestamp(row["updated_at"])
+                if created <= completed <= end:
+                    success_times.append(completed)
+            except (KeyError, TypeError, ValueError):
+                pass
+    success_age = int((end-max(success_times)).total_seconds()) if success_times else None
+    freshness = ("unverified" if success_age is None else
+                 "stale" if success_age > threshold else "fresh")
+    # Advisory only: never infer provider availability from schedule delivery.
+    actions = []
+    if freshness != "fresh":
+        actions.append("review_monitoring_freshness")
+    if delivery != "no_interarrival_gap_observed":
+        actions.append("review_schedule_delivery")
+    if any(r.get("conclusion") in FAILURES for r in scheduled):
+        actions.append("inspect_failed_run")
     # Boundary intervals are censored; do not treat them as interarrival gaps.
     return {"deliveryState": delivery,
+            "successfulCheckFreshness": freshness,
+            "lastSuccessfulCheckAgeSeconds": success_age,
+            "firstAttemptStartDelaySamples": len(start_delays),
+            "maxFirstAttemptStartDelaySeconds": max(start_delays, default=None),
+            "monitoringActions": actions,
             "scheduledRunCount": len(scheduled),
             "nonScheduledRunCount": len(rows) - len(scheduled),
             "scheduledStatusCounts": dict(sorted(status_counts.items())),
@@ -243,6 +279,8 @@ def build(fetch, read_schedules, end):
                     provider_health_cadence["expectedTicks"] = expected
                     provider_health_cadence["maturedTicks"] = matured
                     provider_health_cadence["provisionalMaturedRunDeficit"] = max(0, matured - len(scheduled))
+                    if matured > len(scheduled):
+                        provider_health_cadence["monitoringActions"].append("review_schedule_deficit")
             except Exception:
                 pass
             observed = len(scheduled)

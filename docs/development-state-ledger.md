@@ -322,3 +322,5 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
 - Broader change-triggered offline CI only; no new schedule or live probes,
   no production/routing/credential change, no issue closure. See runbook and
   watchdog lifecycle guide; rollback via isolated reviewed revert.
+
+- P3-N1.2–P3-N1.4: proposed additive collector telemetry and regression tests; CI and real audit acceptance pending. P3-N1.1 historical evidence in #5; P3-N1.5 remains pending.

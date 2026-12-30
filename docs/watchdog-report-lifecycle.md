@@ -223,3 +223,7 @@ path coverage drift and missing watchdog module selection. Focused check:
 Verify both exact-head and post-merge CI; revert the isolated change if checks
 regress. No changes to actual repair authority, retry limits, archive rules,
 provider routing or issue state. Real-event acceptance remains separate.
+
+### Monitoring freshness advisory
+
+Use `providerHealthCadence.successfulCheckFreshness` separately from deliveryState. Only first-attempt successful scheduled records with bounded updated_at establish freshness (completion proxy, not a probe timestamp). Start-delay samples measure created_at to run_started_at, not cron delivery or actual runner allocation. Missing samples are unknown. `monitoringActions` recommends reviewing freshness, delivery, deficit or actual failed runs; incomplete inventory suppresses cadence evidence. Update issue #5 for delivery gaps, inspect actual failed jobs separately. Never suspend providers, retry probes, renew credentials or change cron from these advisory fields alone. Re-run `python -m scripts.instant_repair_check watchdog` after edits.

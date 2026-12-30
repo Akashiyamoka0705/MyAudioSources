@@ -115,3 +115,39 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(info["deliveryState"], "stale_latest_run")
         self.assertEqual(info["scheduledConclusionCounts"], {"success": 1})
         self.assertEqual(info["lastToEndSeconds"], 3600)
+
+    def test_fresh_attempt_does_not_hide_stale_success(self):
+        rows = [
+            {"id": 1, "event": "schedule", "status": "completed", "conclusion": "success",
+             "run_attempt": 1, "created_at": "2026-12-22T13:00:00Z",
+             "run_started_at": "2026-12-22T13:00:10Z", "updated_at": "2026-12-22T13:00:20Z"},
+            {"id": 2, "event": "schedule", "status": "completed", "conclusion": "failure",
+             "run_attempt": 1, "created_at": "2026-12-22T13:55:00Z",
+             "run_started_at": "2026-12-22T13:56:00Z", "updated_at": "2026-12-22T13:57:00Z"},
+        ]
+        info = provider_cadence(rows, END-timedelta(hours=24), END, 30)
+        self.assertEqual(info["successfulCheckFreshness"], "stale")
+        self.assertEqual(info["lastSuccessfulCheckAgeSeconds"], 3580)
+        self.assertEqual(info["firstAttemptStartDelaySamples"], 2)
+        self.assertEqual(info["maxFirstAttemptStartDelaySeconds"], 60)
+        self.assertIn("inspect_failed_run", info["monitoringActions"])
+
+    def test_retry_and_future_completion_do_not_establish_freshness(self):
+        row = {"id": 1, "event": "schedule", "status": "completed", "conclusion": "success",
+               "run_attempt": 2, "created_at": "2026-12-22T13:55:00Z",
+               "updated_at": "2026-12-22T13:59:00Z"}
+        for candidate in (row, dict(row, run_attempt=1, updated_at="2026-12-22T14:01:00Z")):
+            info = provider_cadence([candidate], END-timedelta(hours=24), END, 30)
+            self.assertEqual(info["successfulCheckFreshness"], "unverified")
+            self.assertIsNone(info["lastSuccessfulCheckAgeSeconds"])
+            self.assertIn("review_monitoring_freshness", info["monitoringActions"])
+
+    def test_fresh_success_and_invalid_start_timestamp(self):
+        row = {"id": 1, "event": "schedule", "status": "completed", "conclusion": "success",
+               "run_attempt": 1, "created_at": "2026-12-22T13:55:00Z",
+               "run_started_at": "invalid", "updated_at": "2026-12-22T13:59:00Z"}
+        info = provider_cadence([row], END-timedelta(hours=24), END, 30)
+        self.assertEqual(info["successfulCheckFreshness"], "fresh")
+        self.assertEqual(info["lastSuccessfulCheckAgeSeconds"], 60)
+        self.assertIsNone(info["maxFirstAttemptStartDelaySeconds"])
+        self.assertEqual(info["monitoringActions"], [])
