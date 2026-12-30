@@ -49,6 +49,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           WORKFLOW_NAME: ${{ github.event.workflow.name }}
           BRANCH_NAME: ${{ github.event.workflow_run.head_branch }}
@@ -56,9 +57,13 @@ jobs:
           ACTOR: ${{ github.event.workflow_run.actor.login }}
         run: |
           set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$RUN_ATTEMPT" =~ ^([2-9]|[1-9][0-9]+)$ && "$COMMIT_SHA" =~ ^[a-f0-9]{40}$ ]]
+          marker="Persistent failure: $RUN_ID / attempt $RUN_ATTEMPT"
           title="[OpenAI intervention needed] ${WORKFLOW_NAME} failed after automatic retry"
           body=$(cat <<EOF
           ## Persistent GitHub Actions failure
+
+          $marker
 
           The workflow failed again after GitHub's one automatic retry of failed jobs.
 
@@ -67,7 +72,7 @@ jobs:
           - **Branch:** ${BRANCH_NAME}
           - **Commit:** ${COMMIT_SHA}
           - **Triggered by:** ${ACTOR}
-          - **Run attempt:** ${{ github.event.workflow_run.run_attempt }}
+          - **Run attempt:** ${RUN_ATTEMPT}
 
           ### Requested response
           Please inspect the failed job and logs, identify whether this is a code/configuration issue or an external dependency/credential issue, and propose a minimal fix.
@@ -81,8 +86,22 @@ jobs:
           This issue is the escalation signal for the connected ChatGPT project audit to investigate promptly.
           EOF
           )
-          existing=$(gh issue list --repo "${GH_REPO}" --state open --search "in:title ${title}" --json number --jq '.[0].number // empty')
+          # Use actual open issues, not fuzzy title search or indexed results.
+          existing=$(gh api --paginate "repos/$GH_REPO/issues?state=open&per_page=100" |
+            jq -r --arg title "$title" '.[] | select(has("pull_request") | not) | select(.title == $title) | .number')
           if [ -n "$existing" ]; then
+            if ! [[ "$existing" =~ ^[0-9]+$ ]]; then
+              echo "::error::Ambiguous persistent failure issues; manual reconciliation required."
+              exit 1
+            fi
+            original=$(gh api "repos/$GH_REPO/issues/$existing" |
+              jq -er --arg title "$title" 'select(.state == "open" and .title == $title) | if .user.login == "github-actions[bot]" then (.body // "") else "" end')
+            comments=$(gh api --paginate "repos/$GH_REPO/issues/$existing/comments?per_page=100" |
+              jq -r '.[] | select(.user.login == "github-actions[bot]") | .body // ""')
+            if grep -Fx -- "$marker" <<< "$original"$'\n'"$comments" >/dev/null; then
+              echo "Existing persistent failure handoff found."
+              exit 0
+            fi
             gh issue comment "$existing" --repo "${GH_REPO}" --body "$body"
           else
             gh issue create --repo "${GH_REPO}" --title "$title" --body "$body"

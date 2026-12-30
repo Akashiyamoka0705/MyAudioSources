@@ -185,3 +185,21 @@ include the report validator and its v2 tests. Rollback via isolated revert;
 preserve active reports and any verified receipts. No archive eligibility,
 Drive operation, automated retirement or runtime/provider change is made here.
 P3-N2.3/.4 require actual complete evidence and independent archive/readback.
+
+## P3-N3.1 — generic persistent failure replay safety
+
+For generic failures after the existing retry limit, match the exact open issue
+title via paginated issue inventory (exclude pull requests). Validate run ID,
+attempt and SHA. A bot-authored exact `Persistent failure: <run> / attempt
+<attempt>` line in the existing issue body or comments identifies replay of
+the same handoff. Different attempts remain visible; non-bot or substring
+markers do not suppress them. Multiple matching issues, changed/closed issue,
+or unreadable evidence fail the recovery job for manual reconciliation.
+This does not deduplicate historical unmarked entries, guarantee cross-run
+atomicity, or alter the one-retry policy or scoped fixture handoff.
+
+Focused test: `python -m unittest discover -s tests -p test_scoped_fixture_escalation.py -v`.
+Run the Instant watchdog domain and full Catalog CI on reviewed head and
+verify post-merge. Roll back via reviewed revert; retain existing issues and
+reports. Real-event evidence is separate: verify the recovery job, exact
+run/attempt marker and open issue without deliberately triggering a failure.
