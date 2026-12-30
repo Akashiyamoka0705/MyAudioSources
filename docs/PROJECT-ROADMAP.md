@@ -67,7 +67,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N6 | Persistent provider suspension management | Offline foundation merged PR137–147; production gates blocked |
 | P2-N7 | Automatic provider recovery qualification | Offline acceptance merged PR148–156; production blocked |
 | P2-N8 | Provider availability-aware fallback routing | Offline .1–.5 merged PR157–158; production blocked |
-| P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
+| P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | .1 evidence; .2–.4 verified PR171; .5 pending |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 offline merged PR165; .3/.4 blocked |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1–.2 offline verified PR167/169; .3 live acceptance pending |
 | P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
@@ -255,9 +255,11 @@ Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
 | Code | Scope | Status |
 |---|---|---|
 | P3-N1.1 | Collect schedule delivery evidence (#5) | Historical evidence collected |
-| P3-N1.2 | Observed run-start delay evidence | Proposed implementation; CI pending |
-| P3-N1.3 | Successful scheduled check freshness | Proposed implementation; CI pending |
-| P3-N1.4 | Advisory monitoring actions | Proposed implementation; CI pending |
+| P3-N1.2 | Observed run-start delay evidence | Offline verified (PR #171) |
+| P3-N1.3 | Successful scheduled check freshness | Offline verified (PR #171) |
+| P3-N1.4 | Advisory monitoring actions | Offline verified (PR #171) |
 | P3-N1.5 | Consecutive real audits and corrective acceptance | Pending |
 
 No cron change or provider state mutation; root cause unconfirmed.
+
+- PR #171 merged at `fe94aa3db3282ea39a7f9c42b5e42631d63340c0`. Exact-head Instant 52797000876 and Catalog 52797000912 passed; post-merge Instant 52813160743, Catalog 52813160802 and evidence collector 52813160871 passed. The push-triggered collector (not a scheduled audit) observed 27 successful scheduled runs, 94 matured ticks, provisional deficit 67, 26 gaps above 30 minutes, freshness 780 seconds (completion proxy), and 26 first-attempt start-delay samples (maximum 0 seconds). It advised schedule delivery and deficit review. Issue #5 remains open; no proven scheduler cause or consecutive scheduled acceptance. No new provider probe, retry, schedule or routing change.
