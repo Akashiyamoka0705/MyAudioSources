@@ -61,3 +61,37 @@ Copy `reports/manual-rechord-playback-template.json`, fill in the observed value
 ## Current next action
 
 The existing evidence covers one successful Serein alternate track only. Complete the five-track matrix on the same ReChord device before changing production provider order or marking Serein broadly qualified.
+
+
+## P4-N1–P4-N4 personal acceptance checklist
+
+Use the existing v1 report template unchanged for each provider/client session.
+Record the following additional session observations in a separate redacted
+companion note, linked by test date and nonsecret session label. All begin
+not_run. Do not treat a missing observation as a pass.
+
+| Code | Check | Acceptance evidence |
+| --- | --- | --- |
+| P4-N1 | Preflight | Actual client/device versions, network type, deployed revision if verified, selected route, authorized source scope; otherwise explicitly unknown |
+| P4-N2 | Independent discovery | Correct recording and version, independently corroborated route provenance, audible playback, at least 60 seconds where duration permits, forward/back seek resumes audio |
+| P4-N2 | Quality upgrade | Same recording, baseline and requested quality, actual playback-reported codec/rate/depth before and after; no upgrade claim from metadata alone |
+| P4-N3 | Transitions | Expected next/previous recording, no stale stream or stuck player |
+| P4-N3 | Fallback | Naturally occurring eligible fallback, observed source and correct recording; if no event occurs mark not_run, do not induce production outages |
+| P4-N3 | Recovery | Authorized recovery already qualified by lifecycle gates, observed playback and correct priority; otherwise blocked |
+| P4-N4 | Personal release | Operator explicitly accepts tested scope, limitations and outstanding issues; no implied public release |
+
+For independent discovery use an eligible recording with verified access rights
+and route evidence; controlled silence and scoped external transport fixtures
+do not alone qualify general discovery. For curated sessions use the existing
+five-track/three-album matrix and repeat-session gate. Keep each route and
+provider separate. Unknown provenance means independent acceptance is unverified
+even when audio plays. If a short recording is under 60 seconds, record actual
+duration and full playback separately; do not count it as a 60-second sample.
+
+Record each step as pass, fail, not_run or blocked, with reason and sanitized
+evidence. Stop on access denial, wrong recording, unexpected charge/quota,
+or exposed credentials; do not retry to bypass restrictions. Do not enable
+Han, change provider order, disable a healthy provider, or rotate credentials
+for this checklist. Report a failure through the current Instant repair
+runbook and existing issue, with exact revision where known. No device test
+is automated by this document. P4-N2–P4-N4 require operator participation.
