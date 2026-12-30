@@ -151,3 +151,28 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(info["lastSuccessfulCheckAgeSeconds"], 60)
         self.assertIsNone(info["maxFirstAttemptStartDelaySeconds"])
         self.assertEqual(info["monitoringActions"], [])
+
+    def test_malformed_attempts_cannot_establish_first_attempt_evidence(self):
+        base = {"id": 1, "event": "schedule", "status": "completed", "conclusion": "success",
+                "created_at": "2026-12-22T13:55:00Z",
+                "run_started_at": "2026-12-22T13:55:10Z", "updated_at": "2026-12-22T13:59:00Z"}
+        for attempt in (True, 1.0, "1", None, 0, -1):
+            with self.subTest(attempt=attempt):
+                info = provider_cadence([dict(base, run_attempt=attempt)], END-timedelta(hours=24), END, 30)
+                self.assertEqual(info["unknownAttemptCount"], 1)
+                self.assertEqual(info["successfulCheckFreshness"], "unverified")
+                self.assertEqual(info["firstAttemptStartDelaySamples"], 0)
+                self.assertEqual(info["firstAttemptCompletedSpanSamples"], 0)
+        valid = provider_cadence([dict(base, run_attempt=1)], END-timedelta(hours=24), END, 30)
+        self.assertEqual(valid["successfulCheckFreshness"], "fresh")
+        self.assertEqual(valid["firstAttemptStartDelaySamples"], 1)
+        self.assertEqual(valid["firstAttemptCompletedSpanSamples"], 1)
+
+    def test_future_completion_excluded_from_span_evidence(self):
+        row = {"id": 1, "event": "schedule", "status": "completed", "conclusion": "success",
+               "run_attempt": 1, "created_at": "2026-12-22T13:55:00Z",
+               "updated_at": "2026-12-22T14:01:00Z"}
+        info = provider_cadence([row], END-timedelta(hours=24), END, 30)
+        self.assertEqual(info["firstAttemptCompletedSpanSamples"], 0)
+        self.assertIsNone(info["maxFirstAttemptCreatedToUpdatedSeconds"])
+        self.assertEqual(info["successfulCheckFreshness"], "unverified")
