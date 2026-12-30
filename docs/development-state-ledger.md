@@ -249,6 +249,8 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
 
 ### 2026-12-30 — P3-N5 checkpoint
 
-- P3-N5.1 merged in PR #159 (`1eea22fd4b127cfaa42a3ddc7acc302cf7fc2f14`); exact-head Catalog 52650817204 and Instant 52650817205 passed. Post-merge verification pending.
-- P3-N5.2 proposed: suspension-aware advisory decisions, always visible, no automatic retry, strict scope gate. Offline tests in `python -m scripts.instant_repair_check watchdog`; CI pending.
-- P3-N5.3–P3-N5.5 and P3-N6 pending. No production authority, escalation suppression, or provider activation.
+- P3-N5.1 merged in PR #159 (`1eea22fd4b127cfaa42a3ddc7acc302cf7fc2f14`); exact-head Catalog 52650817204 and Instant 52650817205; post-merge 52652093317/52652093222 passed.
+- P3-N5.2 merged in PR #160 (`e510333c82b44e3aadf9c9499693df006f3bc322`); exact-head Catalog 52652507490 and Instant 52652507463; post-merge 52786679459/52786679652 passed. Advisory decisions only.
+- P3-N5.3 PR #161: canonical generation/episode/provider/incident identity, verified-scope deduplication recommendations, no receipt creation or suppression. Eight malformed-key cases reproduced before correction; all nine focused tests pass after correction. Full exact-head and post-merge CI tracked on PR.
+- P3-N5.4: sanitized advisory report contract; P3-N5.5: offline acceptance and documented integration gates; P3-N6: credential expiry evidence and authorized renewal handling. Pending. No production authority or activation.
+- Watchdog #132 and #133 closed as completed after all six original run attempts and corrected fixture diffs verified (#131 and #139). Exact and post-merge CI evidence in issue comments. #5 cadence, #6 independent discovery and #92 Muzo remain open. No deployment or device test.

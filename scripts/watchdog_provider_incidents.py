@@ -66,14 +66,31 @@ def incident_key(provider, generation, episode, incident):
     return f"provider-incident-v1:{provider}:{generation}:{episode}:{incident.value}"
 
 
+def valid_incident_key(key):
+    """Accept only canonical, bounded incident identities."""
+    if type(key) is not str or len(key) > 128:
+        return False
+    parts = key.split(":")
+    if len(parts) != 5 or parts[0] != "provider-incident-v1":
+        return False
+    _, provider, generation, episode, kind = parts
+    for number in (generation, episode):
+        if not number or len(number) > 19 or not number.isascii() or not number.isdecimal():
+            return False
+    try:
+        incident = Incident(kind)
+    except ValueError:
+        return False
+    return key == incident_key(provider, int(generation), int(episode), incident)
+
+
 def escalation_disposition(key, recorded_keys, *, scope_verified=False):
     """Advisory deduplication against trusted durable escalation receipts.
 
     No receipt is created here. Unknown scope or unavailable receipts must
     never be interpreted as a confirmed duplicate.
     """
-    if (scope_verified is not True or not isinstance(key, str)
-            or not key.startswith("provider-incident-v1:")
+    if (scope_verified is not True or not valid_incident_key(key)
             or not isinstance(recorded_keys, (set, frozenset))):
         return "evidence_review"
     return "existing_incident" if key in recorded_keys else "new_incident_review"

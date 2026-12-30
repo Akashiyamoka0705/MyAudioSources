@@ -79,3 +79,21 @@ class WatchdogIncidentTests(unittest.TestCase):
         self.assertEqual(escalation_disposition(key, None, scope_verified=True),
                          "evidence_review")
         self.assertEqual(escalation_disposition(key, {key}), "evidence_review")
+
+    def test_dedup_rejects_noncanonical_keys(self):
+        for key in (
+            "provider-incident-v1:",
+            "provider-incident-v1:muzo.primary:01:2:upstream_failure",
+            "provider-incident-v1:muzo.primary:-1:2:upstream_failure",
+            "provider-incident-v1:muzo.primary:1:2:healthy",
+            "provider-incident-v1:unknown.primary:1:2:upstream_failure",
+            "provider-incident-v1:muzo.primary:1:2:private-url",
+            "provider-incident-v1:muzo.primary:9223372036854775808:2:upstream_failure",
+            "provider-incident-v1:muzo.primary:1:2:upstream_failure\n",
+        ):
+            with self.subTest(key=key):
+                self.assertEqual(escalation_disposition(key, {key}, scope_verified=True),
+                                 "evidence_review")
+        edge = incident_key("muzo.primary", 2**63 - 1, 0, I.UPSTREAM_FAILURE)
+        self.assertEqual(escalation_disposition(edge, {edge}, scope_verified=True),
+                         "existing_incident")
