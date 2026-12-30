@@ -54,3 +54,33 @@ class DetailedReportTests(unittest.TestCase):
         row["expected"], row["missed"] = 2, 3
         with self.assertRaises(ValueError):
             report_bytes(record)
+
+
+    def test_archive_readiness_flags_structural_only_complete(self):
+        from scripts.watchdog_report import archive_readiness_reasons
+        self.assertEqual(archive_readiness_reasons(detailed()), (
+            "finding_success_unsubstantiated", "stage_evidence_review",
+            "workflow_history_unknown"))
+
+    def test_archive_readiness_preserves_partial_and_handoff(self):
+        from scripts.watchdog_report import archive_readiness_reasons
+        record = detailed()
+        record["completeness"] = "partial"
+        record["findings"][0]["state"] = "failed"
+        reasons = archive_readiness_reasons(record)
+        self.assertIn("partial_audit", reasons)
+        self.assertIn("issue_handoff_missing", reasons)
+
+    def test_archive_readiness_allows_documented_failure_for_review(self):
+        from scripts.watchdog_report import archive_readiness_reasons
+        record = detailed()
+        for row in record["checkpoint"]["workflowLedger"]:
+            row["newRuns"] = 0
+        for stage in record["checkpoint"]["discoveryStages"]:
+            stage.update(state="passed", attempted=1, passed=1, failed=0,
+                         runIds=[123], reason="none")
+        for item in record["findings"]:
+            item["runIds"] = [123]
+        record["findings"][0].update(state="failed", reason="internal_test",
+                                     issueNumbers=[6], action="transferred")
+        self.assertEqual(archive_readiness_reasons(record), ())

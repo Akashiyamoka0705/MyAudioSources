@@ -166,3 +166,22 @@ official evidence with matching generation and trusted time can confirm expiry.
 Access errors alone remain configuration/evidence review. Always keep findings
 visible; no credentials are read, rotated or logged and no retry or activation
 is performed. Authorized collection, renewal and qualification remain gated.
+
+## P3-N2.2 — offline archive readiness review
+
+`archive_readiness_reasons(report)` lists bounded review hints for partial
+audits, legacy schema, unknown workflow history, missing stage/finding
+telemetry, unsupported success claims and missing issue references. A valid
+schema-v2 document can still have inadequate evidence. An empty hint list
+does not authenticate the evidence, verify issue handoff, or authorize upload
+or retirement. A documented failure may be fully investigated; do not turn
+unknown telemetry into success. Event-only workflows may have null schedule
+counts. Preserve historical reports unchanged.
+
+Focused check: `python -m unittest discover -s tests -p test_watchdog_report_v2.py -v`.
+Run `python -m scripts.instant_repair_check watchdog` and Catalog CI on the
+exact reviewed head, then verify post-merge checks. Both push and PR paths
+include the report validator and its v2 tests. Rollback via isolated revert;
+preserve active reports and any verified receipts. No archive eligibility,
+Drive operation, automated retirement or runtime/provider change is made here.
+P3-N2.3/.4 require actual complete evidence and independent archive/readback.
