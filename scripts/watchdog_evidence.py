@@ -146,6 +146,11 @@ def schedules(path):
     return data
 
 
+def first_attempt(row):
+    attempt = row.get("run_attempt")
+    return type(attempt) is int and attempt == 1
+
+
 def provider_cadence(rows, start, end, grace_minutes):
     """Bounded observed-run evidence, not a mapping to individual cron ticks."""
     scheduled = sorted((r for r in rows if r.get("event") == "schedule"),
@@ -162,11 +167,11 @@ def provider_cadence(rows, start, end, grace_minutes):
                              "toRunId": row["id"],
                              "fromAt": scheduled[index-1]["created_at"],
                              "toAt": row["created_at"], "seconds": seconds})
-        if row.get("run_attempt") == 1 and row.get("status") == "completed":
+        if first_attempt(row) and row.get("status") == "completed":
             try:
-                span = int((timestamp(row["updated_at"]) - dates[index]).total_seconds())
-                if span >= 0:
-                    spans.append(span)
+                updated = timestamp(row["updated_at"])
+                if dates[index] <= updated <= end:
+                    spans.append(int((updated - dates[index]).total_seconds()))
             except (KeyError, TypeError, ValueError):
                 pass
     statuses = {"completed", "queued", "in_progress", "waiting", "requested", "pending"}
@@ -189,7 +194,7 @@ def provider_cadence(rows, start, end, grace_minutes):
     success_times = []
     start_delays = []
     for row, created in zip(scheduled, dates):
-        if row.get("run_attempt") != 1:
+        if not first_attempt(row):
             continue
         try:
             started = timestamp(row["run_started_at"])

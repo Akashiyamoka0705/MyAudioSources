@@ -263,3 +263,5 @@ Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
 No cron change or provider state mutation; root cause unconfirmed.
 
 - PR #171 merged at `fe94aa3db3282ea39a7f9c42b5e42631d63340c0`. Exact-head Instant 52797000876 and Catalog 52797000912 passed; post-merge Instant 52813160743, Catalog 52813160802 and evidence collector 52813160871 passed. The push-triggered collector (not a scheduled audit) observed 27 successful scheduled runs, 94 matured ticks, provisional deficit 67, 26 gaps above 30 minutes, freshness 780 seconds (completion proxy), and 26 first-attempt start-delay samples (maximum 0 seconds). It advised schedule delivery and deficit review. Issue #5 remains open; no proven scheduler cause or consecutive scheduled acceptance. No new provider probe, retry, schedule or routing change.
+
+- P3-N1.2/.3 follow-up: strict first-attempt and completion-window validation; two new regressions fail before and all 15 focused tests pass after. PR CI and independent scheduled acceptance remain pending. No change to issue #5 disposition.
