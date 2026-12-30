@@ -48,3 +48,32 @@ def repair_decision(provider, state, incident, *, scope_verified=False,
         "report_visible": True,
         "automatic_retry": False,
     }
+
+
+def incident_key(provider, generation, episode, incident):
+    """Stable identity for an authenticated incident episode, not a probe.
+
+    The caller must persist the episode across repeated observations and
+    allocate a new episode after qualified recovery or a distinct incident.
+    Never include URLs, credentials, track names or raw error messages.
+    """
+    if (provider not in FALLBACK_ORDER
+            or type(generation) is not int or not 0 <= generation < 2**63
+            or type(episode) is not int or not 0 <= episode < 2**63
+            or not isinstance(incident, Incident)
+            or incident in (Incident.HEALTHY, Incident.UNKNOWN)):
+        return None
+    return f"provider-incident-v1:{provider}:{generation}:{episode}:{incident.value}"
+
+
+def escalation_disposition(key, recorded_keys, *, scope_verified=False):
+    """Advisory deduplication against trusted durable escalation receipts.
+
+    No receipt is created here. Unknown scope or unavailable receipts must
+    never be interpreted as a confirmed duplicate.
+    """
+    if (scope_verified is not True or not isinstance(key, str)
+            or not key.startswith("provider-incident-v1:")
+            or not isinstance(recorded_keys, (set, frozenset))):
+        return "evidence_review"
+    return "existing_incident" if key in recorded_keys else "new_incident_review"
