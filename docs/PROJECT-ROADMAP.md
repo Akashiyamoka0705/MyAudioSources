@@ -171,3 +171,10 @@ PR157 post-merge Catalog 52574985823 and Instant 52574985926 passed.
 No production provider activation. Remaining P2-N6.7 topology/authentication,
 P2-N5 Han eligibility/quota, root route scope and real-device gates remain open.
 Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
+
+
+### 2026-12-30 — P3-N5 checkpoint
+
+- P3-N5.1 merged in PR #159 (`1eea22fd4b127cfaa42a3ddc7acc302cf7fc2f14`); exact-head Catalog 52650817204 and Instant 52650817205 passed. Post-merge verification pending.
+- P3-N5.2 proposed: suspension-aware advisory decisions, always visible, no automatic retry, strict scope gate. Offline tests in `python -m scripts.instant_repair_check watchdog`; CI pending.
+- P3-N5.3–P3-N5.5 and P3-N6 pending. No production authority, escalation suppression, or provider activation.
