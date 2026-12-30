@@ -135,3 +135,25 @@ and issue-open state are enforced. Never close or suppress unexpected internal
 failures on the basis of a string match. Revert the isolated PR if regression
 occurs; preserve reports and durable receipts. P3-N5.4/.5 remain offline work;
 no new live checks or production integrations are authorized.
+
+### P3-N5.4/.5 — sanitized advisory contract and acceptance
+
+`incident_report` emits a fixed version-1 object: allowlisted provider, state
+and incident, strict scope flag, canonical incident key or null, escalation
+disposition, action, expected-suspended/internal-review flags, report visibility,
+automatic-retry flag. No raw upstream strings, links, secrets or track data.
+Unknown scope or missing generation/episode blocks external incident advice.
+A verified internal fault never deduplicates. Unknown evidence remains review.
+All reports remain visible and automatic retry is always false; a matching
+receipt cannot authorize issue suppression. The helper is not a new report
+archive schema or a live watchdog integration.
+
+Acceptance: run the focused command above (14 tests, including all allowlisted
+provider/state/incident combinations), then the watchdog Instant domain and
+Catalog CI; verify the exact head and post-merge runs. On failure, revert the
+isolated PR only; preserve evidence and receipt state. Before actual integration,
+require authenticated current lifecycle and observation provenance, durable
+episode allocation and confirmed open issue/receipt reconciliation, sanitized
+audit schema review, verified archive/readback and production operator approval.
+No integration into live escalation/retry workflows, routing, archive retirement
+or credential renewal in this change.
