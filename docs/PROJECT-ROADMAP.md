@@ -68,7 +68,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N7 | Automatic provider recovery qualification | Offline acceptance merged PR148–156; production blocked |
 | P2-N8 | Provider availability-aware fallback routing | Offline .1–.5 merged PR157–158; production blocked |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
-| P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 PR165 review; .3/.4 blocked |
+| P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 offline merged PR165; .3/.4 blocked |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | Partial |
 | P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
@@ -207,10 +207,14 @@ Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
 
 - P3-N2.1: seven active audit files observed; latest partial report remains
   unchanged, no archive-index found. Historical audit evidence incomplete.
-- P3-N2.2: PR #165 adds offline archive-readiness hints and three focused
-  regressions. Initial Catalog run 52789969137 passed; Instant path triggers
-  were absent and are now included in the PR. Final exact-head/post-merge
-  acceptance pending. See watchdog lifecycle specialist guide.
+- P3-N2.2: offline archive-readiness hints merged in PR #165 at
+  `0477c33766309c31ebb599a9c605d757950cd5d4`. Seven focused tests passed
+  locally (three new). Exact-head Catalog 52790748000 and Instant 52790747991
+  passed; post-merge Catalog 52790870052 and Instant 52790870063 passed.
+  The historical partial report returned five review flags: finding evidence,
+  issue handoff, partial audit, stage evidence, and unknown workflow history.
+  Hints are advisory only; retain existing archive eligibility and all pending
+  real-evidence gates. See watchdog lifecycle specialist guide.
 - P3-N2.3/.4: real complete audit, issue handoff, verified report-specific
   archive receipt/readback and retirement remain blocked. Do not promote
   partial evidence or delete reports. P3-N3/P3-N4 remain separate.
