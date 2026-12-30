@@ -77,7 +77,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P4-N2 | Test independent playback, quality upgrade and seeking | Pending |
 | P4-N3 | Test transitions, fallback and recovery | Pending |
 | P4-N4 | Obtain operator personal-release acceptance | Pending |
-| P5-N1 | Verify dev15 package and native systemd service | .1–.2 offline checked; .3–.4 pending |
+| P5-N1 | Verify dev15 package and native systemd service | .1–.3 offline checked; .4 native pending |
 | P5-N2 | Verify restricted identity, storage and catalog replication | Pending |
 | P5-N3 | Verify reboot recovery and Windows rollback | Pending |
 | P5-N4 | Migrate production agent after acceptance | Parked |
@@ -301,7 +301,7 @@ production routes, mounts, services, schedules or provider access changed.
 | --- | --- | --- |
 | P5-N1.1 | Recover dev14/dev15 and verify archive/source baseline | Complete (recovery and unprivileged offline checks only) |
 | P5-N1.2 | Reconcile Linux package and documentation; retain immutable originals | Offline package prepared |
-| P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Pending |
+| P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Static and offline review complete |
 | P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Pending |
 | P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Pending |
 | P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | Pending |
@@ -313,3 +313,5 @@ Keep Windows baseline and existing repair gates. Follow the storage-domain
 Instant runbook; preserve failed evidence and stop rather than relax checks.
 
 - P5-N1.2: uploaded original Linux dev15 SHA-256 matched recovered baseline. Consolidated documentation-only ZIP `agent-v04-linux-dev15-consolidated.zip`, SHA-256 `10c1c84b8216cf99817b1f65978dce1d1876de3af5c087abf2ce76f0156fc4dc`, 140 files; corrected acceptance README, added checksum manifest and packaging note, two byte-identical builds. Original Python, unit and example config unchanged. Disposable development container: 285 tests passed, zero skipped/failures, 10.544 seconds, including privileged fixtures. Artifact delivered in chat, not committed to repository. Native VM and fixed UUID match unverified; no installation or activation. Next P5-N1.3. Preserve original archives and Windows agent.
+
+- P5-N1.3: consolidated ZIP digest reverified; systemd 257 static `systemd-analyze verify acceptance/myaudiosources-offline-acceptance.service` exit 0; publisher namespace 12/12 focused tests and full 285/285 offline tests (11.281 s, root disposable container). Publisher requires trusted PID 1 mount view, exact eight writable binds and writable publisher root; agent requires read-only root. Privileged `+` prestart native namespace behavior is not established by static verification or mocked tests. Before native start verify actual ext4 UUID matches both unit and publisher, service identity, trusted root-owned code, directory ownership and mount topology; no changes to existing state or security controls to force success. Follow package acceptance README and storage Instant runbook. P5-N1.4 native one-shot pending operator access; no installation or production activation.
