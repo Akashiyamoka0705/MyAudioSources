@@ -249,3 +249,15 @@ Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
 - Broader change-triggered offline CI only; no new schedule or live probes,
   no production/routing/credential change, no issue closure. See runbook and
   watchdog lifecycle guide; rollback via isolated reviewed revert.
+
+### P3-N1 monitoring cadence checkpoints
+
+| Code | Scope | Status |
+|---|---|---|
+| P3-N1.1 | Collect schedule delivery evidence (#5) | Historical evidence collected |
+| P3-N1.2 | Observed run-start delay evidence | Proposed implementation; CI pending |
+| P3-N1.3 | Successful scheduled check freshness | Proposed implementation; CI pending |
+| P3-N1.4 | Advisory monitoring actions | Proposed implementation; CI pending |
+| P3-N1.5 | Consecutive real audits and corrective acceptance | Pending |
+
+No cron change or provider state mutation; root cause unconfirmed.
