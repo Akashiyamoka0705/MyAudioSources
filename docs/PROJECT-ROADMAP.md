@@ -69,7 +69,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N8 | Provider availability-aware fallback routing | Offline .1–.5 merged PR157–158; production blocked |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 offline merged PR165; .3/.4 blocked |
-| P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1 offline verified PR167; live acceptance pending |
+| P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1–.2 offline verified PR167/169; .3 live acceptance pending |
 | P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
 | P3-N6 | Credential expiry detection and authorized renewal handling | Offline .1–.2 merged PR163; .3 collection/renewal gated |
@@ -242,7 +242,10 @@ Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
   positive PR/push path filters for both offline workflows. The new coverage
   regressions fail before the patch and pass after. Local watchdog 82/82
   passed, including a rerun with Python network connections blocked; local
-  YAML parse passed. Exact-head/post-merge CI and real-event acceptance pending.
+  YAML parse passed. PR #169 merged at
+  `658b58bd31a909f91bb78656b7d8f99444c69e6e`. Exact-head Catalog 52793556971
+  and Instant 52793557132 passed; post-merge Catalog 52793723134 and Instant
+  52793723043 passed. P3-N3.3 real-event acceptance pending.
 - Broader change-triggered offline CI only; no new schedule or live probes,
   no production/routing/credential change, no issue closure. See runbook and
   watchdog lifecycle guide; rollback via isolated reviewed revert.

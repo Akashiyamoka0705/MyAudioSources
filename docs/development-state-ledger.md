@@ -315,7 +315,10 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
   positive PR/push path filters for both offline workflows. The new coverage
   regressions fail before the patch and pass after. Local watchdog 82/82
   passed, including a rerun with Python network connections blocked; local
-  YAML parse passed. Exact-head/post-merge CI and real-event acceptance pending.
+  YAML parse passed. PR #169 merged at
+  `658b58bd31a909f91bb78656b7d8f99444c69e6e`. Exact-head Catalog 52793556971
+  and Instant 52793557132 passed; post-merge Catalog 52793723134 and Instant
+  52793723043 passed. P3-N3.3 real-event acceptance pending.
 - Broader change-triggered offline CI only; no new schedule or live probes,
   no production/routing/credential change, no issue closure. See runbook and
   watchdog lifecycle guide; rollback via isolated reviewed revert.
