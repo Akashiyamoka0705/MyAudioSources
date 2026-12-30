@@ -133,3 +133,35 @@ def report_bytes(report):
 
 def archive_digest(report):
     return hashlib.sha256(report_bytes(report)).hexdigest()
+
+
+def archive_readiness_reasons(report):
+    """Offline review hints only; never authorize upload or retirement.
+
+    Structural validity does not establish provenance or issue handoff.
+    Unknown schedule counts may be legitimate for event-only workflows.
+    """
+    report_bytes(report)
+    reasons = set()
+    if report["completeness"] != "complete":
+        reasons.add("partial_audit")
+    if report["schemaVersion"] != 2:
+        return tuple(sorted(reasons | {"legacy_schema_review"}))
+    for row in report["checkpoint"]["workflowLedger"]:
+        if row["workflow"] in REQUIRED_WORKFLOWS and row["newRuns"] is None:
+            reasons.add("workflow_history_unknown")
+    for stage in report["checkpoint"]["discoveryStages"]:
+        if stage["reason"] == "missing_telemetry" or any(
+                stage[k] is None for k in ("attempted", "passed", "failed")):
+            reasons.add("stage_evidence_review")
+        if stage["state"] in ("passed", "recovered") and (
+                not stage["runIds"] or not stage["passed"]):
+            reasons.add("stage_success_unsubstantiated")
+    for item in report["findings"]:
+        if item["reason"] == "missing_telemetry":
+            reasons.add("finding_evidence_review")
+        if item["state"] not in ("passed", "recovered") and not item["issueNumbers"]:
+            reasons.add("issue_handoff_missing")
+        if item["state"] in ("passed", "recovered") and not item["runIds"]:
+            reasons.add("finding_success_unsubstantiated")
+    return tuple(sorted(reasons))
