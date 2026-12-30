@@ -157,3 +157,12 @@ episode allocation and confirmed open issue/receipt reconciliation, sanitized
 audit schema review, verified archive/readback and production operator approval.
 No integration into live escalation/retry workflows, routing, archive retirement
 or credential renewal in this change.
+
+### P3-N6 — credential expiry review
+
+See [provider lifecycle recovery](PROVIDER-LIFECYCLE-RECOVERY.md#p3-n61p3-n62--credential-expiry-evidence-and-renewal-advice).
+The watchdog Instant domain includes credential expiry advice tests. Only fresh
+official evidence with matching generation and trusted time can confirm expiry.
+Access errors alone remain configuration/evidence review. Always keep findings
+visible; no credentials are read, rotated or logged and no retry or activation
+is performed. Authorized collection, renewal and qualification remain gated.
