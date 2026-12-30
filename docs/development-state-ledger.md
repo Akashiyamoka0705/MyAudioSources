@@ -241,7 +241,7 @@ search, sparse browse, existing tokens, remaining fallback/provider resolver,
 media verification and shared search waiters. Local provider domain: 116/116;
 30 unified gateway tests. Changed legacy automatic Unified live smoke to
 offline gateway regression, with no production provider or media requests.
-Exact-head and post-merge verification tracked on PR #158. No production
+PR #158 merged ca4873d00db813cf927b0be5d116a9ce8f2a6879; exact-head Catalog 52648712356 and Instant 52648712437 passed. Post-merge Catalog 52648868349, Instant 52648868335 and Unified offline smoke 52648868399 passed. No production
 authority, provider activation, network qualification, or incident closure.
 Revert gateway/test changes independently of the offline smoke safety boundary;
 never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
@@ -257,8 +257,21 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
 
 ### P3-N6 and watchdog follow-up (2026-12-30 PHT)
 
-- P3-N6.1–.2 proposed: distinguish HTTP access/endpoint failures from explicit official expiry evidence, require generation match, verified scope and trusted time, and separate authorization/method review from actual renewal. Six focused tests passed; CI pending. P3-N6.3: authorized evidence collection, operator-managed private renewal, new-generation qualification and deployment acceptance remain gated; never rotate or activate automatically.
+- P3-N6.1–.2 merged PR #163 (`9b5cfbe6aecb8f6892f764f34bae66e132455389`): distinguish HTTP access/endpoint failures from explicit official expiry evidence, require generation match, verified scope and trusted time, and separate authorization/method review from actual renewal. Six focused tests passed; exact-head Catalog 52788257659 and Instant 52788257718; post-merge 52788465822/52788465825 passed. P3-N6.3: authorized evidence collection, operator-managed private renewal, new-generation qualification and deployment acceptance remain gated; never rotate or activate automatically.
 - #5: run 52762300624, complete 24h window, 26/96 observed scheduled successes, matured deficit 68, 25 gaps >30m. No cause established; no schedule change.
 - #92: scheduled 52706744347 passed manifest/search/stream for both Muzo targets, after 52477242098 attempt 2 stream HTTP 404. Keep open pending reliable qualification; #103 parked.
 - #6: historical scoped CC0 run 52758154275 verified native lookup, resolution, FLAC and nonzero Range at deployed revision c25a02f43522660c0bcdd90488a509050b798e86. Not general discovery or device playback; keep open.
 - P3-N2: archive 52772756505 completed but latest partial report 20261230T144313Z-c25a02f43522 remains active; actual log says incomplete/untracked audit pending. No verified report-specific receipt/readback; no retirement or alteration. Next complete audit must incorporate fixed CI escalations and missing telemetry without inventing evidence.
+
+### Next focus after P3-N5/N6 offline acceptance
+
+1. P3-N2: reconcile a complete watchdog audit from actual connector evidence,
+   verify exact issue handoff and report-specific archive receipt/readback
+   before retirement. Retain partial reports; don't overwrite historical evidence.
+2. P3-N3/P3-N4: verify real repair handoff and model/schedule evidence, with
+   existing offline Instant repair commands; no extra schedule or model upgrade.
+3. P3-N1: continue existing cadence window analysis; resolve proven delivery
+   mechanism before any scheduling change. P3-N6.3/P2-N6.7: authorized
+   official credential evidence and independent durable authority remain gated.
+4. P1-N1/#6 and P2-N5/Han: broader scoped authorized discovery and native
+   device acceptance/eligibility remain separate production gates.

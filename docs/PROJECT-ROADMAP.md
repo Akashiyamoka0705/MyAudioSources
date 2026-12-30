@@ -66,13 +66,13 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P2-N5 | Qualify Han Hi-Res and activate only after all gates | Approved priority; blocked on eligibility and durable quota |
 | P2-N6 | Persistent provider suspension management | Offline foundation merged PR137–147; production gates blocked |
 | P2-N7 | Automatic provider recovery qualification | Offline acceptance merged PR148–156; production blocked |
-| P2-N8 | Provider availability-aware fallback routing | Offline implementation; production blocked |
+| P2-N8 | Provider availability-aware fallback routing | Offline .1–.5 merged PR157–158; production blocked |
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | Open |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | Pending |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | Partial |
 | P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
-| P3-N6 | Credential expiry detection and authorized renewal handling | Offline advisory PR; collection/renewal gated |
+| P3-N6 | Credential expiry detection and authorized renewal handling | Offline .1–.2 merged PR163; .3 collection/renewal gated |
 | P4-N1 | Prepare real-device acceptance checklist | Pending |
 | P4-N2 | Test independent playback, quality upgrade and seeking | Pending |
 | P4-N3 | Test transitions, fallback and recovery | Pending |
@@ -164,10 +164,11 @@ P2-N8.2–P2-N8.5 — opt-in Unified acceptance (PR #158):
 | P2-N8.2 | Fresh configured/accepted search and browse dispatch | Not wired |
 | P2-N8.3 | Old token, scoped resolver, fallback and verifier gating | Not wired |
 | P2-N8.4 | In-flight result rejection, shared waiter recheck, authority and configuration failures | Not wired |
-| P2-N8.5 | Provider Instant regression domain (116 local tests); offline gateway smoke | Exact-head CI and post-merge checks tracked in PR #158 |
+| P2-N8.5 | Provider Instant regression domain (116 local tests); offline gateway smoke | Offline CI passed; production unverified |
 
 P2-N8.2 original head Catalog 52575137857 and Instant 52575137830 passed;
 PR157 post-merge Catalog 52574985823 and Instant 52574985926 passed.
+PR158 merged ca4873d00db813cf927b0be5d116a9ce8f2a6879; exact-head Catalog 52648712356 and Instant 52648712437 passed; post-merge Catalog 52648868349, Instant 52648868335 and Unified offline smoke 52648868399 passed.
 No production provider activation. Remaining P2-N6.7 topology/authentication,
 P2-N5 Han eligibility/quota, root route scope and real-device gates remain open.
 Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
@@ -183,8 +184,21 @@ Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
 
 ### P3-N6 and watchdog follow-up (2026-12-30 PHT)
 
-- P3-N6.1–.2 proposed: distinguish HTTP access/endpoint failures from explicit official expiry evidence, require generation match, verified scope and trusted time, and separate authorization/method review from actual renewal. Six focused tests passed; CI pending. P3-N6.3: authorized evidence collection, operator-managed private renewal, new-generation qualification and deployment acceptance remain gated; never rotate or activate automatically.
+- P3-N6.1–.2 merged PR #163 (`9b5cfbe6aecb8f6892f764f34bae66e132455389`): distinguish HTTP access/endpoint failures from explicit official expiry evidence, require generation match, verified scope and trusted time, and separate authorization/method review from actual renewal. Six focused tests passed; exact-head Catalog 52788257659 and Instant 52788257718; post-merge 52788465822/52788465825 passed. P3-N6.3: authorized evidence collection, operator-managed private renewal, new-generation qualification and deployment acceptance remain gated; never rotate or activate automatically.
 - #5: run 52762300624, complete 24h window, 26/96 observed scheduled successes, matured deficit 68, 25 gaps >30m. No cause established; no schedule change.
 - #92: scheduled 52706744347 passed manifest/search/stream for both Muzo targets, after 52477242098 attempt 2 stream HTTP 404. Keep open pending reliable qualification; #103 parked.
 - #6: historical scoped CC0 run 52758154275 verified native lookup, resolution, FLAC and nonzero Range at deployed revision c25a02f43522660c0bcdd90488a509050b798e86. Not general discovery or device playback; keep open.
 - P3-N2: archive 52772756505 completed but latest partial report 20261230T144313Z-c25a02f43522 remains active; actual log says incomplete/untracked audit pending. No verified report-specific receipt/readback; no retirement or alteration. Next complete audit must incorporate fixed CI escalations and missing telemetry without inventing evidence.
+
+### Next focus after P3-N5/N6 offline acceptance
+
+1. P3-N2: reconcile a complete watchdog audit from actual connector evidence,
+   verify exact issue handoff and report-specific archive receipt/readback
+   before retirement. Retain partial reports; don't overwrite historical evidence.
+2. P3-N3/P3-N4: verify real repair handoff and model/schedule evidence, with
+   existing offline Instant repair commands; no extra schedule or model upgrade.
+3. P3-N1: continue existing cadence window analysis; resolve proven delivery
+   mechanism before any scheduling change. P3-N6.3/P2-N6.7: authorized
+   official credential evidence and independent durable authority remain gated.
+4. P1-N1/#6 and P2-N5/Han: broader scoped authorized discovery and native
+   device acceptance/eligibility remain separate production gates.
