@@ -362,7 +362,7 @@ production routes, mounts, services, schedules or provider access changed.
 | Code | Scope | Status |
 | --- | --- | --- |
 | P5-N1.1 | Recover dev14/dev15 and verify archive/source baseline | Complete (recovery and unprivileged offline checks only) |
-| P5-N1.2 | Reconcile Linux package and documentation; retain immutable originals | Next |
+| P5-N1.2 | Reconcile Linux package and documentation; retain immutable originals | Offline package prepared |
 | P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Pending |
 | P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Pending |
 | P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Pending |
@@ -373,3 +373,5 @@ production routes, mounts, services, schedules or provider access changed.
 
 Keep Windows baseline and existing repair gates. Follow the storage-domain
 Instant runbook; preserve failed evidence and stop rather than relax checks.
+
+- P5-N1.2: uploaded original Linux dev15 SHA-256 matched recovered baseline. Consolidated documentation-only ZIP `agent-v04-linux-dev15-consolidated.zip`, SHA-256 `10c1c84b8216cf99817b1f65978dce1d1876de3af5c087abf2ce76f0156fc4dc`, 140 files; corrected acceptance README, added checksum manifest and packaging note, two byte-identical builds. Original Python, unit and example config unchanged. Disposable development container: 285 tests passed, zero skipped/failures, 10.544 seconds, including privileged fixtures. Artifact delivered in chat, not committed to repository. Native VM and fixed UUID match unverified; no installation or activation. Next P5-N1.3. Preserve original archives and Windows agent.
