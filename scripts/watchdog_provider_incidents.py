@@ -94,3 +94,35 @@ def escalation_disposition(key, recorded_keys, *, scope_verified=False):
             or not isinstance(recorded_keys, (set, frozenset))):
         return "evidence_review"
     return "existing_incident" if key in recorded_keys else "new_incident_review"
+
+def incident_report(provider, state, incident, *, generation=None, episode=None,
+                    scope_verified=False, verified_internal_fault=False,
+                    recorded_keys=None):
+    """Construct a sanitized offline advisory, not an authorization or receipt.
+
+    Trusted caller must verify scope, provenance and durable receipt availability.
+    No raw diagnostic content is copied into the report.
+    """
+    provider_ok = type(provider) is str and provider in FALLBACK_ORDER
+    state_ok = isinstance(state, ProviderState)
+    incident_ok = isinstance(incident, Incident)
+    key = incident_key(provider, generation, episode, incident) if provider_ok else None
+    scope = (scope_verified is True and provider_ok and state_ok and incident_ok
+             and type(verified_internal_fault) is bool
+             and (incident in (Incident.HEALTHY, Incident.UNKNOWN) or key is not None))
+    decision = repair_decision(provider, state, incident, scope_verified=scope,
+                               verified_internal_fault=verified_internal_fault)
+    # Deduplication is a separate advisory decision, never an authority to hide
+    # internal or unknown faults, or incidents with inconsistent evidence.
+    if not scope or verified_internal_fault is not False or decision["action"] == "evidence_review":
+        key = None
+    return {
+        "schemaVersion": 1,
+        "provider": provider if provider_ok else "unknown",
+        "state": state.value if state_ok else "unknown",
+        "incident": incident.value if incident_ok else "unknown",
+        "scopeVerified": scope,
+        "incidentKey": key,
+        "escalationDisposition": escalation_disposition(key, recorded_keys, scope_verified=scope),
+        **decision,
+    }

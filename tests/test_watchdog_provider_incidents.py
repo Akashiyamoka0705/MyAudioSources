@@ -97,3 +97,83 @@ class WatchdogIncidentTests(unittest.TestCase):
         edge = incident_key("muzo.primary", 2**63 - 1, 0, I.UPSTREAM_FAILURE)
         self.assertEqual(escalation_disposition(edge, {edge}, scope_verified=True),
                          "existing_incident")
+    def test_advisory_report_is_visible_even_for_duplicate(self):
+        from scripts.watchdog_provider_incidents import incident_report
+        key = incident_key("muzo.primary", 1, 2, I.UPSTREAM_FAILURE)
+        r = incident_report("muzo.primary", S.SUSPENDED, I.UPSTREAM_FAILURE,
+                            generation=1, episode=2, scope_verified=True, recorded_keys={key})
+        self.assertEqual(r["incidentKey"], key)
+        self.assertEqual(r["escalationDisposition"], "existing_incident")
+        self.assertTrue(r["expected_suspended_failure"])
+        self.assertTrue(r["report_visible"])
+        self.assertFalse(r["automatic_retry"])
+        self.assertEqual(r["schemaVersion"], 1)
+
+    def test_advisory_report_does_not_copy_untrusted_values(self):
+        import json
+        from scripts.watchdog_provider_incidents import incident_report
+        r = incident_report("https://example.invalid/private", "secret", "raw error",
+                            generation="private", episode=2, scope_verified=True)
+        self.assertEqual((r["provider"], r["state"], r["incident"]), ("unknown",) * 3)
+        self.assertFalse(r["scopeVerified"])
+        self.assertIsNone(r["incidentKey"])
+        self.assertEqual(r["action"], "evidence_review")
+        self.assertNotIn("private", json.dumps(r))
+        self.assertNotIn("secret", json.dumps(r))
+        self.assertEqual(r["escalationDisposition"], "evidence_review")
+
+    def test_advisory_report_never_deduplicates_internal_or_unverified(self):
+        from scripts.watchdog_provider_incidents import incident_report
+        key = incident_key("muzo.primary", 1, 2, I.UPSTREAM_FAILURE)
+        for args in (
+            dict(scope_verified=1, generation=1, episode=2),
+            dict(scope_verified=True, generation=None, episode=2),
+            dict(scope_verified=True, generation=1, episode=2, verified_internal_fault=True),
+        ):
+            r = incident_report("muzo.primary", S.SUSPENDED, I.UPSTREAM_FAILURE,
+                                recorded_keys={key}, **args)
+            self.assertIsNone(r["incidentKey"])
+            self.assertEqual(r["escalationDisposition"], "evidence_review")
+            self.assertFalse(r["expected_suspended_failure"])
+            self.assertTrue(r["report_visible"])
+            self.assertFalse(r["automatic_retry"])
+        r = incident_report("muzo.primary", S.SUSPENDED, I.UNKNOWN,
+                            scope_verified=True, verified_internal_fault=True)
+        self.assertTrue(r["internal_repair_review"])
+        self.assertEqual(r["escalationDisposition"], "evidence_review")
+
+    def test_advisory_report_matches_fixed_serializable_contract(self):
+        import json
+        from scripts.watchdog_provider_incidents import incident_report
+        r = incident_report("serein.primary", S.AVAILABLE, I.HEALTHY,
+                            scope_verified=True, recorded_keys=set())
+        self.assertEqual(set(r), {"schemaVersion", "provider", "state", "incident",
+                         "scopeVerified", "incidentKey", "escalationDisposition",
+                         "action", "expected_suspended_failure", "internal_repair_review",
+                         "report_visible", "automatic_retry"})
+        self.assertEqual(json.loads(json.dumps(r)), r)
+        self.assertEqual(r["action"], "observe")
+        self.assertIsNone(r["incidentKey"])
+
+    def test_offline_acceptance_all_provider_state_incident_combinations(self):
+        from addon_server.provider_lifecycle import FALLBACK_ORDER
+        from scripts.watchdog_provider_incidents import incident_report
+        for provider in FALLBACK_ORDER:
+            for state in S:
+                for incident in I:
+                    key = incident_key(provider, 0, 0, incident)
+                    for verified in (False, True):
+                        r = incident_report(provider, state, incident, generation=0, episode=0,
+                                            scope_verified=verified, recorded_keys={key})
+                        self.assertTrue(r["report_visible"])
+                        self.assertFalse(r["automatic_retry"])
+                        if r["expected_suspended_failure"]:
+                            self.assertTrue(verified)
+                            self.assertIs(state, S.SUSPENDED)
+                            self.assertNotIn(incident, (I.UNKNOWN, I.HEALTHY))
+                        if r["escalationDisposition"] == "existing_incident":
+                            self.assertTrue(verified)
+                            self.assertIsNotNone(key)
+                        if not verified:
+                            self.assertEqual(r["action"], "evidence_review")
+                            self.assertIsNone(r["incidentKey"])
