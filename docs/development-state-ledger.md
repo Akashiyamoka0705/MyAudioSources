@@ -291,3 +291,14 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
 - P3-N2.3/.4: real complete audit, issue handoff, verified report-specific
   archive receipt/readback and retirement remain blocked. Do not promote
   partial evidence or delete reports. P3-N3/P3-N4 remain separate.
+
+### P3-N3.1 — generic escalation replay safety (2026-12-31 PHT)
+
+- Review: issues #5, #6 and #92 remain open. Generic recovery lacked a
+  run/attempt replay guard; scoped fixture handoff already had one. No evidence
+  of a duplicate historical attempt is asserted.
+- Offline patch: exact paginated open-issue title matching, bot-authored
+  run/attempt markers in body/comments, ambiguous/read-error stop. Failing
+  before and 11/11 focused tests passing after (six new). CI and independent
+  real-event acceptance pending. Existing retry policy and scoped fixture
+  handoff unchanged. See watchdog lifecycle guide. No live probe or issue closure.
