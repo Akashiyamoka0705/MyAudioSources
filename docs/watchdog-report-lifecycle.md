@@ -113,3 +113,25 @@ or the Instant repair watchdog domain for offline regressions.
 
 No provider routing, production deployment settings or provider credentials are
 changed. No extra ChatGPT automation slot or paid dependency is required.
+
+## P3-N5.1–P3-N5.3 — offline incident advice
+
+Run `python -m scripts.instant_repair_check watchdog` and full Catalog
+validation. Focused repair: `python -m unittest discover -s tests -p
+test_watchdog_provider_incidents.py -v`. Keep expected suspended external
+failures visible; only authenticated current state plus fresh matching scoped
+evidence can classify them as expected. Unknown or inconsistent evidence stays
+in review. No retry or actual escalation suppression is implemented here.
+
+Deduplication uses a canonical provider-incident-v1 key containing only
+allowlisted provider instance, bounded nonnegative configuration generation,
+durably allocated episode and known nonhealthy incident enum. Repeated
+observations within an episode share one key; new generation, recovery episode,
+provider or incident separates them. Malformed keys, unknown scope, unavailable
+receipts or conflicts require evidence review. No credential, URL, recording
+ID or raw upstream payload belongs in an incident key. A matching key is only
+advisory until trusted durable receipt provenance, retention, episode allocation
+and issue-open state are enforced. Never close or suppress unexpected internal
+failures on the basis of a string match. Revert the isolated PR if regression
+occurs; preserve reports and durable receipts. P3-N5.4/.5 remain offline work;
+no new live checks or production integrations are authorized.
