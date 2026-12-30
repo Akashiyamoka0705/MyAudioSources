@@ -11,6 +11,8 @@ on:
     paths:
       - ".github/workflows/instant-repair-check.yml"
       - "scripts/instant_repair_check.py"
+      - "scripts/watchdog_provider_incidents.py"
+      - "tests/test_watchdog_provider_incidents.py"
       - "tests/test_instant_repair_check.py"
       - "tests/test_unified_gateway.py"
       - "tests/test_ordered_provider_fallback.py"
@@ -43,6 +45,8 @@ on:
     paths:
       - ".github/workflows/instant-repair-check.yml"
       - "scripts/instant_repair_check.py"
+      - "scripts/watchdog_provider_incidents.py"
+      - "tests/test_watchdog_provider_incidents.py"
       - "tests/test_instant_repair_check.py"
       - "tests/test_unified_gateway.py"
       - "tests/test_ordered_provider_fallback.py"
