@@ -48,8 +48,13 @@ DOMAINS = {
         "test_watchdog_provider_incidents.py",
         "test_watchdog_credential_expiry.py",
         "test_scoped_fixture_escalation.py",
+        "test_watchdog_report.py",
         "test_watchdog_report_v2.py",
+        "test_watchdog_archive.py",
         "test_watchdog_archive_active.py",
+        "test_watchdog_restore.py",
+        "test_watchdog_drive_probe.py",
+        "test_instant_repair_check.py",
     ),
 }
 

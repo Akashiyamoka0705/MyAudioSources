@@ -232,3 +232,17 @@ Next offline priority after exact-head acceptance: P3-N5, then P3-N6.
   52792300127 passed. Independent real-event acceptance pending. Existing retry
   policy and scoped fixture
   handoff unchanged. See watchdog lifecycle guide. No live probe or issue closure.
+
+### P3-N3.2 — offline repair coverage (2026-12-31 PHT)
+
+- Identified 19 of 38 selected modules absent from Instant path filters;
+  four existing mocked report/archive/retrieval/probe test modules and the
+  repair-runner self-tests were absent from the selected watchdog domain.
+- Added five modules to the selection (43 unique overall); synchronized
+  positive PR/push path filters for both offline workflows. The new coverage
+  regressions fail before the patch and pass after. Local watchdog 82/82
+  passed, including a rerun with Python network connections blocked; local
+  YAML parse passed. Exact-head/post-merge CI and real-event acceptance pending.
+- Broader change-triggered offline CI only; no new schedule or live probes,
+  no production/routing/credential change, no issue closure. See runbook and
+  watchdog lifecycle guide; rollback via isolated reviewed revert.
