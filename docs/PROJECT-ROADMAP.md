@@ -77,7 +77,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P4-N2 | Test independent playback, quality upgrade and seeking | Pending |
 | P4-N3 | Test transitions, fallback and recovery | Pending |
 | P4-N4 | Obtain operator personal-release acceptance | Pending |
-| P5-N1 | Verify dev15 package and native systemd service | Pending |
+| P5-N1 | Verify dev15 package and native systemd service | .1 recovered/offline checked; .2–.4 pending |
 | P5-N2 | Verify restricted identity, storage and catalog replication | Pending |
 | P5-N3 | Verify reboot recovery and Windows rollback | Pending |
 | P5-N4 | Migrate production agent after acceptance | Parked |
@@ -269,3 +269,45 @@ No cron change or provider state mutation; root cause unconfirmed.
 - P3-N1.5: push-triggered collector 52814519666 / job 163484409716, window 2026-12-29 18:36:07Z to 2026-12-30 18:36:07Z: complete history and workflow inventory, zero failed runs, 27 scheduled successes of 96 expected (94 matured), provisional deficit 67, 26 gaps above 30 minutes, longest 4859 seconds. Freshness proxy 1236 seconds, 26 first-attempt samples, zero unknown attempts. No new scheduled watchdog report observed; root cause and consecutive scheduled recovery remain unverified. Retain issue #5 and existing schedule. P3-N2.3/.4 and P3-N3.3 remain gated on real evidence.
 
 - P4-N1: personal device acceptance checklist prepared in [ReChord playback qualification](RECHORD-PLAYBACK-QUALIFICATION.md); existing v1 template retained. Independent discovery, quality upgrade, fallback/recovery and operator acceptance separated. P4-N2–P4-N4 not run; require actual device evidence and authorized route scope. No production change.
+
+
+### P5-N1.1 — local agent source recovery (2026-12-31 PHT)
+
+Recovered existing saved archives, without editing or installing them:
+
+| Archive | SHA-256 |
+| --- | --- |
+| agent-v04-linux-dev15.zip | `f9460ab147559c3dc6dc7cba26e3fe28bcc6f845760637d4445fc667f1c1d9b6` |
+| agent-v04-linux-dev14.zip | `507170f86d9afe2803831578121f7334973e250a5b344258219f3acc6d8a3c6d` |
+| agent-v04-dev42.zip | `80f2603372c97e502ef40ea2fe8e8489fe5e2c5e49920d37e67d30fe787fe8c7` |
+
+Also recovered earlier dev14/dev15 archives. All five passed ZIP CRC and safe
+path checks; these locally computed hashes identify the recovered bytes, not
+an independent release signature. Linux dev15 contains all 63 dev42 Python
+files (six differ) and 20 additional Python files. All 83 parse successfully.
+Its version is 0.4.0-linux-dev15. Offline command in a disposable extraction:
+`umask 077; PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -v`.
+285 discovered, 271 passed, 14 root-owned fixture skips, zero failures
+(4.451 s, Python 3.12). Publisher namespace correction exists in dev15,
+including 12 focused tests which passed; actual native service remains
+unverified. The manual acceptance unit exists, but its README still refers
+to dev14 and its disk UUID is installation-specific. Review the unit,
+publisher namespace and native identity before any transfer or installation.
+Do not treat this as a production package or overwrite existing state.
+Retain unchanged original archives and Windows agent; no credentials,
+production routes, mounts, services, schedules or provider access changed.
+
+| Code | Scope | Status |
+| --- | --- | --- |
+| P5-N1.1 | Recover dev14/dev15 and verify archive/source baseline | Complete (recovery and unprivileged offline checks only) |
+| P5-N1.2 | Reconcile Linux package and documentation; retain immutable originals | Next |
+| P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Pending |
+| P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Pending |
+| P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Pending |
+| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | Pending |
+| P5-N3.1 | Reboot and restart recovery | Pending |
+| P5-N3.2 | Windows baseline and reviewed rollback | Pending |
+| P5-N4 | Production migration with owner acceptance | Parked |
+
+Keep Windows baseline and existing repair gates. Follow the storage-domain
+Instant runbook; preserve failed evidence and stop rather than relax checks.
