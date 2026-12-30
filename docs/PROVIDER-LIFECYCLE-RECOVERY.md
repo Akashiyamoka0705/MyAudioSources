@@ -405,3 +405,33 @@ or production wiring. Stream/token checks and in-flight response races are cover
   offline smoke boundary, never restore unrestricted live smoke.
   The Instant repair workflow already covers these tests and remains the
   watchdog-linked repair entry point.
+
+## P3-N6.1–P3-N6.2 — credential expiry evidence and renewal advice
+
+An HTTP 401/403, endpoint 404/410, rate limit, upstream failure, or URL shape
+does not establish expiry. The offline `credential_expiry_advice` helper
+requires authorized official expiry metadata (or operator-verified official
+evidence), verified matching provider/configuration generation, trusted clock
+and a bounded fresh observation. The proposed freshness budget is 300 seconds
+inclusive; validate it against the eventual official evidence source before
+production. An elapsed expiry timestamp establishes only expiry of that
+credential under verified evidence, not the cause of a specific HTTP failure.
+A future expiry does not establish validity or permission.
+
+Even with confirmed expiry, advise private operator review unless both explicit
+renewal authorization and the official renewal method have been verified.
+Authorized renewal review is not a renewal operation. No secrets, URLs,
+timestamps, user input strings or raw payloads are returned. No network request,
+rotation, retry, activation or route change occurs. Actual P3-N6.3 integration
+requires approved source, current access permission, trusted time, provenance
+and private secret handling; when operator renewal is required, use official
+account flow and update authorized GitHub/Render references privately. Do not
+ask for the secret in chat. A new configuration generation must be qualified
+through the existing recovery gates before any production eligibility; do not
+treat renewed credentials or HTTP 200 as recovery by themselves.
+
+Focused repair: `python -m unittest discover -s tests -p
+test_watchdog_credential_expiry.py -v`; watchdog Instant domain:
+`python -m scripts.instant_repair_check watchdog`. Verify exact-head and
+post-merge Catalog/Instant CI. Revert isolated advisory PR if necessary; preserve
+state, secrets, evidence, and the existing safety boundaries.
