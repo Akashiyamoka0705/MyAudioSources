@@ -18,7 +18,7 @@ Refresh issue, PR, branch, CI and deployment evidence before each repair.
 | PR #110 / issue #6 | Merged; deployment metadata gate passed | Main 1b3ee5f57ba4fb63dc3077f41d99ea21a87a513a; main CI 52336638406 passed 584 tests, Instant 52336638580 passed 120, deployment 52336638509 verified exact revision and five metadata HTTP 200 contracts. iTunes available; MusicBrainz unavailable. Issue #6 reopened; playback not tested. |
 | PR #111 / #112 | Merged; repair workflow linked | Main ec23947f8dcf77bcf82ee32a1f1465bb90c7fc86; exact-head and post-merge 52332315929 / 52332316088 passed. Scheduled prompt verified updated, model pin not verified. |
 | Issue #6 | Active development plus real runtime incident | Discovery 503 remains unresolved; runs 52113633688 and 52074324722 show connection errors, and 51993758406 manifest unavailable; do not infer playback acceptance from CI. |
-| Linux dev15 | Parked, implementation/package unverified | Native dev14 publisher namespace mismatch diagnosed; verify source and build before transfer. Existing Windows agent unchanged. |
+| Linux dev15 | Recovered; offline verified with privileged skips | P5-N1.1 recovered source and archive. 271 passed, 14 skipped; native acceptance unverified. Windows agent unchanged. |
 | Watchdog report lifecycle | Partial acceptance | Scheduled evidence retrieval recovered in Dec 27 audit; complete real scheduled report persistence, archive retrieval and retirement still require evidence. |
 
 ## Reconciliation gate (proposed policy, not yet enforced by automation)
@@ -331,3 +331,45 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
 - P3-N1.5: push-triggered collector 52814519666 / job 163484409716, window 2026-12-29 18:36:07Z to 2026-12-30 18:36:07Z: complete history and workflow inventory, zero failed runs, 27 scheduled successes of 96 expected (94 matured), provisional deficit 67, 26 gaps above 30 minutes, longest 4859 seconds. Freshness proxy 1236 seconds, 26 first-attempt samples, zero unknown attempts. No new scheduled watchdog report observed; root cause and consecutive scheduled recovery remain unverified. Retain issue #5 and existing schedule. P3-N2.3/.4 and P3-N3.3 remain gated on real evidence.
 
 - P4-N1: personal device acceptance checklist prepared in [ReChord playback qualification](RECHORD-PLAYBACK-QUALIFICATION.md); existing v1 template retained. Independent discovery, quality upgrade, fallback/recovery and operator acceptance separated. P4-N2–P4-N4 not run; require actual device evidence and authorized route scope. No production change.
+
+
+### P5-N1.1 — local agent source recovery (2026-12-31 PHT)
+
+Recovered existing saved archives, without editing or installing them:
+
+| Archive | SHA-256 |
+| --- | --- |
+| agent-v04-linux-dev15.zip | `f9460ab147559c3dc6dc7cba26e3fe28bcc6f845760637d4445fc667f1c1d9b6` |
+| agent-v04-linux-dev14.zip | `507170f86d9afe2803831578121f7334973e250a5b344258219f3acc6d8a3c6d` |
+| agent-v04-dev42.zip | `80f2603372c97e502ef40ea2fe8e8489fe5e2c5e49920d37e67d30fe787fe8c7` |
+
+Also recovered earlier dev14/dev15 archives. All five passed ZIP CRC and safe
+path checks; these locally computed hashes identify the recovered bytes, not
+an independent release signature. Linux dev15 contains all 63 dev42 Python
+files (six differ) and 20 additional Python files. All 83 parse successfully.
+Its version is 0.4.0-linux-dev15. Offline command in a disposable extraction:
+`umask 077; PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -v`.
+285 discovered, 271 passed, 14 root-owned fixture skips, zero failures
+(4.451 s, Python 3.12). Publisher namespace correction exists in dev15,
+including 12 focused tests which passed; actual native service remains
+unverified. The manual acceptance unit exists, but its README still refers
+to dev14 and its disk UUID is installation-specific. Review the unit,
+publisher namespace and native identity before any transfer or installation.
+Do not treat this as a production package or overwrite existing state.
+Retain unchanged original archives and Windows agent; no credentials,
+production routes, mounts, services, schedules or provider access changed.
+
+| Code | Scope | Status |
+| --- | --- | --- |
+| P5-N1.1 | Recover dev14/dev15 and verify archive/source baseline | Complete (recovery and unprivileged offline checks only) |
+| P5-N1.2 | Reconcile Linux package and documentation; retain immutable originals | Next |
+| P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Pending |
+| P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Pending |
+| P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Pending |
+| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | Pending |
+| P5-N3.1 | Reboot and restart recovery | Pending |
+| P5-N3.2 | Windows baseline and reviewed rollback | Pending |
+| P5-N4 | Production migration with owner acceptance | Parked |
+
+Keep Windows baseline and existing repair gates. Follow the storage-domain
+Instant runbook; preserve failed evidence and stop rather than relax checks.
