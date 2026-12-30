@@ -299,6 +299,9 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
   of a duplicate historical attempt is asserted.
 - Offline patch: exact paginated open-issue title matching, bot-authored
   run/attempt markers in body/comments, ambiguous/read-error stop. Failing
-  before and 11/11 focused tests passing after (six new). CI and independent
-  real-event acceptance pending. Existing retry policy and scoped fixture
+  before and 11/11 focused tests passing after (six new). PR #167 merged at
+  `84eb20e4048f013833c47ece0d06452d6e52693e`. Exact-head Catalog 52792124960
+  and Instant 52792124851 passed; post-merge Catalog 52792300177 and Instant
+  52792300127 passed. Independent real-event acceptance pending. Existing retry
+  policy and scoped fixture
   handoff unchanged. See watchdog lifecycle guide. No live probe or issue closure.
