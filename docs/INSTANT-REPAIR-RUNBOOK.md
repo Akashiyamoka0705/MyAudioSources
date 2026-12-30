@@ -97,6 +97,15 @@ fixtures/mocks, not live provider calls. The all choice runs the union of
 these suites, not every repo test; run the full Catalog validation as well.
 Missing/empty test modules and failures return a nonzero exit status.
 
+P3-N3.2: the watchdog domain includes canonical report, immutable archive,
+independent retrieval/retirement, synthetic Drive-probe and repair-runner
+regressions, all using mocks or disposable fixtures. Both offline workflows
+use matching positive PR/push directory filters for code, tests, configuration
+and workflow changes; relevant runbook edits also trigger checks. The runner
+self-tests guard domain coverage and filter parity. These are change-triggered
+checks, not new schedules or proof of live archive or repair. See the
+[watchdog lifecycle guide](watchdog-report-lifecycle.md#p3-n32--offline-repair-coverage).
+
 | Symptom / domain | First evidence and action | Stop or handoff condition |
 | --- | --- | --- |
 | Discovery 503, empty search, incorrect identity, sparse browse — discovery | Check /discovery/catalog/status and /discovery/catalog/refresh-status, original run reason per source and stage. Use fixture regression, verify current native identity and authorization; differentiate no match from outage. | Do not increase retry/query bounds, bypass native evidence or fall back to unrelated recordings to pass. External outage remains open. |

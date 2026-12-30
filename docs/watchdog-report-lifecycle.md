@@ -203,3 +203,23 @@ Run the Instant watchdog domain and full Catalog CI on reviewed head and
 verify post-merge. Roll back via reviewed revert; retain existing issues and
 reports. Real-event evidence is separate: verify the recovery job, exact
 run/attempt marker and open issue without deliberately triggering a failure.
+
+## P3-N3.2 — offline repair coverage
+
+Run `python -m scripts.instant_repair_check watchdog` for the full selected
+watchdog domain, including base report validation, immutable archive upload
+and verification, fresh retrieval/retirement, independent mocked Drive-probe
+clients and the repair runner self-tests. The archive/restore tests use
+synthetic reports, mocked clients and disposable directories; a successful
+local test log does not establish a real archive or retire a real report.
+
+The Instant and Catalog workflows use the same positive path lists for both
+PR and push events. Broad core directory and workflow filters cover new
+modules without manually duplicating individual paths. This can run more
+existing offline checks on code/configuration changes, but adds no schedule,
+paid model, provider probe or credential use. The repair-runner tests catch
+path coverage drift and missing watchdog module selection. Focused check:
+`python -m unittest discover -s tests -p test_instant_repair_check.py -v`.
+Verify both exact-head and post-merge CI; revert the isolated change if checks
+regress. No changes to actual repair authority, retry limits, archive rules,
+provider routing or issue state. Real-event acceptance remains separate.
