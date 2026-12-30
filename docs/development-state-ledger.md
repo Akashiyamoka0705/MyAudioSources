@@ -323,4 +323,5 @@ never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.
   no production/routing/credential change, no issue closure. See runbook and
   watchdog lifecycle guide; rollback via isolated reviewed revert.
 
-- P3-N1.2–P3-N1.4: proposed additive collector telemetry and regression tests; CI and real audit acceptance pending. P3-N1.1 historical evidence in #5; P3-N1.5 remains pending.
+- P3-N1.2–P3-N1.4: merged and verified additive collector telemetry and regression tests. P3-N1.1 historical evidence in #5; P3-N1.5 remains pending.
+- PR #171 merged at `fe94aa3db3282ea39a7f9c42b5e42631d63340c0`. Exact-head Instant 52797000876 and Catalog 52797000912 passed; post-merge Instant 52813160743, Catalog 52813160802 and evidence collector 52813160871 passed. The push-triggered collector (not a scheduled audit) observed 27 successful scheduled runs, 94 matured ticks, provisional deficit 67, 26 gaps above 30 minutes, freshness 780 seconds (completion proxy), and 26 first-attempt start-delay samples (maximum 0 seconds). It advised schedule delivery and deficit review. Issue #5 remains open; no proven scheduler cause or consecutive scheduled acceptance. No new provider probe, retry, schedule or routing change.
