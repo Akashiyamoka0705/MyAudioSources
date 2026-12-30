@@ -73,7 +73,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
 | P3-N6 | Credential expiry detection and authorized renewal handling | Offline .1–.2 merged PR163; .3 collection/renewal gated |
-| P4-N1 | Prepare real-device acceptance checklist | Pending |
+| P4-N1 | Prepare real-device acceptance checklist | Prepared; see playback qualification guide |
 | P4-N2 | Test independent playback, quality upgrade and seeking | Pending |
 | P4-N3 | Test transitions, fallback and recovery | Pending |
 | P4-N4 | Obtain operator personal-release acceptance | Pending |
@@ -267,3 +267,5 @@ No cron change or provider state mutation; root cause unconfirmed.
 - P3-N1.2/.3 follow-up: strict first-attempt and completion-window validation; two new regressions fail before and all 15 focused tests pass after. PR #173 merged at `e12a5ef78a91fbdfa5e543ceb30373519e84c2f8`; post-merge Catalog 52814519624, Instant 52814519635 and evidence collector 52814519666 passed. Independent scheduled acceptance remains pending. No change to issue #5 disposition.
 
 - P3-N1.5: push-triggered collector 52814519666 / job 163484409716, window 2026-12-29 18:36:07Z to 2026-12-30 18:36:07Z: complete history and workflow inventory, zero failed runs, 27 scheduled successes of 96 expected (94 matured), provisional deficit 67, 26 gaps above 30 minutes, longest 4859 seconds. Freshness proxy 1236 seconds, 26 first-attempt samples, zero unknown attempts. No new scheduled watchdog report observed; root cause and consecutive scheduled recovery remain unverified. Retain issue #5 and existing schedule. P3-N2.3/.4 and P3-N3.3 remain gated on real evidence.
+
+- P4-N1: personal device acceptance checklist prepared in [ReChord playback qualification](RECHORD-PLAYBACK-QUALIFICATION.md); existing v1 template retained. Independent discovery, quality upgrade, fallback/recovery and operator acceptance separated. P4-N2–P4-N4 not run; require actual device evidence and authorized route scope. No production change.
