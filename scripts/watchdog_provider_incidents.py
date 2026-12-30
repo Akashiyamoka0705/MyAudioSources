@@ -21,3 +21,30 @@ def recommend(provider, state, incident, *, verified_internal_fault=False):
     if incident is Incident.TRACK_UNAVAILABLE:
         return "track_evidence_review"
     return "evidence_review"
+
+
+def repair_decision(provider, state, incident, *, scope_verified=False,
+                    verified_internal_fault=False):
+    """Return advisory policy only; keep every incident visible.
+
+    Scope verification requires current authenticated provider state and
+    fresh matching observation. This function does not authenticate inputs.
+    """
+    action = "evidence_review"
+    if scope_verified is True:
+        action = recommend(provider, state, incident,
+                           verified_internal_fault=verified_internal_fault)
+    expected_external = (
+        scope_verified is True
+        and state is ProviderState.SUSPENDED
+        and verified_internal_fault is False
+        and action in ("external_wait", "configuration_review",
+                       "rate_limit_wait", "track_evidence_review")
+    )
+    return {
+        "action": action,
+        "expected_suspended_failure": expected_external,
+        "internal_repair_review": action == "internal_repair_review",
+        "report_visible": True,
+        "automatic_retry": False,
+    }
