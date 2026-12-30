@@ -366,3 +366,42 @@ This pure helper is not wired to existing Unified or root routes. P2-N8.2
 and .3 must check fresh authority before each search/stream dispatch,
 including browse expansion and existing tokens; discovery remains independent.
 Run provider Instant checks. No production switch.
+
+
+P2-N8.2: Unified accepts an optional availability callback. None retains
+legacy production behavior; injected callback must be bounded, local and
+return fresh authenticated tuple on every dispatch. Exceptions and malformed
+decisions deny requests. Primary search and optional browse expansion check
+the gate; skipped configured providers count unavailable. No Han dispatch
+or production wiring. Stream/token checks and in-flight response races are covered below.
+
+### P2-N8.3–P2-N8.5 — opt-in dispatch and acceptance
+
+- The same bounded local authority decision is checked before calling search,
+  sparse browse, stream resolution and media verification, and again after
+  each await. The current configured instances are checked as well; an input
+  with an unknown provider, mismatched ID scope, malformed decision or missing
+  authority denies dispatch. A cached token does not grant permission.
+- A denied selected provider can only use the remaining configured and accepted
+  positions with the existing exact recording and requested quality gates.
+  In-flight suspended results are discarded before further work; shared search
+  waiters recheck the returned provider. Discovery remains independent.
+- This is a sampled decision, not an atomic lease or a revocation mechanism
+  for bytes already sent. A suspend/recover cycle entirely between samples
+  cannot be detected by a tuple; production needs authenticated bounded
+  authority and revision/lease semantics, native host and publication
+  acceptance, and separate root-route review. No runtime wiring; Han remains
+  excluded. Do not authorize real requests using test acceptance.
+- Instant repair: run `python -m scripts.instant_repair_check provider` (116
+  local tests, including 30 Unified tests). For a routing regression isolate
+  `python -m unittest discover -s tests -p test_unified_gateway.py -v`.
+  Check configured scope, authority decision, dispatch/return stage and the
+  synthetic failure assertion; no upstream URLs or credentials needed.
+  If authority is unavailable, preserve the fail-closed result and inspect
+  the trusted receipt; do not remove the guard, reset state, or retry media.
+- The legacy automatic Unified smoke now runs only these offline gateway
+  tests. Exact-head Catalog and Instant checks plus post-merge checks are
+  required. Revert guard changes independently if necessary; retain the
+  offline smoke boundary, never restore unrestricted live smoke.
+  The Instant repair workflow already covers these tests and remains the
+  watchdog-linked repair entry point.

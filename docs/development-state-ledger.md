@@ -206,7 +206,7 @@ restart tests. P2-N7 status:
 | P2-N7.5 | Persistent backoff first increment PR152 merged 889d6c62e07e139db6c0929c6f28bae7c60c2d47; exact-head 52571879766 / 52571879773 passed; post-merge pending |
 | P2-N7.5.1 | Next: prevent legacy scheduling bypass; interrupted reservation handling |
 | P2-N7.6 | Pending offline integration acceptance and Instant repair review |
-| P2-N8 | Pending availability-aware routing, no production activation |
+| P2-N8 | Offline implementation and regression acceptance; no production activation |
 | P3-N5 / P3-N6 | Pending watchdog incident and credential integration |
 
 Schema v5 is preproduction only; v4 fails closed, no automatic reset/migration.
@@ -229,3 +229,19 @@ exact-head 52572819630 / 52572819465 passed; PR154 post-merge
 P2-N7.6 PR156 merged 2f2414bdbe0cada7e3d09d64417839431e74b04b;
 exact-head 52573225433 / 52573224536 passed; PR155 post-merge
 52573114300 / 52573114259 passed. P2-N8.1 offline routing policy next.
+
+
+P2-N8.1 PR157 merged af739012a5cb8cfd17bcc6cb68639a7e4d066a11;
+exact-head 52574551785 / 52574552250 passed; PR156 post-merge
+52574402046 / 52574402245 passed. P2-N8.2 original head Catalog 52575137857 / Instant 52575137830 passed.
+PR157 post-merge Catalog 52574985823 / Instant 52574985926 passed.
+
+P2-N8.2–.5 PR #158: implemented opt-in dispatch and response rechecks for
+search, sparse browse, existing tokens, remaining fallback/provider resolver,
+media verification and shared search waiters. Local provider domain: 116/116;
+30 unified gateway tests. Changed legacy automatic Unified live smoke to
+offline gateway regression, with no production provider or media requests.
+Exact-head and post-merge verification tracked on PR #158. No production
+authority, provider activation, network qualification, or incident closure.
+Revert gateway/test changes independently of the offline smoke safety boundary;
+never restore the unrestricted live trigger as a rollback. Next P3-N5/N6.

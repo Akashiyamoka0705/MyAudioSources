@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from fastapi import HTTPException
 from audio_engine.core import Candidate,SearchRequest
-from addon_server.unified import Unified,ORDER
+from addon_server.unified import Unified,ORDER,Entry
 from addon_server import discovery
 
 def req(**kwargs):
@@ -226,3 +226,207 @@ class UnifiedTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(manifest.json()["id"],"org.myaudiosources.unified")
         self.assertEqual(response.status_code,200)
         self.assertEqual(search.await_args.args[1].query,"Track Artist")
+
+
+class AvailabilitySearchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_skip_suspended_and_fail_closed(self):
+        known = AsyncMock(return_value={"tracks":[known_row("muzo")]})
+        service = Unified(known, AsyncMock(), config, availability=lambda: ("muzo.primary",))
+        rows, unavailable = await service._known(req(), "", "")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(unavailable, 2)
+        known.assert_awaited_once()
+        self.assertEqual(known.call_args.kwargs["provider"], "muzo")
+        known.reset_mock()
+        def broken():
+            raise RuntimeError("authority unavailable")
+        service.availability = broken
+        rows, unavailable = await service._known(req(), "", "")
+        self.assertEqual((rows, unavailable), ([], 3))
+        known.assert_not_awaited()
+
+    async def test_refresh_before_each_provider(self):
+        known = AsyncMock(return_value={"tracks":[]})
+        accepted = [("serein.primary",)]
+        async def search(**kwargs):
+            accepted[0] = ("muzo.primary",)
+            return {"tracks":[]}
+        known.side_effect = search
+        service = Unified(known, AsyncMock(), config, availability=lambda: accepted[0])
+        await service._known(req(), "", "")
+        self.assertEqual([c.kwargs["provider"] for c in known.await_args_list], ["serein", "muzo"])
+
+
+class AvailabilityStreamTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.accepted = ("serein.primary", "serein.alternate", "muzo.primary")
+        self.configured = config()
+        self.known = AsyncMock(side_effect=lambda **kw: {"tracks":[known_row(kw["provider"],kw["instance"])]})
+        self.resolver = AsyncMock(return_value={"url":"https://cdn.example/audio","format":"flac"})
+        self.verifier = AsyncMock(return_value={"status":"header_verified","quality":"LOSSLESS",
+                                                "sample_rate":96000,"bit_depth":24})
+        self.service = Unified(self.known,self.resolver,lambda:self.configured,
+                               self.verifier,availability=lambda:self.accepted)
+
+    def token(self, position=("serein","primary"), ident="serein.primary.native"):
+        return self.service._remember(Entry("known_provider",ident,".".join(position),position,
+                                            req(duration_seconds=180),"LOSSLESS",""))
+
+    async def test_old_token_skips_suspended_and_preserves_order_quality_identity(self):
+        token = self.token()
+        self.accepted = ("muzo.primary",)
+        result = await self.service.stream(token,"","")
+        self.assertEqual(result["audioQuality"],"LOSSLESS")
+        self.resolver.assert_awaited_once_with("muzo.primary.native",quality="LOSSLESS",atmos="")
+        self.assertEqual(self.known.await_args.kwargs["instance"],"primary")
+        self.assertEqual(self.known.await_args.kwargs["provider"],"muzo")
+        self.assertEqual(self.verifier.await_args.args[1],req(duration_seconds=180))
+
+    async def test_invalid_authority_denies_all_curated_calls(self):
+        for accepted in ([], ("unknown.primary",), ("serein.primary","serein.primary"), None):
+            with self.subTest(accepted=accepted):
+                self.accepted=accepted
+                with self.assertRaises(HTTPException) as error:
+                    await self.service.stream(self.token(),"","")
+                self.assertEqual(error.exception.status_code,502)
+        self.known.assert_not_awaited()
+        self.resolver.assert_not_awaited()
+        self.verifier.assert_not_awaited()
+
+    async def test_config_removed_or_token_scope_mismatch_blocks_resolver(self):
+        self.configured=[]
+        with self.assertRaises(HTTPException):
+            await self.service.stream(self.token(),"","")
+        self.configured=config()
+        with self.assertRaises(HTTPException):
+            await self.service._resolve_known("muzo.primary.native","LOSSLESS","",
+                req(duration_seconds=180),position=("serein","primary"))
+        self.resolver.assert_not_awaited()
+        self.verifier.assert_not_awaited()
+
+    async def test_fallback_scope_rechecked_after_search_before_resolver(self):
+        self.accepted=("serein.alternate",)
+        async def found(*args,**kwargs):
+            self.accepted=()
+            row=known_row(instance="alternate")
+            return [(row,item(),("serein","alternate"))],0
+        with patch.object(self.service,"_known",AsyncMock()) as search:
+            async def revoke_after_return(*args,**kwargs):
+                if search.await_count==1:
+                    return await found()
+                return [],0
+            search.side_effect=revoke_after_return
+            with self.assertRaises(HTTPException):
+                await self.service.stream(self.token(),"","")
+        self.resolver.assert_not_awaited()
+        self.verifier.assert_not_awaited()
+
+    async def test_suspension_while_resolver_running_discards_url_before_verifier(self):
+        started,release=asyncio.Event(),asyncio.Event()
+        async def resolve(ident,**kwargs):
+            if ident=="serein.primary.native":
+                started.set()
+                await release.wait()
+            return {"url":"https://cdn.example/"+ident,"format":"flac"}
+        self.resolver.side_effect=resolve
+        task=asyncio.create_task(self.service.stream(self.token(),"",""))
+        await asyncio.wait_for(started.wait(),1)
+        self.accepted=("muzo.primary",)
+        release.set()
+        result=await asyncio.wait_for(task,1)
+        self.assertTrue(result["url"].endswith("muzo.primary.native"))
+        self.assertEqual([c.args[0] for c in self.resolver.await_args_list],
+                         ["serein.primary.native","muzo.primary.native"])
+        self.verifier.assert_awaited_once()
+        self.assertTrue(self.verifier.await_args.args[0].endswith("muzo.primary.native"))
+
+    async def test_suspension_during_verifier_cannot_return_payload(self):
+        started,release=asyncio.Event(),asyncio.Event()
+        async def verify(*args):
+            started.set()
+            await release.wait()
+            return {"status":"header_verified","quality":"LOSSLESS"}
+        self.verifier.side_effect=verify
+        task=asyncio.create_task(self.service.stream(self.token(),"",""))
+        await asyncio.wait_for(started.wait(),1)
+        self.accepted=()
+        release.set()
+        with self.assertRaises(HTTPException) as error:
+            await asyncio.wait_for(task,1)
+        self.assertEqual(error.exception.status_code,502)
+        self.known.assert_not_awaited()
+        self.resolver.assert_awaited_once()
+
+    async def test_fallback_still_rejects_wrong_identity_and_quality(self):
+        self.accepted=("muzo.primary",)
+        self.known.side_effect=None
+        self.known.return_value={"tracks":[known_row("muzo",title="Different recording")]}
+        with self.assertRaises(HTTPException):
+            await self.service.stream(self.token(),"","")
+        self.resolver.assert_not_awaited()
+        self.known.return_value={"tracks":[known_row("muzo")]}
+        self.verifier.return_value={"status":"header_verified","quality":"LOSSY"}
+        with self.assertRaises(HTTPException):
+            await self.service.stream(self.token(),"","")
+        self.resolver.assert_awaited_once()
+
+
+class AvailabilityRaceTests(unittest.IsolatedAsyncioTestCase):
+    async def test_suspended_search_result_discarded_for_shared_waiters(self):
+        accepted=[("serein.primary",)]
+        started,release=asyncio.Event(),asyncio.Event()
+        async def search(**kwargs):
+            started.set()
+            await release.wait()
+            return {"tracks":[known_row()]}
+        known=AsyncMock(side_effect=search)
+        service=Unified(known,AsyncMock(),config,availability=lambda:accepted[0])
+        with patch.object(discovery,"_enforce_search_rate_limit"), \
+             patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[]})):
+            one=asyncio.create_task(service.search(context(),req(),"",""))
+            await asyncio.wait_for(started.wait(),1)
+            two=asyncio.create_task(service.search(context(),req(),"",""))
+            await asyncio.sleep(0)
+            accepted[0]=()
+            release.set()
+            results=await asyncio.wait_for(asyncio.gather(one,two,return_exceptions=True),1)
+        self.assertTrue(all(isinstance(r,HTTPException) and r.status_code==503 for r in results))
+        known.assert_awaited_once()
+        self.assertFalse(service.entries)
+
+    async def test_sparse_browse_suspension_discards_initial_and_extra_rows(self):
+        accepted=[("serein.primary",)]
+        known=AsyncMock()
+        async def search(**kwargs):
+            if known.await_count==2:
+                accepted[0]=()
+            return {"tracks":[known_row()]}
+        known.side_effect=search
+        service=Unified(known,AsyncMock(),config,availability=lambda:accepted[0])
+        request=SearchRequest("Artist",browse=True,browse_kind="artist",
+                              browse_leads=("Other song Artist",),intent_checked=True)
+        rows,unavailable=await service._known(request,"","")
+        self.assertEqual((rows,unavailable),([],3))
+        self.assertEqual(known.await_count,2)
+
+    async def test_shared_waiter_rechecks_completed_result(self):
+        service=Unified(AsyncMock(),AsyncMock(),config,availability=lambda:())
+        async def completed(*args):
+            return {"tracks":[{"sourceTier":"known_provider","source":"serein.primary"}]}
+        with patch.object(discovery,"_enforce_search_rate_limit"), \
+             patch.object(service,"_search_bounded",side_effect=completed):
+            with self.assertRaises(HTTPException) as error:
+                await service.search(context(),req(),"","")
+        self.assertEqual(error.exception.status_code,503)
+
+    async def test_discovery_independent_when_authority_throws(self):
+        def broken():
+            raise RuntimeError("unavailable")
+        known=AsyncMock()
+        service=Unified(known,AsyncMock(),config,availability=broken)
+        with patch.object(discovery,"_enforce_search_rate_limit"), \
+             patch.object(discovery,"search_discovery",AsyncMock(return_value={"tracks":[known_row(audioQuality="LOSSLESS")]})), \
+             patch.object(discovery,"_get_cached_candidate",return_value=item()):
+            result=await service.search(context(),req(),"LOSSLESS","")
+        self.assertEqual(result["tracks"][0]["sourceTier"],"discovery")
+        known.assert_not_awaited()
