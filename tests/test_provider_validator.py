@@ -41,6 +41,33 @@ class ProviderValidatorTests(unittest.TestCase):
             {"addon.serein.gaury.dev", "bitchord-addon.kouzu.in"},
         )
 
+    def test_muzo_targets_use_current_search_result_without_relaxing_required_gate(self):
+        from scripts.provider_validator import CONFIG
+        config = json.loads(CONFIG.read_text(encoding="utf-8"))
+        muzo = [item for item in config["targets"]
+                if item["candidate"].startswith("Muzo ")]
+        self.assertEqual({item["client"] for item in muzo}, {"rechord", "bitchord"})
+        self.assertEqual(len(muzo), 2)
+        for target in muzo:
+            self.assertIs(target.get("required", True), True)
+            self.assertEqual(target["streamTrackId"], "first_search_result")
+            self.assertEqual(target["manifestUrlEnv"], "MUZO_ADDON_URL")
+            self.assertEqual(target["allowedHost"], "bitchord-addon.kouzu.in")
+
+    def test_first_search_result_without_eligible_id_is_required_failure(self):
+        def fake_fetch(url):
+            if url.endswith("/manifest.json"):
+                return {"id": "id", "name": "name", "version": "1",
+                        "resources": ["search"]}
+            if "/search?" in url:
+                return {"tracks": []}
+            self.fail("must not fetch a stream without a valid track ID")
+        target = self.target(streamTrackId="first_search_result", required=True)
+        result = validate_one(target, fake_fetch)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["error"], "search_returned_no_stream_test_track")
+        self.assertTrue(has_required_failures([target], [result]))
+
     def test_optional_diagnostic_failure_does_not_fail_required_gate(self):
         targets = [{"required": False}, {"required": True}]
         results = [{"status": "failed"}, {"status": "passed"}]
