@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-30T06:11:51+00:00",
+  "generatedAt": "2026-12-31T06:13:37+00:00",
   "provider": "google-gemini",
   "model": "gemini-3.5-flash-lite",
   "status": "completed",
@@ -9,14 +9,14 @@
       "fullName": "aiskendi/pencarimovie-server",
       "relevance": "uncertain",
       "risk": "review",
-      "summary": "This repository provides a Telegram MTProto stream bridge and local file downloader targeting multiple media systems including BitChord. Because it acts as a general bridge and downloader rather than a direct music source provider, its exact classification remains uncertain.",
+      "summary": "This repository provides a Telegram MTProto stream bridge and local file downloader mentioning BitChord support, but acts primarily as a general bridge rather than a dedicated music search and stream resolution add-on.",
       "recommendation": "manual_review"
     },
     {
       "fullName": "juanjoblol/bitchord-hires-addon",
       "relevance": "relevant",
       "risk": "elevated",
-      "summary": "This repository is a dedicated BitChord music source add-on that provides stream resolution from Qobuz and the Internet Archive. It is flagged with an elevated risk due to missing license metadata and the presence of dynamic execution primitives.",
+      "summary": "This repository acts as a dedicated BitChord add-on serving audio sources from Qobuz and Internet Archive, but has elevated risk due to missing license and dynamic execution primitives.",
       "recommendation": "manual_review"
     }
   ]
