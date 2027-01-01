@@ -303,7 +303,7 @@ production routes, mounts, services, schedules or provider access changed.
 | P5-N1.2 | Reconcile Linux package and documentation; retain immutable originals | Offline package prepared |
 | P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Static and offline review complete |
 | P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Native offline acceptance passed (operator evidence) |
-| P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Pending |
+| P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Native isolation acceptance passed (operator evidence) |
 | P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | Pending |
 | P5-N3.1 | Reboot and restart recovery | Pending |
 | P5-N3.2 | Windows baseline and reviewed rollback | Pending |
@@ -351,3 +351,8 @@ Instant runbook; preserve failed evidence and stop rather than relax checks.
   catalog sync, credential transfer or provider change. Actual negative
   identity/mount/storage isolation, replication, reboot and rollback
   remain pending. Next: P5-N2.1, restricted native isolation checks.
+
+
+### P5-N2.1 — native isolation acceptance (2027-01-01, operator evidence)
+
+Static systemd exposure 0.8; saved dev15 status healthy, mode 0600. Native account checks 15/15 (eight temporary writes, seven non-writable paths), UID/GID 986, no extra groups. Transient sandbox run-p3412-i1688: 20/20, exit 0, 108 ms; selected controls enforced including IPv4/IPv6 socket denial, AF_UNIX allowed, read-only root, hidden raw disk and protected home. Verified-source focused regression run-p3448-i5836: 72/72, zero skips, 0.055 s, exit 0. Direct installed-function checks 6/6: root runtime and nonroot publisher rejected, missing/malformed/stale invocation rejected, matching evidence readable. Mount substitution remains fixture-based; no destructive live mount test or full production security claim. No runtime changes. Next P5-N2.2: offline catalog/reporting contract review before any authorized outbound acceptance. P5-N3.1/.2 and P5-N4 remain gated.

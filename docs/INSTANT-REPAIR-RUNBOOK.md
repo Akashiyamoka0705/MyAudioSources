@@ -315,3 +315,8 @@ These are Dec 28, 2026 checkpoint references, not a live incident inventory.
 ### Provider lifecycle recovery (P2-N6)
 
 See [Provider lifecycle storage and recovery](PROVIDER-LIFECYCLE-RECOVERY.md). Offline guards are not production authority. Never reset missing state, replay old qualification, or bypass access denial. Run the provider Instant domain and full Catalog validation before merging changes.
+
+
+### Native Linux dev15 isolation repair (P5-N2.1)
+
+Keep both acceptance units inactive between checks; never run concurrently. Verify package manifest and installed module bytes, then inspect systemd effective settings, service identity, mount and sanitized status. Reuse verified root-controlled disposable source under /opt (PrivateTmp hides /var/tmp); run test_linux_dev4, dev5, dev6, dev9 through dev15 using their full test_linux_devN module names with unittest, PrivateNetwork=yes, ProtectSystem=strict, ProtectHome=yes, PrivateTmp=yes, InaccessiblePaths=/srv/myaudiosources and only disposable test directory writable. Expected 72 tests, no skips. Preserve failures; do not relax sandbox or change genuine evidence. Native account temporary writes and selected transient sandbox probes are separate from fixture coverage. Direct runtime_preflight as root must reject unexpected_service_identity; read_evidence must reject missing/malformed/stale invocation; nonroot publish_evidence must reject invalid_publisher_identity before touching any path. Matching evidence readability alone is not authorization. See roadmap and ledger for operator evidence. No production activation or credential transfer during isolation repair.
