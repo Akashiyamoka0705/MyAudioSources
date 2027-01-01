@@ -18,7 +18,7 @@ Refresh issue, PR, branch, CI and deployment evidence before each repair.
 | PR #110 / issue #6 | Merged; deployment metadata gate passed | Main 1b3ee5f57ba4fb63dc3077f41d99ea21a87a513a; main CI 52336638406 passed 584 tests, Instant 52336638580 passed 120, deployment 52336638509 verified exact revision and five metadata HTTP 200 contracts. iTunes available; MusicBrainz unavailable. Issue #6 reopened; playback not tested. |
 | PR #111 / #112 | Merged; repair workflow linked | Main ec23947f8dcf77bcf82ee32a1f1465bb90c7fc86; exact-head and post-merge 52332315929 / 52332316088 passed. Scheduled prompt verified updated, model pin not verified. |
 | Issue #6 | Active development plus real runtime incident | Discovery 503 remains unresolved; runs 52113633688 and 52074324722 show connection errors, and 51993758406 manifest unavailable; do not infer playback acceptance from CI. |
-| Linux dev15 | Recovered; offline verified with privileged skips | P5-N1.1 recovered source and archive. 271 passed, 14 skipped; native acceptance unverified. Windows agent unchanged. |
+| Linux dev15 | Native offline acceptance passed | P5-N1.1–.4: verified archive, 285/285 privileged native tests and two successful one-shots. Negative isolation, replication, reboot and rollback pending; Windows baseline retained. |
 | Watchdog report lifecycle | Partial acceptance | Scheduled evidence retrieval recovered in Dec 27 audit; complete real scheduled report persistence, archive retrieval and retirement still require evidence. |
 
 ## Reconciliation gate (proposed policy, not yet enforced by automation)
@@ -364,7 +364,7 @@ production routes, mounts, services, schedules or provider access changed.
 | P5-N1.1 | Recover dev14/dev15 and verify archive/source baseline | Complete (recovery and unprivileged offline checks only) |
 | P5-N1.2 | Reconcile Linux package and documentation; retain immutable originals | Offline package prepared |
 | P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Static and offline review complete |
-| P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Pending |
+| P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Native offline acceptance passed (operator evidence) |
 | P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Pending |
 | P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | Pending |
 | P5-N3.1 | Reboot and restart recovery | Pending |
@@ -377,3 +377,39 @@ Instant runbook; preserve failed evidence and stop rather than relax checks.
 - P5-N1.2: uploaded original Linux dev15 SHA-256 matched recovered baseline. Consolidated documentation-only ZIP `agent-v04-linux-dev15-consolidated.zip`, SHA-256 `10c1c84b8216cf99817b1f65978dce1d1876de3af5c087abf2ce76f0156fc4dc`, 140 files; corrected acceptance README, added checksum manifest and packaging note, two byte-identical builds. Original Python, unit and example config unchanged. Disposable development container: 285 tests passed, zero skipped/failures, 10.544 seconds, including privileged fixtures. Artifact delivered in chat, not committed to repository. Native VM and fixed UUID match unverified; no installation or activation. Next P5-N1.3. Preserve original archives and Windows agent.
 
 - P5-N1.3: consolidated ZIP digest reverified; systemd 257 static `systemd-analyze verify acceptance/myaudiosources-offline-acceptance.service` exit 0; publisher namespace 12/12 focused tests and full 285/285 offline tests (11.281 s, root disposable container). Publisher requires trusted PID 1 mount view, exact eight writable binds and writable publisher root; agent requires read-only root. Privileged `+` prestart native namespace behavior is not established by static verification or mocked tests. Before native start verify actual ext4 UUID matches both unit and publisher, service identity, trusted root-owned code, directory ownership and mount topology; no changes to existing state or security controls to force success. Follow package acceptance README and storage Instant runbook. P5-N1.4 native one-shot pending operator access; no installation or production activation.
+
+### P5-N1.4 — native offline acceptance (2027-01-01, operator evidence)
+
+- Ubuntu ISO checksum confirmed by operator. Consolidated archive SHA-256 and
+  internal manifest matched the P5-N1.2 baseline. Native Ubuntu systemd 259.9,
+  Python 3.14.4; provisioned ext4 mount identity matched the package, service
+  account and directory ownership verified. Existing offline config matched
+  the example without overwriting it.
+- Unprivileged native suite: 271 passed, 14 skipped. Root-controlled disposable
+  native regression: **285/285 passed**, zero skips, 3.095 s, exit 0, with
+  private networking and temporary directories, protected home/system and
+  inaccessible data root. Initial staging under /var/tmp failed with
+  226/NAMESPACE before tests ran: PrivateTmp hid the source. Moving verified
+  staging to /opt resolved it without weakening isolation. Preserve this
+  failure evidence; Python 3.14 HTTPError cleanup ResourceWarnings remain a
+  nonfatal maintenance item. Existing data-root files were unchanged by tests.
+- Separate root-owned dev15 acceptance directory and static unit installed;
+  deployed modules byte-matched verified source. Only the three code-path
+  references changed in the unit, not its security settings. Both old and new
+  units passed systemd verification. Original acceptance directory and unit
+  retained, not overwritten.
+- Two manually started native one-shots (VM journal 2027-01-01) returned
+  Result=success, ExecMainStatus=0; clean shutdown, version 0.4.0-linux-dev15,
+  92.84 GiB free of 97.87 GiB, outbound heartbeat disabled. Fresh invocation
+  evidence verified on the second run. First-run status, lock, diagnostics
+  and log files were service-owned 0600; evidence directory root-owned 0750
+  and evidence file root-owned 0640, service group. Earlier lifecycle probe
+  remained present. Status JSON contents not independently inspected in
+  the supplied evidence. Both acceptance units ended inactive/static.
+- Native positive-path acceptance is complete, not production readiness.
+  Do not run old and new units simultaneously (shared state and evidence).
+  The earlier dev14 code is retained as historical baseline, not a proven
+  working rollback. No production installation, network activation, heartbeat,
+  catalog sync, credential transfer or provider change. Actual negative
+  identity/mount/storage isolation, replication, reboot and rollback
+  remain pending. Next: P5-N2.1, restricted native isolation checks.
