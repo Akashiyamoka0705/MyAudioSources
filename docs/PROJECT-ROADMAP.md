@@ -16,7 +16,7 @@ Discovery-first eligible audio search, recording identity, measured quality, str
 | P2 | Unified fallback | Existing implementation; verify tier order, quality, stale reference recovery and failure handling; Muzo issue #92 unresolved |
 | P3 | Autonomous maintenance (parallel) | Watchdog and repair suites implemented; issue #5 cadence, complete real archive lifecycle and repair coverage pending; model pin unverified |
 | P4 | Personal production acceptance | Real-device independent playback, seek, transitions, quality upgrade and fallback; explicit operator acceptance |
-| P5 | Linux agent migration | VM foundation, dev15 native offline one-shot and selected isolation accepted; integration contract audit, dormant identity and relay models complete; replica, native integration, reboot and rollback pending; preserve Windows baseline |
+| P5 | Linux agent migration | VM foundation, dev15 native offline one-shot and selected isolation accepted; integration contract audit and dormant identity, relay and replica contracts complete; failure recovery, native integration, reboot and rollback pending; preserve Windows baseline |
 | P6 | Post-release expansion | Full audio caching, alternative storage, additional eligible providers, optional public release parked |
 
 Allocate approximately 80% of development effort to core discovery and 20% to maintenance, not a completion percentage. Do not expand infrastructure merely because live qualification is blocked.
@@ -78,7 +78,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P4-N3 | Test transitions, fallback and recovery | Pending |
 | P4-N4 | Obtain operator personal-release acceptance | Pending |
 | P5-N1 | Verify dev15 package and native systemd service | .1–.4 native offline acceptance complete; production gated |
-| P5-N2 | Verify restricted identity, storage and catalog replication | .1 accepted; .2.1 audit and .2.2–.2.3 offline models complete; .2.4–.2.6 pending |
+| P5-N2 | Verify restricted identity, storage and catalog replication | .1 accepted; .2.1 audit and .2.2–.2.4 offline models complete; .2.5–.2.6 pending |
 | P5-N3 | Verify reboot recovery and Windows rollback | Pending |
 | P5-N4 | Migrate production agent after acceptance | Parked |
 | P6-N1 | Design disposable discovery cache expiry and recycling policy | Parked |
@@ -304,7 +304,7 @@ production routes, mounts, services, schedules or provider access changed.
 | P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Static and offline review complete |
 | P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Native offline acceptance passed (operator evidence) |
 | P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Native isolation acceptance passed (operator evidence) |
-| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit and .2–.3 offline models complete; remaining integration and native acceptance pending |
+| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit and .2–.4 offline models complete; recovery and native acceptance pending |
 | P5-N3.1 | Reboot and restart recovery | Pending |
 | P5-N3.2 | Windows baseline and reviewed rollback | Pending |
 | P5-N4 | Production migration with owner acceptance | Parked |
@@ -374,8 +374,8 @@ Proposed implementation order (all offline first; native/production acceptance s
 | P5-N2.2.1 | Review exact contracts, existing tests and PR #88; reconcile prior CI | Audit complete |
 | P5-N2.2.2 | Isolated authenticated agent identity/status model, distinct Linux and legacy Windows scopes; synthetic tests for cross-token rejection, separation, missing config, malformed and stale reports, unchanged legacy response | Implemented offline; no route wiring |
 | P5-N2.2.3 | Design separate least-privileged outbound relay: fixed destination, no inbound listener or arbitrary URL, bounded sanitized read-only health projection, separate credential/storage and network controls; demonstrate failure containment with mocks | Offline model complete; native adapter pending |
-| P5-N2.2.4 | Read-only replica contract with distinct catalog credential, verified canonical snapshot, digest and revision, schema parity fixtures, protected staging/lock and explicit initialization; independent Drive authority retained | Next |
-| P5-N2.2.5 | Offline regression for outage, corruption/rollback, interrupted publish, rate limit, stale status, unavailable credentials and Windows independence; document rollback and Instant repair entry | Pending |
+| P5-N2.2.4 | Read-only replica contract with distinct catalog credential, verified canonical snapshot, digest and revision, schema parity fixtures, protected staging/lock and explicit initialization; independent Drive authority retained | Offline contract and pinned dev15 parity passed |
+| P5-N2.2.5 | Offline regression for outage, corruption/rollback, interrupted publish, rate limit, stale status, unavailable credentials and Windows independence; document rollback and Instant repair entry | Next |
 | P5-N2.2.6 | Owner-approved native relay/replica acceptance with synthetic data first, verify security boundaries, no production credentials until reviewed authorization | Gated |
 
 Do not enable dev15 networking or share the existing Windows bearer token. New functionality must remain dormant until independently reviewed. Reboot/restart and practical rollback still require P5-N3; migration remains P5-N4 gated.
@@ -397,3 +397,13 @@ Native design gate: separate offline exporter under the existing agent identity 
 Offline results: 10 new relay tests and 13 existing identity tests passed (23/23); storage domain 49/49, including unchanged 6 legacy endpoint tests; repair-runner 14/14; no skip or failure. Mock adapter verifies credential separation, Windows independence and duplicate-report conflict. Gateway app blob unchanged `a19ebe4e2108dc7c421b5e1216f323964e6a521f`. PR #182 exact-head Catalog 53147510974 and Instant 53147511030 passed; merge `214e0d8b8b032f4aabc7af2b06ec02f066338789` post-merge Catalog 53147634415 and Instant 53147634429 passed.
 
 Next P5-N2.2.4: isolated authenticated read-only catalog replica contract and schema parity. Rollback: reviewed revert of this module, shared validation extraction, tests, selection and documentation; no native state or credential changes.
+
+### P5-N2.2.4 — dormant read-only replica contract (2027-01-01 PHT)
+
+Implemented `addon_server/catalog_replica_read.py`: separate catalog bearer credential (distinct from explicitly supplied configured heartbeat scopes), authorization before any trusted latest-read callback, disabled without catalog credential, one read, canonical schema/digest/revision/record-count revalidation, strict receipt shape and 8 MiB body limit. No request-controlled revision, path, URL or write/bootstrap method. Success returns canonical bytes with single `X-Catalog-SHA256`, identity encoding, JSON content type, size and no-store; errors disclose no raw data or upstream detail. Refuses `recovered_previous` even though the server may use older verified state for cold start; never silently seed a new replica with known older data. Actual newest-store binding and streaming limits remain gated; injected callback is trusted, not proof of Drive permissions. No gateway registration or live retrieval; separate catalog credential must be compared against actual configured Windows/Linux credentials before activation.
+
+Cross-version check `python -B -m scripts.catalog_replica_parity /path/to/agent-v04-linux-dev15.zip` verifies the recovered original ZIP SHA-256 `f9460ab147559c3dc6dc7cba26e3fe28bcc6f845760637d4445fc667f1c1d9b6` before importing client code from a private copy. POSIX disposable root only; mock HTTP opener and synthetic three-source metadata; no live Drive, VM, credential or network use. Server and actual dev15 canonical serialization and parsed values matched; pinned revision-2 fixture SHA-256 `a806c1601675c8071ddafe24de3137855badb872b3114a31185bb2d79027b88e`. Both parsers rejected selected malformed/noncanonical/credential-shaped fixtures. Existing GET URL and digest header validated; real dev15 durable pipeline rejected implicit initialization, accepted explicit initialization, verified readback, returned unchanged for matching revision, rejected older and conflicting equal revisions, then accepted newer revision. This is selected schema parity, not exhaustive compatibility, race-proof ACL or actual TLS/Drive acceptance. The archive is not part of GitHub CI; the pinned golden fixture and refusal of wrong archive are CI regressions.
+
+Offline storage repair domain 58/58 (9 new replica contract tests), runner 14/14; separate pinned archive parity passed. Prior PR #183 exact-head Catalog 53148293052 and Instant 53148293056 passed; merge `04d1495870bd77dfd2323efb4cd5e59e2c1f0051` post-merge Catalog 53148388920 and Instant 53148388846 passed. Existing gateway app blob unchanged `a19ebe4e2108dc7c421b5e1216f323964e6a521f`.
+
+Next P5-N2.2.5: offline fault/recovery regressions including interrupted publication, corrupted/missing checkpoint, bounded retry and rate limit. Native staging permissions, actual storage/egress, authenticated HTTP route, credential provisioning, durable replay and production authorization still gated. Drive remains authoritative; never upload local replica, initialize existing state, reset checkpoint or change VM. Rollback: reviewed revert of this isolated contract/tests/parity script/runbook/selection; preserve all local and Drive data.
