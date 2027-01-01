@@ -16,7 +16,7 @@ Discovery-first eligible audio search, recording identity, measured quality, str
 | P2 | Unified fallback | Existing implementation; verify tier order, quality, stale reference recovery and failure handling; Muzo issue #92 unresolved |
 | P3 | Autonomous maintenance (parallel) | Watchdog and repair suites implemented; issue #5 cadence, complete real archive lifecycle and repair coverage pending; model pin unverified |
 | P4 | Personal production acceptance | Real-device independent playback, seek, transitions, quality upgrade and fallback; explicit operator acceptance |
-| P5 | Linux agent migration | VM foundation and dev15 native offline one-shot accepted; negative isolation, replication, reboot and rollback pending; preserve working Windows baseline |
+| P5 | Linux agent migration | VM foundation, dev15 native offline one-shot and selected isolation accepted; integration contract audit complete; implementation, reboot and rollback pending; preserve Windows baseline |
 | P6 | Post-release expansion | Full audio caching, alternative storage, additional eligible providers, optional public release parked |
 
 Allocate approximately 80% of development effort to core discovery and 20% to maintenance, not a completion percentage. Do not expand infrastructure merely because live qualification is blocked.
@@ -78,7 +78,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P4-N3 | Test transitions, fallback and recovery | Pending |
 | P4-N4 | Obtain operator personal-release acceptance | Pending |
 | P5-N1 | Verify dev15 package and native systemd service | .1–.4 native offline acceptance complete; production gated |
-| P5-N2 | Verify restricted identity, storage and catalog replication | Pending |
+| P5-N2 | Verify restricted identity, storage and catalog replication | .1 accepted; .2.1 audit complete; .2.2–.2.6 pending |
 | P5-N3 | Verify reboot recovery and Windows rollback | Pending |
 | P5-N4 | Migrate production agent after acceptance | Parked |
 | P6-N1 | Design disposable discovery cache expiry and recycling policy | Parked |
@@ -304,7 +304,7 @@ production routes, mounts, services, schedules or provider access changed.
 | P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Static and offline review complete |
 | P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Native offline acceptance passed (operator evidence) |
 | P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Native isolation acceptance passed (operator evidence) |
-| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | Pending |
+| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit complete; implementation and native acceptance pending |
 | P5-N3.1 | Reboot and restart recovery | Pending |
 | P5-N3.2 | Windows baseline and reviewed rollback | Pending |
 | P5-N4 | Production migration with owner acceptance | Parked |
@@ -356,3 +356,26 @@ Instant runbook; preserve failed evidence and stop rather than relax checks.
 ### P5-N2.1 — native isolation acceptance (2027-01-01, operator evidence)
 
 Static systemd exposure 0.8; saved dev15 status healthy, mode 0600. Native account checks 15/15 (eight temporary writes, seven non-writable paths), UID/GID 986, no extra groups. Transient sandbox run-p3412-i1688: 20/20, exit 0, 108 ms; selected controls enforced including IPv4/IPv6 socket denial, AF_UNIX allowed, read-only root, hidden raw disk and protected home. Verified-source focused regression run-p3448-i5836: 72/72, zero skips, 0.055 s, exit 0. Direct installed-function checks 6/6: root runtime and nonroot publisher rejected, missing/malformed/stale invocation rejected, matching evidence readable. Mount substitution remains fixture-based; no destructive live mount test or full production security claim. No runtime changes. Next P5-N2.2: offline catalog/reporting contract review before any authorized outbound acceptance. P5-N3.1/.2 and P5-N4 remain gated.
+
+### P5-N2.2.1 — offline integration contract audit (2027-01-01 PHT)
+
+Reviewed main `c2b05e7e4a36015bdfbe9511f7951c1933fd642f`, PR #88's exact documentation patch and recovered original Linux dev15 archive (SHA-256 per P5-N1.1, ZIP CRC valid, all 83 extracted Python files byte-identical to archive). P5-N1.2 consolidated package was a documentation-only repack; this audit used the original runtime, not an independently re-downloaded consolidated ZIP. Focused local regressions with umask 077: `python -B -m unittest test_linux_dev2 test_linux_dev3 test_catalog_transport test_catalog_sync test_catalog_durable -q` — 24/24 passed, no skips, 0.606 s, offline. Prior PR #180 exact-head Catalog validation 53137923733 and Instant repair checks 53137923787 passed; post-merge Catalog 53138024957 and Instant 53138024967 passed.
+
+- Gateway `addon_server/app.py`: one `AGENT_REPORT_TOKEN`, one process-memory heartbeat slot, coarse status readback. A second agent using the shared token would replace Windows status; restart loses that slot. Existing six heartbeat tests cover the legacy contract only. Linux payload uses the existing schema, but identity is not bound to a separate credential.
+- Linux dev15: `run_agent` rejects enabled reporting or catalog sync before logging/worker startup; installed offline unit is IP-network-denied. Fixed heartbeat URL, existing no-redirect transport, explicit catalog opt-in. Keep these gates intact. No credentials copied, no VM or gateway changes.
+- Replica: fixed proposed GET `/agent/catalog/snapshot` is not registered by the reviewed gateway app/catalog-runtime modules; production deployment not probed. Existing Drive snapshot store validates canonical schema/revision/checksum; runtime exposes status only. Client bounds bytes (8 MiB), rejects redirects and requires a unique SHA-256 header for durable retrieval. Local and server schema 1 share source allowlist, 10,000-record and 8 MiB limits; exact compatibility still needs cross-version fixtures.
+- Existing scheduler is disabled in Linux; it does not initialize a replica. Durable publication uses a private catalog root, marker, checkpoint and lock; checkpoint-first interruption can leave the old snapshot unreadable until matching/newer authenticated recovery, so do not claim uninterrupted last-known-good availability or reset the checkpoint. No code activation or live retrieval.
+- PR #88 remains parked (Windows-focused design); retain read-only metadata-only pulls, no inbound listener/remote command, separate credentials and Drive authority. Do not merge its historical branch blindly.
+
+Proposed implementation order (all offline first; native/production acceptance separate):
+
+| Task | Work and acceptance gate | State |
+| --- | --- | --- |
+| P5-N2.2.1 | Review exact contracts, existing tests and PR #88; reconcile prior CI | Audit complete |
+| P5-N2.2.2 | Isolated authenticated agent identity/status model, distinct Linux and legacy Windows scopes; synthetic tests for cross-token rejection, separation, missing config, malformed and stale reports, unchanged legacy response | Next; no route wiring |
+| P5-N2.2.3 | Design separate least-privileged outbound relay: fixed destination, no inbound listener or arbitrary URL, bounded sanitized read-only health projection, separate credential/storage and network controls; demonstrate failure containment with mocks | Pending |
+| P5-N2.2.4 | Read-only replica contract with distinct catalog credential, verified canonical snapshot, digest and revision, schema parity fixtures, protected staging/lock and explicit initialization; independent Drive authority retained | Pending |
+| P5-N2.2.5 | Offline regression for outage, corruption/rollback, interrupted publish, rate limit, stale status, unavailable credentials and Windows independence; document rollback and Instant repair entry | Pending |
+| P5-N2.2.6 | Owner-approved native relay/replica acceptance with synthetic data first, verify security boundaries, no production credentials until reviewed authorization | Gated |
+
+Do not enable dev15 networking or share the existing Windows bearer token. New functionality must remain dormant until independently reviewed. Reboot/restart and practical rollback still require P5-N3; migration remains P5-N4 gated.
