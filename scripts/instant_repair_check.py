@@ -46,6 +46,7 @@ DOMAINS = {
         "test_agent_relay.py",
         "test_catalog_replica_read.py",
         "test_agent_integration_recovery.py",
+        "test_agent_offline_handoff.py",
     ),
     "watchdog": (
         "test_watchdog_evidence.py",
