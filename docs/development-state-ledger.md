@@ -366,7 +366,7 @@ production routes, mounts, services, schedules or provider access changed.
 | P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Static and offline review complete |
 | P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Native offline acceptance passed (operator evidence) |
 | P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Native isolation acceptance passed (operator evidence) |
-| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit and .2–.5 offline models/recovery complete; native acceptance gated |
+| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit and .2–.5 offline models/recovery complete; .6.1 offline handoff complete; native acceptance gated |
 | P5-N3.1 | Reboot and restart recovery | Pending |
 | P5-N3.2 | Windows baseline and reviewed rollback | Pending |
 | P5-N4 | Production migration with owner acceptance | Parked |
@@ -482,9 +482,13 @@ P5-N2.2.6 remains gated, not native acceptance yet. Break into small reversible 
 
 | Task | Acceptance gate | State |
 | --- | --- | --- |
-| P5-N2.2.6.1 | Build locally testable fixed-path offline exporter and protected handoff, separate relay account/unit contract; no credential or IP networking | Next |
-| P5-N2.2.6.2 | Implement isolated HTTP adapters and synthetic local endpoint contract, bounded no-redirect TLS/egress strategy, independent credentials, durable replay policy; workflows must not trigger live media | Pending |
+| P5-N2.2.6.1 | Build locally testable fixed-path offline exporter and protected handoff, separate relay account/unit contract; no credential or IP networking | Offline implementation and fixtures complete; native gated |
+| P5-N2.2.6.2 | Implement isolated HTTP adapters and synthetic local endpoint contract, bounded no-redirect TLS/egress strategy, independent credentials, durable replay policy; workflows must not trigger live media | Next |
 | P5-N2.2.6.3 | Owner-approved native VM synthetic handoff, mount/identity/ACL/network-negative tests and teardown/rollback (no production credentials) | Gated |
 | P5-N2.2.6.4 | Explicitly authorized scoped gateway and read-only Drive integration, separate credential provisioning, Windows independence and native test evidence before any production migration | Gated |
 
 No gateway route registration, network activation, service enablement, credentials or authoritative-state changes until appropriate review. P5-N3 reboot/rollback remains separate.
+
+### P5-N2.2.6.1 — restricted offline health handoff (2027-01-01 PHT)
+
+Implemented fixed-path exporter and read-only canonical handoff checker: source dev15 state, descriptor-relative non-symlink opens, exact ownership/modes, single-link regular file, bounded reads, approved version/time, allowlisted health projection, atomic publication to setgid handoff spool. No network, credentials, route or schedule. Separate manual exporter/checker unit contracts and native provisioning/rollback gates in [offline health handoff](P5-OFFLINE-HEALTH-HANDOFF.md). Local storage domain 84/84 (21 new handoff tests), repair runner 14/14. POSIX fixtures use same-account filesystem tests and mocked distinct identities; not native cross-account DAC/ACL, mount UUID, systemd or actual durability evidence. Volatile /run spool is not a replay ledger; failed export must block next attempt. Native acceptance remains gated. Next P5-N2.2.6.2: isolated adapters with synthetic endpoint, durable replay strategy and independent credentials; no activation.
