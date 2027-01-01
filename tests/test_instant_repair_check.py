@@ -33,6 +33,10 @@ class RepairCheckTests(unittest.TestCase):
             "test_catalog_refresh_health.py",
         }.issubset(repair.selected("storage")))
 
+    def test_agent_identity_is_in_storage_domain(self):
+        self.assertIn("test_agent_identity.py", repair.selected("storage"))
+        self.assertIn("test_local_agent_heartbeat.py", repair.selected("storage"))
+
     def test_p1_n6_qualification_modules_selected(self):
         self.assertTrue({
             "test_recording_qualification.py",
