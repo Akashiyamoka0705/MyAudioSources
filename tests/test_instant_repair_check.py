@@ -38,6 +38,7 @@ class RepairCheckTests(unittest.TestCase):
         self.assertIn("test_agent_relay.py", repair.selected("storage"))
         self.assertIn("test_catalog_replica_read.py", repair.selected("storage"))
         self.assertIn("test_agent_integration_recovery.py", repair.selected("storage"))
+        self.assertIn("test_agent_offline_handoff.py", repair.selected("storage"))
         self.assertIn("test_local_agent_heartbeat.py", repair.selected("storage"))
 
     def test_p1_n6_qualification_modules_selected(self):
