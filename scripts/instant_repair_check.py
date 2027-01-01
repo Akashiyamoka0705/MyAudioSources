@@ -44,6 +44,7 @@ DOMAINS = {
         "test_local_agent_heartbeat.py",
         "test_agent_identity.py",
         "test_agent_relay.py",
+        "test_catalog_replica_read.py",
     ),
     "watchdog": (
         "test_watchdog_evidence.py",
