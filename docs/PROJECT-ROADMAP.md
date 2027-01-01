@@ -16,7 +16,7 @@ Discovery-first eligible audio search, recording identity, measured quality, str
 | P2 | Unified fallback | Existing implementation; verify tier order, quality, stale reference recovery and failure handling; Muzo issue #92 unresolved |
 | P3 | Autonomous maintenance (parallel) | Watchdog and repair suites implemented; issue #5 cadence, complete real archive lifecycle and repair coverage pending; model pin unverified |
 | P4 | Personal production acceptance | Real-device independent playback, seek, transitions, quality upgrade and fallback; explicit operator acceptance |
-| P5 | Linux agent migration | VM foundation, dev15 native offline one-shot and selected isolation accepted; integration contract audit complete; implementation, reboot and rollback pending; preserve Windows baseline |
+| P5 | Linux agent migration | VM foundation, dev15 native offline one-shot and selected isolation accepted; integration contract audit and dormant identity model complete; relay/replica, reboot and rollback pending; preserve Windows baseline |
 | P6 | Post-release expansion | Full audio caching, alternative storage, additional eligible providers, optional public release parked |
 
 Allocate approximately 80% of development effort to core discovery and 20% to maintenance, not a completion percentage. Do not expand infrastructure merely because live qualification is blocked.
@@ -78,7 +78,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P4-N3 | Test transitions, fallback and recovery | Pending |
 | P4-N4 | Obtain operator personal-release acceptance | Pending |
 | P5-N1 | Verify dev15 package and native systemd service | .1–.4 native offline acceptance complete; production gated |
-| P5-N2 | Verify restricted identity, storage and catalog replication | .1 accepted; .2.1 audit complete; .2.2–.2.6 pending |
+| P5-N2 | Verify restricted identity, storage and catalog replication | .1 accepted; .2.1 audit and .2.2 offline model complete; .2.3–.2.6 pending |
 | P5-N3 | Verify reboot recovery and Windows rollback | Pending |
 | P5-N4 | Migrate production agent after acceptance | Parked |
 | P6-N1 | Design disposable discovery cache expiry and recycling policy | Parked |
@@ -304,7 +304,7 @@ production routes, mounts, services, schedules or provider access changed.
 | P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Static and offline review complete |
 | P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Native offline acceptance passed (operator evidence) |
 | P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Native isolation acceptance passed (operator evidence) |
-| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit complete; implementation and native acceptance pending |
+| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit and .2 offline model complete; remaining integration and native acceptance pending |
 | P5-N3.1 | Reboot and restart recovery | Pending |
 | P5-N3.2 | Windows baseline and reviewed rollback | Pending |
 | P5-N4 | Production migration with owner acceptance | Parked |
@@ -372,10 +372,18 @@ Proposed implementation order (all offline first; native/production acceptance s
 | Task | Work and acceptance gate | State |
 | --- | --- | --- |
 | P5-N2.2.1 | Review exact contracts, existing tests and PR #88; reconcile prior CI | Audit complete |
-| P5-N2.2.2 | Isolated authenticated agent identity/status model, distinct Linux and legacy Windows scopes; synthetic tests for cross-token rejection, separation, missing config, malformed and stale reports, unchanged legacy response | Next; no route wiring |
-| P5-N2.2.3 | Design separate least-privileged outbound relay: fixed destination, no inbound listener or arbitrary URL, bounded sanitized read-only health projection, separate credential/storage and network controls; demonstrate failure containment with mocks | Pending |
+| P5-N2.2.2 | Isolated authenticated agent identity/status model, distinct Linux and legacy Windows scopes; synthetic tests for cross-token rejection, separation, missing config, malformed and stale reports, unchanged legacy response | Implemented offline; no route wiring |
+| P5-N2.2.3 | Design separate least-privileged outbound relay: fixed destination, no inbound listener or arbitrary URL, bounded sanitized read-only health projection, separate credential/storage and network controls; demonstrate failure containment with mocks | Next |
 | P5-N2.2.4 | Read-only replica contract with distinct catalog credential, verified canonical snapshot, digest and revision, schema parity fixtures, protected staging/lock and explicit initialization; independent Drive authority retained | Pending |
 | P5-N2.2.5 | Offline regression for outage, corruption/rollback, interrupted publish, rate limit, stale status, unavailable credentials and Windows independence; document rollback and Instant repair entry | Pending |
 | P5-N2.2.6 | Owner-approved native relay/replica acceptance with synthetic data first, verify security boundaries, no production credentials until reviewed authorization | Gated |
 
 Do not enable dev15 networking or share the existing Windows bearer token. New functionality must remain dormant until independently reviewed. Reboot/restart and practical rollback still require P5-N3; migration remains P5-N4 gated.
+
+### P5-N2.2.2 — dormant agent identity model (2027-01-01 PHT)
+
+Implemented `addon_server/agent_identity.py` and synthetic tests. Fixed windows/linux scopes have distinct configured credential digests, reject cross-token and shared-credential configurations, and store only separate coarse health projections in process memory. Authorization precedes body parse; 16 KiB cap, strict JSON duplicate/nonfinite rejection, schema/measurement checks, UTC source age and future-skew bounds, per-scope ordered timestamp/replay check. Missing credential disables that scope. Legacy response shape is retained in the model; stricter timing/schema rules are not imposed on the live Windows endpoint. No gateway import, routes, environment changes, real secrets, VM changes, I/O or network activation. Scope comes from a future trusted route adapter, never the report body. Internal status reader is not a public route. Replay/order memory resets on process restart; durable replay/provisioning/rotation and HTTP adapter/body streaming remain separate review gates. Do not wire the model into the existing legacy route or weaken dev15's sandbox as part of this change.
+
+Offline local validation: 13 new tests, all 6 existing legacy ASGI heartbeat tests, storage repair domain 39/39 (including those 19), runner self-tests 14/14. Initial runner failure was a missing local scratch test module; initial storage errors were missing scratch script and inherited SOCKS proxy dependency. Recovered exact-main fixtures and ran only the mocked suite with inherited proxies unset; all passed. Exact `addon_server/app.py` blob unchanged (`a19ebe4e2108dc7c421b5e1216f323964e6a521f`). PR #181 exact-head Catalog 53138494751 and Instant 53138494763 passed; merge `d00098d5915ffa193daeddba40b7f968e4b4fa84` post-merge Catalog 53138581781 and Instant 53138581746 passed.
+
+Next P5-N2.2.3: design/test a separate restricted reporting relay with synthetic inputs; no native networking until explicit authorization. Rollback: reviewed revert of this isolated code/tests/repair-selection/docs change; no runtime state, VM configuration or credentials to revert.
