@@ -43,7 +43,7 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def check(path):
+def check(path, *, faults=False):
     if os.name != "posix":
         raise ValueError("posix_fixture_required")
     with Path(path).open("rb") as stream:
@@ -58,7 +58,7 @@ def check(path):
         modules = ("catalog_schema", "catalog_transport", "catalog_pipeline", "catalog_durable",
                    "catalog_replica", "catalog_sync", "catalog_checkpoint", "catalog_retry",
                    "catalog_acl", "catalog_security_gate", "catalog_transport_result",
-                   "storage_security", "instance_lock")
+                   "storage_security", "instance_lock", "catalog_scheduler")
         require(not any(name in sys.modules for name in modules), "client_module_already_loaded")
         sys.path.insert(0, str(package))
         try:
@@ -112,6 +112,9 @@ def check(path):
             require(durable.read_consistent(replica, parser=schema.parse_snapshot) == data, "trusted_snapshot_changed")
             require(pull(3) == "published", "newer_revision_failed")
             require(durable.read_consistent(replica, parser=schema.parse_snapshot) == fixture(3)[0], "newer_readback_failed")
+            if faults:
+                from scripts.catalog_replica_faults import exercise_faults
+                exercise_faults(root, schema, pipeline, durable, reader)
         finally:
             sys.path.remove(str(package))
             for name in modules:
@@ -121,13 +124,16 @@ def check(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", help="Verified original Linux dev15 ZIP")
+    parser.add_argument("--faults", action="store_true", help="Also run disposable client fault/recovery scenarios")
     args = parser.parse_args()
     try:
-        check(args.archive)
+        check(args.archive, faults=args.faults)
     except (OSError, ValueError, AssertionError, ImportError):
         print("Replica parity FAILED; preserve archive and inspect offline fixtures.")
         return 1
     print("PASS: pinned dev15 schema, GET/digest, explicit initialization, revision conflict/rollback and readback")
+    if args.faults:
+        print("PASS: outage/retry, auth, rate limit, digest rejection, interrupted write, checkpoint corruption and cooldown")
     return 0
 
 
