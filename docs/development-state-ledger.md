@@ -18,7 +18,7 @@ Refresh issue, PR, branch, CI and deployment evidence before each repair.
 | PR #110 / issue #6 | Merged; deployment metadata gate passed | Main 1b3ee5f57ba4fb63dc3077f41d99ea21a87a513a; main CI 52336638406 passed 584 tests, Instant 52336638580 passed 120, deployment 52336638509 verified exact revision and five metadata HTTP 200 contracts. iTunes available; MusicBrainz unavailable. Issue #6 reopened; playback not tested. |
 | PR #111 / #112 | Merged; repair workflow linked | Main ec23947f8dcf77bcf82ee32a1f1465bb90c7fc86; exact-head and post-merge 52332315929 / 52332316088 passed. Scheduled prompt verified updated, model pin not verified. |
 | Issue #6 | Active development plus real runtime incident | Discovery 503 remains unresolved; runs 52113633688 and 52074324722 show connection errors, and 51993758406 manifest unavailable; do not infer playback acceptance from CI. |
-| Linux dev15 | Native offline and selected isolation accepted | P5-N1.1–.4: 285/285 privileged native tests and two successful one-shots; P5-N2.1 isolation accepted; P5-N2.2.1 contract audit and .2–.4 offline identity/relay/replica models complete. Remaining integration, reboot and actual rollback pending; Windows baseline retained. |
+| Linux dev15 | Native offline and selected isolation accepted | P5-N1.1–.4: 285/285 privileged native tests and two successful one-shots; P5-N2.1 isolation accepted; P5-N2.2.1 contract audit and .2–.5 offline identity/relay/replica/recovery complete. Remaining integration, reboot and actual rollback pending; Windows baseline retained. |
 | Watchdog report lifecycle | Partial acceptance | Scheduled evidence retrieval recovered in Dec 27 audit; complete real scheduled report persistence, archive retrieval and retirement still require evidence. |
 
 ## Reconciliation gate (proposed policy, not yet enforced by automation)
@@ -366,7 +366,7 @@ production routes, mounts, services, schedules or provider access changed.
 | P5-N1.3 | Review manual systemd acceptance contract and publisher namespace | Static and offline review complete |
 | P5-N1.4 | Full offline/privileged fixture and native one-shot acceptance | Native offline acceptance passed (operator evidence) |
 | P5-N2.1 | Restricted identity, mount and storage isolation acceptance | Native isolation acceptance passed (operator evidence) |
-| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit and .2–.4 offline models complete; recovery and native acceptance pending |
+| P5-N2.2 | Catalog replication and authenticated outbound reporting acceptance | .1 audit and .2–.5 offline models/recovery complete; native acceptance gated |
 | P5-N3.1 | Reboot and restart recovery | Pending |
 | P5-N3.2 | Windows baseline and reviewed rollback | Pending |
 | P5-N4 | Production migration with owner acceptance | Parked |
@@ -437,7 +437,7 @@ Proposed implementation order (all offline first; native/production acceptance s
 | P5-N2.2.2 | Isolated authenticated agent identity/status model, distinct Linux and legacy Windows scopes; synthetic tests for cross-token rejection, separation, missing config, malformed and stale reports, unchanged legacy response | Implemented offline; no route wiring |
 | P5-N2.2.3 | Design separate least-privileged outbound relay: fixed destination, no inbound listener or arbitrary URL, bounded sanitized read-only health projection, separate credential/storage and network controls; demonstrate failure containment with mocks | Offline model complete; native adapter pending |
 | P5-N2.2.4 | Read-only replica contract with distinct catalog credential, verified canonical snapshot, digest and revision, schema parity fixtures, protected staging/lock and explicit initialization; independent Drive authority retained | Offline contract and pinned dev15 parity passed |
-| P5-N2.2.5 | Offline regression for outage, corruption/rollback, interrupted publish, rate limit, stale status, unavailable credentials and Windows independence; document rollback and Instant repair entry | Next |
+| P5-N2.2.5 | Offline regression for outage, corruption/rollback, interrupted publish, rate limit, stale status, unavailable credentials and Windows independence; document rollback and Instant repair entry | Offline fault acceptance passed |
 | P5-N2.2.6 | Owner-approved native relay/replica acceptance with synthetic data first, verify security boundaries, no production credentials until reviewed authorization | Gated |
 
 Do not enable dev15 networking or share the existing Windows bearer token. New functionality must remain dormant until independently reviewed. Reboot/restart and practical rollback still require P5-N3; migration remains P5-N4 gated.
@@ -469,3 +469,22 @@ Cross-version check `python -B -m scripts.catalog_replica_parity /path/to/agent-
 Offline storage repair domain 58/58 (9 new replica contract tests), runner 14/14; separate pinned archive parity passed. Prior PR #183 exact-head Catalog 53148293052 and Instant 53148293056 passed; merge `04d1495870bd77dfd2323efb4cd5e59e2c1f0051` post-merge Catalog 53148388920 and Instant 53148388846 passed. Existing gateway app blob unchanged `a19ebe4e2108dc7c421b5e1216f323964e6a521f`.
 
 Next P5-N2.2.5: offline fault/recovery regressions including interrupted publication, corrupted/missing checkpoint, bounded retry and rate limit. Native staging permissions, actual storage/egress, authenticated HTTP route, credential provisioning, durable replay and production authorization still gated. Drive remains authoritative; never upload local replica, initialize existing state, reset checkpoint or change VM. Rollback: reviewed revert of this isolated contract/tests/parity script/runbook/selection; preserve all local and Drive data.
+
+### P5-N2.2.5 — offline failure and recovery acceptance (2027-01-01 PHT)
+
+Added `test_agent_integration_recovery.py` (5 cases): all three scopes isolated, catalog outage leaves both health slots unchanged, reporting auth/rate-limit/redirect/outage failures leave catalog and both slots unchanged, fresh Linux recovery does not refresh Windows or permit duplicate report, known recovered-previous replica candidate denied. Storage domain 63/63, runner 14/14; selected legacy heartbeat tests still included. No production code or gateway app behavior changed.
+
+Extended existing pinned original dev15 ZIP parity runner with `--faults`: `python -B -m scripts.catalog_replica_parity /path/to/agent-v04-linux-dev15.zip --faults`. Verified archive SHA from P5-N2.2.4, private POSIX disposable roots and mock openers only. Actual packaged client code passed: three transient attempts (backoff 1, 2 seconds mocked), pre-cancellation without request, one attempt for 401/403/404/redirect and valid Retry-After 429/503, no retry or state change on digest rejection, interrupted checkpoint-first write classified write_failed with no retry. Old snapshot bytes retained but read blocked after checkpoint advance; lower revision rejected and matching freshly authenticated revision finished publication. Corrupted snapshot recovered only against matching/newer trusted checkpoint; missing/corrupt checkpoint refused even explicit initialization with existing state. Actual scheduler persisted cooldown across reconstructed instance, preserved previous success on failure, resumed only at cooldown expiry, reset failures on success, refused corrupt status without fetch. No real reboot, TCP/TLS, Drive, VM mount/ACL or crash-power-loss test; faults are injected in fixture roots. Never reproduce corruption against installed state; preserve evidence. Archive optional acceptance is separate from archive-free CI. Real dev15 HTTP mock resource warnings from earlier regression remain a known cleanup item; no code change in original archive.
+
+PR #184 exact-head Catalog 53149524106 and Instant 53149524157 passed; merge `96f0da77dc8e4d9b9ee0cf16e34bbc41b0a4002a` post-merge Catalog 53149634557 and Instant 53149634532 passed. Current gateway app unchanged `a19ebe4e2108dc7c421b5e1216f323964e6a521f`. Rollback: revert added recovery fixtures, runner selection and documentation via review; no data/state to restore.
+
+P5-N2.2.6 remains gated, not native acceptance yet. Break into small reversible steps so the owner is not asked to boot the VM before needed:
+
+| Task | Acceptance gate | State |
+| --- | --- | --- |
+| P5-N2.2.6.1 | Build locally testable fixed-path offline exporter and protected handoff, separate relay account/unit contract; no credential or IP networking | Next |
+| P5-N2.2.6.2 | Implement isolated HTTP adapters and synthetic local endpoint contract, bounded no-redirect TLS/egress strategy, independent credentials, durable replay policy; workflows must not trigger live media | Pending |
+| P5-N2.2.6.3 | Owner-approved native VM synthetic handoff, mount/identity/ACL/network-negative tests and teardown/rollback (no production credentials) | Gated |
+| P5-N2.2.6.4 | Explicitly authorized scoped gateway and read-only Drive integration, separate credential provisioning, Windows independence and native test evidence before any production migration | Gated |
+
+No gateway route registration, network activation, service enablement, credentials or authoritative-state changes until appropriate review. P5-N3 reboot/rollback remains separate.
