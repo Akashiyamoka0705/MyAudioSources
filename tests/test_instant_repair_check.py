@@ -36,6 +36,7 @@ class RepairCheckTests(unittest.TestCase):
     def test_agent_identity_is_in_storage_domain(self):
         self.assertIn("test_agent_identity.py", repair.selected("storage"))
         self.assertIn("test_agent_relay.py", repair.selected("storage"))
+        self.assertIn("test_catalog_replica_read.py", repair.selected("storage"))
         self.assertIn("test_local_agent_heartbeat.py", repair.selected("storage"))
 
     def test_p1_n6_qualification_modules_selected(self):
