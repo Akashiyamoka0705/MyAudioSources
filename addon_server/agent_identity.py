@@ -43,7 +43,9 @@ def _invalid_constant(_):
     raise AgentIdentityError("invalid_report")
 
 
-def _project(body, now):
+def validated_health_report(body, *, now):
+    """Pure shared validation and explicit outbound health projection."""
+    now = _utc(now)
     if type(body) is not bytes or not 0 < len(body) <= MAX_BODY:
         raise AgentIdentityError("invalid_body_size")
     try:
@@ -85,8 +87,18 @@ def _project(body, now):
     age = (now - source_time).total_seconds()
     if age > STALE_SECONDS or age < -FUTURE_SECONDS:
         raise AgentIdentityError("report_time_out_of_bounds")
-    # Never retain raw reports, paths, warnings, payload identity or credentials.
-    return source_time, version, state, readings["free_gib"], readings["free_percent"]
+    # Neither raw reports nor paths, warnings, payload identity or credentials survive.
+    return source_time, {
+        "schema_version": 1, "agent_version": version,
+        "timestamp_utc": source_time.isoformat(), "status": state,
+        "storage": readings,
+    }
+
+
+def _project(body, now):
+    source_time, report = validated_health_report(body, now=now)
+    return (source_time, report["agent_version"], report["status"],
+            report["storage"]["free_gib"], report["storage"]["free_percent"])
 
 
 class AgentIdentityStore:
