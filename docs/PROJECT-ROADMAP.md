@@ -70,7 +70,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | .1 evidence; .2–.4 verified PR171; .5 recurring gaps verified; correction pending |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 offline merged PR165; .3/.4 blocked |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1–.2 offline verified PR167/169; .3 manual reconciliation evidence; autonomous acceptance pending |
-| P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
+| P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Partial: offline checkpoint converter; scheduled acceptance unverified |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
 | P3-N6 | Credential expiry detection and authorized renewal handling | Offline .1–.2 merged PR163; .3 collection/renewal gated |
 | P4-N1 | Prepare real-device acceptance checklist | Prepared; see playback qualification guide |
@@ -445,3 +445,18 @@ Reviewed trusted main `473069eec928fbf5583847a800593b3fc7fa75bf` and December 31
 | P3-N2.3/.4 / P3-N4 | reporting | Jan 1 scheduled watchdog output partial; evidence recovered manually but real report persistence and archive/receipt/retrieval not verified. Keep partial evidence visible and report/archive gates intact. |
 
 Next: normal Serein recovery evidence and continued #5 cadence review; P3-N4 bounded persistence work remains open. Resume P5-N2.2.6.2 independently when ready; no VM boot or production migration needed for this reconciliation. No changes to runtime, provider routing, credentials, schedules or repository workflow triggers. Rollback via reviewed documentation revert; issue closures based on separately verified recovery remain historical evidence.
+
+### 2027-01-02 — P3-N4.1 preliminary checkpoint and Serein recovery
+
+- #188 and #189 closed after normal scheduled runs 53259847304 (job
+  164936126662) and 53260926654 (job 164939534628): required manifests OK,
+  primary search/stream and bounded transport successful; alternate shared
+  endpoint, not independently tested. Owner-reported URL update; expiry
+  remains plausible, not proven. No additional live calls.
+- P3-N4.1: offline rolling-evidence to canonical partial-report converter,
+  with strict issue-inventory requirement, unknown audit-delta counts,
+  allowlisted fields and no success claims. Focused tests pass; workflow
+  checks and actual scheduled persistence remain acceptance gates.
+- P3-N4 overall remains open; no scheduler/model pin, archive or production
+  activation. #5 cadence and #6 device playback remain open.
+  See watchdog-report-lifecycle.md for the checkpoint procedure and rollback.

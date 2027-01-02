@@ -231,3 +231,34 @@ Use `providerHealthCadence.successfulCheckFreshness` separately from deliverySta
 ### P3-N1.2/.3 — evidence input hardening
 
 Only a strict integer `run_attempt` of 1 qualifies for first-attempt samples; boolean, floating-point, missing and invalid values remain unknown. Completed-span samples require a timestamp between run creation and the collector window end, matching freshness bounds. Future or malformed evidence cannot establish monitoring freshness. Two deterministic regression tests reproduce the previous defects; 15 focused tests pass locally after the fix. Run `python -m unittest discover -s tests -p test_watchdog_evidence.py -v`, then the Instant watchdog domain and Catalog CI. Roll back via isolated reviewed revert. No change to monitoring schedule, retry, provider routing or live acceptance.
+
+## P3-N4.1 — preliminary partial checkpoint conversion
+
+When a scheduled audit cannot finish, preserve the verified rolling evidence
+before attempting additional investigation. The offline converter does not
+collect evidence, contact services, write GitHub files or archive anything.
+Verify the collector run/job, exact commit, timestamp, and complete issue
+inventory first. Use the snapshot's UTC end time for the audit-ID prefix
+and choose a unique 12-hex suffix (not an existing active or archived ID).
+
+```sh
+python -m scripts.watchdog_report watchdog-evidence.json AUDIT_ID COLLECTOR_SHA > partial.json
+python -m unittest discover -s tests -p test_watchdog_report_v2.py -v
+```
+
+Replace the two uppercase arguments with verified values. Check exit status,
+review the canonical output, and only then persist it at
+`watchdog/reports/active/<auditId>.json` with exact-byte readback. Do not
+overwrite an existing checkpoint: keep the original and use a separate
+audit ID for further evidence. A failed write or conversion is a visible
+handoff, not proof of persistence. Preserve the source snapshot separately.
+The snapshot's end is the checkpoint time, not the completed audit time;
+open escalation IDs and latest scheduled run references are historical
+snapshot observations, not current state. Rolling counts are deliberately
+null in this audit-delta schema, all findings unverified, and previous
+completion unknown. Incomplete issue inventory fails closed because the
+schema cannot distinguish unknown issue counts from empty. The converter
+does not establish provenance or full coverage, and partial reports are
+never eligible for retirement. No live audit scheduling or model pin is
+changed; scheduled persistence remains unverified. Revert the isolated
+change if regression occurs; retain all historical reports.
