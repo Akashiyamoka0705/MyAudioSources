@@ -145,3 +145,34 @@ unchanged. Future native teardown: stop the two dedicated units, remove only
 reviewed dedicated code/unit/spool/account after confirming no dependents;
 preserve dev15, source data, checkpoint and Windows/Drive state. Never enable
 the templates or transfer credentials as part of this task.
+
+## P5-N2.2.6.2 — synthetic inbound HTTP boundary (first slice)
+
+An explicitly constructed, disabled-by-default ASGI test app in
+`addon_server/agent_http_contract.py` exercises only the exact proposed Linux
+POST heartbeat and read-only catalog GET paths. It is not mounted, imported
+by the gateway, or a listener. The trusted synthetic fixture provides the
+existing independent-scope identity/replica models, clock and read-only
+latest-snapshot callback; it must construct both models from the same
+independent credential configuration. No actual Drive or credential access.
+
+The boundary rejects method/path aliases, query strings, non-HTTPS ASGI scheme,
+duplicate selected headers, invalid lengths and compressed requests. It caps
+streamed health input at 16 KiB, 256 receive events and a five-second body-read
+deadline; catalog GET accepts no body. Linux auth and approved dev15 version
+are checked before accepting state; duplicate receipt source times are 409
+within the existing in-memory identity model only. Snapshot response uses
+the original checksum/size/read-only validator. Errors are empty/no-store.
+An ASGI scheme check does not establish real TLS, proxy trust, end-to-end
+timeouts, upstream body-buffer limits or egress. The injected store is only
+bounded by its existing test contract; blocking real I/O is not approved.
+Durable replay across restart, client transport, provisioning and native
+acceptance remain separate, mandatory gates. Do not deploy or enable this app.
+
+Instant repair: run `python -m unittest discover -s tests -p test_agent_http_contract.py -v`,
+storage domain, repair-runner tests and exact-head Catalog/Instant CI.
+Reproduce invalid route, stale/duplicate or wrong-version heartbeat,
+wrong-scope token, body cap/timeout, GET mutation attempt or store failure
+using synthetic inputs only. Do not loosen bounds or reuse credentials to
+make a fixture pass. Rollback via isolated reviewed revert of this slice;
+legacy Windows handler, native service and data remain unchanged.
