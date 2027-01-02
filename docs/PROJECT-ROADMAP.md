@@ -13,7 +13,7 @@ Discovery-first eligible audio search, recording identity, measured quality, str
 | --- | --- | --- |
 | P0 | Consolidate roadmap and ledger | This documentation PR; verify merge |
 | P1 | Core independent discovery | Engine, catalog and metadata route implemented; issue #6 open; authorized live media and actual search acceptance pending |
-| P2 | Unified fallback | Existing implementation; verify tier order, quality, stale reference recovery and failure handling; Muzo issue #92 unresolved |
+| P2 | Unified fallback | Existing implementation; verify tier order, quality, stale reference recovery and failure handling; historical Muzo issue #92 closed; Serein #188/#189 open |
 | P3 | Autonomous maintenance (parallel) | Watchdog and repair suites implemented; issue #5 cadence, complete real archive lifecycle and repair coverage pending; model pin unverified |
 | P4 | Personal production acceptance | Real-device independent playback, seek, transitions, quality upgrade and fallback; explicit operator acceptance |
 | P5 | Linux agent migration | VM foundation, dev15 native offline one-shot and selected isolation accepted; integration contract audit and dormant identity, relay, replica and offline recovery complete; native integration, reboot and rollback pending; preserve Windows baseline |
@@ -53,7 +53,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P0-N3 | Audit search, discovery and catalog integration | Initial review complete |
 | P0-N4 | Reconcile progressive search and popularity requirements | Requirements reviewed |
 | P0-N5 | Verify documentation PR and refresh release checklist | Pending |
-| P1-N1 | Authorized scoped live media qualification and targeted repair | Blocked on live evidence |
+| P1-N1 | Authorized scoped live media qualification and targeted repair | Pinned CC0 fixture passed; broader acceptance pending |
 | P1-N2 | Verify independent search and query intent regression cases | Pending acceptance |
 | P1-N3 | Verify persistent catalog retrieval, refresh and recovery | Partial |
 | P1-N4 | Verify client support for progressive results; implement if supported | Pending |
@@ -61,15 +61,15 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P1-N6 | Verify identity, measured quality, stream resolution and Range end-to-end | Partial |
 | P2-N1 | Verify discovery-first fallback and quality policy, including exceptions | Pending acceptance |
 | P2-N2 | Verify curated provider ordering and failure handling | Partial |
-| P2-N3 | Diagnose Muzo and confirmed add-on URL expiry; verify recovery | Open |
+| P2-N3 | Diagnose Muzo and confirmed add-on URL expiry; verify recovery | Historical #92 closed; device acceptance separate |
 | P2-N4 | Verify stale reference recovery and unified route integration | Pending acceptance |
 | P2-N5 | Qualify Han Hi-Res and activate only after all gates | Approved priority; blocked on eligibility and durable quota |
 | P2-N6 | Persistent provider suspension management | Offline foundation merged PR137–147; production gates blocked |
 | P2-N7 | Automatic provider recovery qualification | Offline acceptance merged PR148–156; production blocked |
 | P2-N8 | Provider availability-aware fallback routing | Offline .1–.5 merged PR157–158; production blocked |
-| P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | .1 evidence; .2–.4 verified PR171; .5 pending |
+| P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | .1 evidence; .2–.4 verified PR171; .5 recurring gaps verified; correction pending |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 offline merged PR165; .3/.4 blocked |
-| P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1–.2 offline verified PR167/169; .3 live acceptance pending |
+| P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1–.2 offline verified PR167/169; .3 manual reconciliation evidence; autonomous acceptance pending |
 | P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Unverified |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
 | P3-N6 | Credential expiry detection and authorized renewal handling | Offline .1–.2 merged PR163; .3 collection/renewal gated |
@@ -430,3 +430,18 @@ No gateway route registration, network activation, service enablement, credentia
 ### P5-N2.2.6.1 — restricted offline health handoff (2027-01-01 PHT)
 
 Implemented fixed-path exporter and read-only canonical handoff checker: source dev15 state, descriptor-relative non-symlink opens, exact ownership/modes, single-link regular file, bounded reads, approved version/time, allowlisted health projection, atomic publication to setgid handoff spool. No network, credentials, route or schedule. Separate manual exporter/checker unit contracts and native provisioning/rollback gates in [offline health handoff](P5-OFFLINE-HEALTH-HANDOFF.md). Local storage domain 84/84 (21 new handoff tests), repair runner 14/14. POSIX fixtures use same-account filesystem tests and mocked distinct identities; not native cross-account DAC/ACL, mount UUID, systemd or actual durability evidence. Volatile /run spool is not a replay ledger; failed export must block next attempt. Native acceptance remains gated. Next P5-N2.2.6.2: isolated adapters with synthetic endpoint, durable replay strategy and independent credentials; no activation.
+
+### 2027-01-02 PHT — watchdog reconciliation (current checkpoint)
+
+Reviewed trusted main `473069eec928fbf5583847a800593b3fc7fa75bf` and December 31/January 1 rolling evidence plus newer incidents. User reports replacing Serein links in GitHub and Render; no credentials were retrieved or changed by this review. Existing task codes retained; no new phase required.
+
+| Task | Incident | Verified disposition / next gate |
+| --- | --- | --- |
+| P3-N3.3 | #187 | Closed completed after intermediate commit missing handoff documentation (53151334088 attempt 2/job 164591199454); PR #186 fixed dependency, exact head 53151355322/53151355284 and main 53151446158/53151446077 passed. Future commits should include required docs/fixtures before dependent tests; no automatic claim of broader autonomous repair acceptance. |
+| P2-N3 | #92 | Closed historical endpoint validation: Muzo targets 4/7 passed manifest/search/stream in 52706744347, 52927119447/job 163860786899 and 53109886352/job 164461240287. #103 stays parked; original root cause and device playback unverified. |
+| P3-N6.3 / P2-N7 | #188/#189 | Open. 53217349743 and 53222138603 required manifest failed; 53223839163 cooldown/prior HTTP 401 and shared alternate. Owner reports new links; await normal scheduled post-change manifest and scoped qualification. No extra probes, routing, auto-renewal or production lifecycle activation. |
+| P3-N1.5 | #5 | Open. Complete rolling evidence 52975350474 then 53146658983: 27/96 then 26/96 scheduled successes; provisional matured deficits 67/68; 26/25 gaps >30 min; longest 4778/5104s. No scheduled cancellation/failure in those windows; newer manifest failures separate. No cause established; preserve schedule and concurrency. |
+| P1-N1 / P1-N6 / P4-N2 | #6 | Open. Scoped 53185499487/job 164698683184 at exact reviewed main verified native lookup, resolution, 24-bit/96 kHz stereo FLAC and nonzero Range; device not tested. Broader authorized discovery and real-device acceptance remain gated. |
+| P3-N2.3/.4 / P3-N4 | reporting | Jan 1 scheduled watchdog output partial; evidence recovered manually but real report persistence and archive/receipt/retrieval not verified. Keep partial evidence visible and report/archive gates intact. |
+
+Next: normal Serein recovery evidence and continued #5 cadence review; P3-N4 bounded persistence work remains open. Resume P5-N2.2.6.2 independently when ready; no VM boot or production migration needed for this reconciliation. No changes to runtime, provider routing, credentials, schedules or repository workflow triggers. Rollback via reviewed documentation revert; issue closures based on separately verified recovery remain historical evidence.
