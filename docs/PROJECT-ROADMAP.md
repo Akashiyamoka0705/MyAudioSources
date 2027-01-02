@@ -70,7 +70,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | .1 evidence; .2–.4 verified PR171; .5 recurring gaps verified; correction pending |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 offline merged PR165; .3/.4 blocked |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1–.2 offline verified PR167/169; .3 manual reconciliation evidence; autonomous acceptance pending |
-| P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Partial: offline checkpoint converter; scheduled acceptance unverified |
+| P3-N4 | Verify scheduled Instant execution arrangement and report persistence | P3-N4.1/.2 implemented; normal scheduled readback/model pin unverified |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
 | P3-N6 | Credential expiry detection and authorized renewal handling | Offline .1–.2 merged PR163; .3 collection/renewal gated |
 | P4-N1 | Prepare real-device acceptance checklist | Prepared; see playback qualification guide |
@@ -460,3 +460,20 @@ Next: normal Serein recovery evidence and continued #5 cadence review; P3-N4 bou
 - P3-N4 overall remains open; no scheduler/model pin, archive or production
   activation. #5 cadence and #6 device playback remain open.
   See watchdog-report-lifecycle.md for the checkpoint procedure and rollback.
+
+
+### 2027-01-02 — P3-N4.2 early scheduled checkpoint integration
+
+- Existing automation prompt updated and independently reread; unchanged
+  enabled daily 22:00 Asia/Manila flexible schedule. Early bounded evidence
+  checkpoint before exhaustive audit; deterministic snapshot/job ID,
+  create-only persistence and byte readback. No second task or model change.
+- Historical manual acceptance: run 53146658983/job 164576310814 -> active
+  report `20270101T134234Z-00265183361e`, 7491 bytes, commit
+  `77dca2bd8fd16123c5ff842ac968d05ac04ddecd`, exact readback. Archive and
+  retirement workflow 53270850843 passed; partial retained, receipt absent.
+  Focused converter tests 13/13. Not a complete or automatic scheduled audit.
+- Next gate: normal scheduled execution creates/reuses a valid checkpoint and
+  confirms exact readback; verify complete real audit/Drive acceptance separately.
+  Model pin unverified; #5 and #6 remain open. No live provider probes, routing,
+  credential, workflow schedule, VM or deployment changes.

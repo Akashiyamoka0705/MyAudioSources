@@ -522,3 +522,20 @@ Next: normal Serein recovery evidence and continued #5 cadence review; P3-N4 bou
 - P3-N4 overall remains open; no scheduler/model pin, archive or production
   activation. #5 cadence and #6 device playback remain open.
   See watchdog-report-lifecycle.md for the checkpoint procedure and rollback.
+
+
+### 2027-01-02 — P3-N4.2 early scheduled checkpoint integration
+
+- Existing automation prompt updated and independently reread; unchanged
+  enabled daily 22:00 Asia/Manila flexible schedule. Early bounded evidence
+  checkpoint before exhaustive audit; deterministic snapshot/job ID,
+  create-only persistence and byte readback. No second task or model change.
+- Historical manual acceptance: run 53146658983/job 164576310814 -> active
+  report `20270101T134234Z-00265183361e`, 7491 bytes, commit
+  `77dca2bd8fd16123c5ff842ac968d05ac04ddecd`, exact readback. Archive and
+  retirement workflow 53270850843 passed; partial retained, receipt absent.
+  Focused converter tests 13/13. Not a complete or automatic scheduled audit.
+- Next gate: normal scheduled execution creates/reuses a valid checkpoint and
+  confirms exact readback; verify complete real audit/Drive acceptance separately.
+  Model pin unverified; #5 and #6 remain open. No live provider probes, routing,
+  credential, workflow schedule, VM or deployment changes.

@@ -262,3 +262,53 @@ does not establish provenance or full coverage, and partial reports are
 never eligible for retirement. No live audit scheduling or model pin is
 changed; scheduled persistence remains unverified. Revert the isolated
 change if regression occurs; retain all historical reports.
+
+
+## P3-N4.2 — early scheduled checkpoint and replay safety
+
+The existing ChatGPT watchdog prompt now gives report persistence a bounded
+first execution batch, immediately after the direct issue inventory and
+trusted-main runbook/validator checks, before exhaustive analysis. Do not
+add a second task, change its timing or trigger a provider probe. Read the
+unfiltered repository Actions run pages (100 per page) until the newest
+successful scheduled `Watchdog audit evidence` run is found. The
+workflow-specific runs endpoint was rejected by the connector; use the
+existing repository-wide pagination rather than silently stopping at page 1.
+Verify the successful evidence job, unique sanitized JSON record, collector
+head SHA, snapshot bounds and complete issue inventory. Compare snapshot
+end against the prior completed watchdog execution; older evidence may be
+saved as historical but cannot establish current coverage.
+
+For repeatable checkpoint IDs, use the snapshot end in UTC (compact
+`YYYYMMDDTHHMMSSZ`) plus a hyphen and the positive evidence job ID encoded
+as 12 lowercase zero-padded hex digits (reject overflow above 48 bits).
+Use the P3-N4.1 offline converter with the verified collector head SHA,
+not the current audit main SHA. If Python is unavailable, strictly validate
+the equivalent fixed allowlisted schema and canonical UTF-8 bytes; otherwise
+defer the write. Check active and archive-index paths first: create only
+when absent; exact active byte match is a reuse, a conflict or uncertain
+read is a visible blocker, not license to overwrite. Immediately fetch the
+new active file and verify exact bytes before claiming persistence. Keep
+all findings unverified, rolling counts null, and snapshot issues historical.
+Continue the current direct escalation inventory, full ledger and triage
+after the initial checkpoint; any later report gets a separate ID. Never
+archive or retire a partial report or mark an issue transferred based on it.
+
+Manual acceptance (2027-01-02): recovered the Jan 1 snapshot from scheduled
+run 53146658983 / job 164576310814, collector revision
+`d00098d5915ffa193daeddba40b7f968e4b4fa84`. The 7,491-byte canonical
+partial checkpoint `20270101T134234Z-00265183361e` was committed on main
+(`77dca2bd8fd16123c5ff842ac968d05ac04ddecd`) and exact readback verified.
+Archive and retirement run 53270850843 both passed; active bytes remained
+identical, no archive receipt exists. This is historical manual acceptance,
+not automatic scheduled acceptance or a Drive archive. Focused report tests
+13/13 passed. The existing automation prompt was updated and reread exactly;
+daily 22:00 Asia/Manila schedule, flexible timing and enabled state retained.
+Model pin remains unverified. On the next normal scheduled execution, require
+actual successful report create/reuse, exact readback and a user-facing link;
+record run/job and report ID; separately verify active retention and any
+complete report's independent archive/receipt/retirement. Keep P3-N4 open
+until this evidence is obtained. If the prompt regresses, remove the early
+checkpoint instruction and restore end-of-audit persistence while retaining
+the original audit/safety requirements and schedule; revert documentation
+separately via reviewed PR. Preserve the active and historical reports.
