@@ -70,7 +70,7 @@ Use P{phase}-N{task} in every development checkpoint, PR title/body, ledger entr
 | P3-N1 | Diagnose and recover provider monitoring cadence (issue #5) | .1 evidence; .2–.4 verified PR171; .5 recurring gaps verified; correction pending |
 | P3-N2 | Complete real watchdog archive, receipt, retirement and retrieval | .1 partial; .2 offline merged PR165; .3/.4 blocked |
 | P3-N3 | Verify autonomous repair coverage, deduplication and safe escalation | .1–.2 offline verified PR167/169; .3 manual reconciliation evidence; autonomous acceptance pending |
-| P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Partial: offline checkpoint converter; scheduled acceptance unverified |
+| P3-N4 | Verify scheduled Instant execution arrangement and report persistence | Partial: offline converter merged; scheduler gate configured; historical replay verified; normal scheduled acceptance pending |
 | P3-N5 | Watchdog external incident classification | Offline .1–.5 merged; live integration gated |
 | P3-N6 | Credential expiry detection and authorized renewal handling | Offline .1–.2 merged PR163; .3 collection/renewal gated |
 | P4-N1 | Prepare real-device acceptance checklist | Prepared; see playback qualification guide |
@@ -460,3 +460,30 @@ Next: normal Serein recovery evidence and continued #5 cadence review; P3-N4 bou
 - P3-N4 overall remains open; no scheduler/model pin, archive or production
   activation. #5 cadence and #6 device playback remain open.
   See watchdog-report-lifecycle.md for the checkpoint procedure and rollback.
+
+### 2027-01-02 PHT — P3-N4.2 scheduled integration (acceptance pending)
+
+- PR #191 merged at `0bae3567ff71c1ac0389e3182927c0110252dbcc`.
+  Exact PR-head Catalog validation 53266750233 and Instant repair checks
+  53266750162 succeeded; corresponding merge-head runs 53266824276 and
+  53266824394 succeeded. This establishes offline acceptance only.
+- The existing 22:00 Asia/Manila watchdog automation was updated on January 2
+  at 08:16 UTC with mandatory early checkpoint conversion, immutable write,
+  exact-byte readback, and separate subsequent audit report. Schedule unchanged;
+  strict model pin is not exposed in task metadata and remains unverified.
+- Historical scheduled evidence run 53146658983, successful job 164576310814,
+  collector revision `d00098d5915ffa193daeddba40b7f968e4b4fa84`,
+  window end 2027-01-01T13:42:34Z. The report was committed manually on January 2
+  at `77dca2bd8fd16123c5ff842ac968d05ac04ddecd` and remains active:
+  [20270101T134234Z-00265183361e.json](../watchdog/reports/active/20270101T134234Z-00265183361e.json).
+  Independent local converter replay from the original job log matched the
+  fetched committed bytes exactly (SHA-256
+  `c9fc15a810996b02049db703ed95ecadc39f9894aed78d4c9e8d1b7e5fe59a97`).
+  This is historical partial evidence, not a completed January 1 audit or a
+  successful new scheduled execution. No archive receipt or retirement claimed.
+- Next acceptance: inspect the next normal scheduled watchdog result, verify
+  current collector provenance, new canonical partial report, exact-byte
+  readback, active retention and explicit limitations; record evidence before
+  marking P3-N4.2 complete. If missing or partial persistence fails, retain
+  evidence and diagnose the failed gate; do not force another scheduled run.
+  No new schedule, credential, provider probe, routing, VM or production change.
