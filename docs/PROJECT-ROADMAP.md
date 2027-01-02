@@ -421,7 +421,7 @@ P5-N2.2.6 remains gated, not native acceptance yet. Break into small reversible 
 | Task | Acceptance gate | State |
 | --- | --- | --- |
 | P5-N2.2.6.1 | Build locally testable fixed-path offline exporter and protected handoff, separate relay account/unit contract; no credential or IP networking | Offline implementation and fixtures complete; native gated |
-| P5-N2.2.6.2 | Implement isolated HTTP adapters and synthetic local endpoint contract, bounded no-redirect TLS/egress strategy, independent credentials, durable replay policy; workflows must not trigger live media | Next |
+| P5-N2.2.6.2 | Implement isolated HTTP adapters and synthetic local endpoint contract, bounded no-redirect TLS/egress strategy, independent credentials, durable replay policy; workflows must not trigger live media | In progress: synthetic inbound boundary; durable replay and client transport pending |
 | P5-N2.2.6.3 | Owner-approved native VM synthetic handoff, mount/identity/ACL/network-negative tests and teardown/rollback (no production credentials) | Gated |
 | P5-N2.2.6.4 | Explicitly authorized scoped gateway and read-only Drive integration, separate credential provisioning, Windows independence and native test evidence before any production migration | Gated |
 
@@ -487,3 +487,18 @@ Next: normal Serein recovery evidence and continued #5 cadence review; P3-N4 bou
   marking P3-N4.2 complete. If missing or partial persistence fails, retain
   evidence and diagnose the failed gate; do not force another scheduled run.
   No new schedule, credential, provider probe, routing, VM or production change.
+
+### 2027-01-02 PHT — P5-N2.2.6.2 synthetic inbound HTTP boundary
+
+First isolated slice: current dormant Linux health identity and read-only
+replica contract can be exercised with a disabled-by-default synthetic ASGI
+adapter. Exact paths/methods, independent credential scopes, approved version,
+streaming body cap/event count/read deadline and sanitized failure responses.
+No production route registration, network, native service, real credentials
+or Drive access. Local focused tests: 10 new boundary, 13 identity and 10
+relay, 21 offline handoff and 14 repair-runner tests passed.
+The storage repair selection includes the boundary tests; exact
+PR-head Catalog and Instant repair CI remain gates. Real client TLS/no-proxy/
+no-redirect/egress and durable restart-safe replay are still pending, as are
+all .6.3/.6.4 native and production acceptance. P3-N4.2 remains independent.
+See [offline health handoff](P5-OFFLINE-HEALTH-HANDOFF.md) for repair and rollback.

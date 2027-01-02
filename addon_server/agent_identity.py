@@ -127,7 +127,7 @@ class AgentIdentityStore:
         if scope not in SCOPES:
             raise AgentIdentityError("unknown_scope")
 
-    def accept(self, scope, authorization, body, *, now):
+    def accept(self, scope, authorization, body, *, now, required_version=None):
         self._scope(scope)
         expected = self._credentials.get(scope)
         if expected is None:
@@ -142,6 +142,8 @@ class AgentIdentityStore:
             raise AgentIdentityError("unauthorized")
         now = _utc(now)
         projected = _project(body, now)
+        if required_version is not None and projected[1] != required_version:
+            raise AgentIdentityError("unapproved_version")
         with self._lock:
             previous = self._reports.get(scope)
             if previous is not None and (projected[0] <= previous[1][0] or now < previous[0]):
