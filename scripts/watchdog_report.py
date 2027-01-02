@@ -165,3 +165,70 @@ def archive_readiness_reasons(report):
         if item["state"] in ("passed", "recovered") and not item["runIds"]:
             reasons.add("finding_success_unsubstantiated")
     return tuple(sorted(reasons))
+
+
+def partial_report_from_evidence(evidence, audit_id, revision):
+    """Build a preliminary checkpoint, not a completed audit or issue handoff.
+
+    The caller must verify snapshot provenance and revision. Rolling-window
+    counts are not audit-delta counts; leave them unknown until reconciliation.
+    """
+    _require(isinstance(evidence, dict)
+             and type(evidence.get("schemaVersion")) is int
+             and evidence["schemaVersion"] == 1
+             and evidence.get("kind") == "rolling-window-evidence-not-full-audit")
+    start, end = evidence.get("windowStart"), evidence.get("windowEnd")
+    _require(_utc(start) and _utc(end) and start < end)
+    _require(_identifier(audit_id, r"[0-9]{8}T[0-9]{6}Z-[a-f0-9]{12}")
+             and audit_id.startswith(end.replace("-", "").replace(":", "") + "-"))
+    # No way to represent an unknown issue inventory in schema v2.
+    _require(evidence.get("issueInventoryComplete") is True)
+    escalations = evidence.get("openEscalations")
+    _require(_ids(escalations) and len(set(escalations)) == len(escalations))
+    rows = evidence.get("workflowLedger")
+    _require(isinstance(rows, list) and len(rows) <= 100)
+    ledger = []
+    for row in rows:
+        _require(isinstance(row, dict) and all(
+            key in row for key in ("workflow", "latestRunId", "latestRunAt", "latestConclusion")))
+        at = row["latestRunAt"]
+        _require(at is None or (_utc(at) and start <= at <= end))
+        ledger.append({**{key: row[key] for key in
+                         ("workflow", "latestRunId", "latestRunAt", "latestConclusion")},
+                       "newRuns": None, "expected": None, "observed": None, "missed": None})
+    report = {"schemaVersion": 2, "auditId": audit_id, "revision": revision,
+              "completeness": "partial",
+              "findings": [{"component": component, "state": "unverified",
+                            "runIds": [], "issueNumbers": [], "jobIds": [],
+                            "attempt": None, "reason": "missing_telemetry", "action": "inspect"}
+                           for component in sorted(COMPONENTS)],
+              "checkpoint": {"completedAt": end, "previousCompletedAt": None,
+                             "workflowLedger": sorted(ledger, key=lambda row: str(row["workflow"])),
+                             "openEscalations": sorted(escalations), "discoveryStages": []}}
+    report_bytes(report)
+    return report
+
+
+def main():
+    """Offline conversion only: no network, Git writes or archive operations."""
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(description="Build a canonical partial watchdog checkpoint")
+    parser.add_argument("evidence", help="Verified rolling evidence JSON")
+    parser.add_argument("audit_id", help="Snapshot UTC timestamp and unique 12-hex suffix")
+    parser.add_argument("revision", help="Verified evidence collector commit SHA")
+    args = parser.parse_args()
+    try:
+        with open(args.evidence, "rb") as stream:
+            raw = stream.read(1024 * 1024 + 1)
+        _require(len(raw) <= 1024 * 1024)
+        report = partial_report_from_evidence(json.loads(raw), args.audit_id, args.revision)
+        data = report_bytes(report)
+    except (OSError, ValueError, TypeError, KeyError):
+        parser.exit(2, "Invalid or incomplete checkpoint input; preserve evidence for review.\n")
+    sys.stdout.buffer.write(data)
+
+
+if __name__ == "__main__":
+    main()

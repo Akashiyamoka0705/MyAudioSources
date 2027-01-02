@@ -84,3 +84,87 @@ class DetailedReportTests(unittest.TestCase):
         record["findings"][0].update(state="failed", reason="internal_test",
                                      issueNumbers=[6], action="transferred")
         self.assertEqual(archive_readiness_reasons(record), ())
+
+
+class PartialCheckpointTests(unittest.TestCase):
+    def evidence(self):
+        return {"schemaVersion": 1, "kind": "rolling-window-evidence-not-full-audit",
+                "windowStart": "2026-12-21T14:00:00Z", "windowEnd": "2026-12-22T14:00:00Z",
+                "issueInventoryComplete": True, "openEscalations": [9, 5],
+                "workflowLedger": [{"workflow": "ci.yml", "latestRunId": 123,
+                                    "latestRunAt": "2026-12-22T13:00:00Z",
+                                    "latestConclusion": "success", "newRuns": 10,
+                                    "expected": 8, "observed": 7, "missed": 1,
+                                    "private": "not-for-publication"}],
+                "raw": "not-for-publication"}
+
+    def build(self, evidence=None, audit_id="20261222T140000Z-0123456789ab"):
+        from scripts.watchdog_report import partial_report_from_evidence
+        return partial_report_from_evidence(self.evidence() if evidence is None else evidence,
+                                            audit_id, "a" * 40)
+
+    def test_only_partial_and_no_unproven_findings_or_counts(self):
+        from scripts.watchdog_report import archive_readiness_reasons
+        report = self.build()
+        self.assertEqual(report["completeness"], "partial")
+        self.assertIn("partial_audit", archive_readiness_reasons(report))
+        self.assertEqual(report["checkpoint"]["openEscalations"], [5, 9])
+        self.assertEqual(report["checkpoint"]["workflowLedger"][0]["latestRunId"], 123)
+        self.assertTrue(all(report["checkpoint"]["workflowLedger"][0][key] is None
+                            for key in ("newRuns", "expected", "observed", "missed")))
+        self.assertTrue(all(f["state"] == "unverified" and not f["issueNumbers"]
+                            for f in report["findings"]))
+        self.assertNotIn(b"not-for-publication", report_bytes(report))
+
+    def test_incomplete_issue_inventory_fails_closed(self):
+        evidence = self.evidence()
+        evidence["issueInventoryComplete"] = False
+        with self.assertRaises(ValueError):
+            self.build(evidence)
+
+    def test_wrong_kind_and_snapshot_timestamp_rejected(self):
+        evidence = self.evidence()
+        evidence["kind"] = "complete"
+        with self.assertRaises(ValueError):
+            self.build(evidence)
+        with self.assertRaises(ValueError):
+            self.build(audit_id="20261222T150000Z-0123456789ab")
+
+    def test_invalid_run_and_private_workflow_rejected(self):
+        for key, value in (("latestRunId", True), ("workflow", "https://secret.invalid"),
+                           ("latestRunAt", "2026-12-23T13:00:00Z")):
+            with self.subTest(key=key):
+                evidence = self.evidence()
+                evidence["workflowLedger"][0][key] = value
+                with self.assertRaises(ValueError):
+                    self.build(evidence)
+
+    def test_duplicate_issues_or_workflows_rejected(self):
+        evidence = self.evidence()
+        evidence["openEscalations"] = [5, 5]
+        with self.assertRaises(ValueError):
+            self.build(evidence)
+        evidence = self.evidence()
+        evidence["workflowLedger"] *= 2
+        with self.assertRaises(ValueError):
+            self.build(evidence)
+
+    def test_cli_canonical_output_and_safe_error(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "evidence.json"
+            args = [sys.executable, "-m", "scripts.watchdog_report", str(path),
+                    "20261222T140000Z-0123456789ab", "a" * 40]
+            path.write_text(json.dumps(self.evidence()), encoding="utf-8")
+            result = subprocess.run(args, capture_output=True, check=True)
+            self.assertEqual(result.stdout, report_bytes(self.build()))
+            path.write_text("not-for-publication", encoding="utf-8")
+            result = subprocess.run(args, capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+            self.assertNotIn(b"not-for-publication", result.stderr)
